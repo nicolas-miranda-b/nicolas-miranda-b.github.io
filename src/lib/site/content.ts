@@ -63,6 +63,17 @@ export const PROYECTOS: Proyecto[] = [
     datos: "Proyecto, precios, costos, crédito e impuestos simulados: supuestos a confirmar con el mercado.",
   },
   {
+    slug: "obra",
+    repo: "https://github.com/nicolas-miranda-b/proyecto-3",
+    titulo: "Control de una obra",
+    sector: "Construcción",
+    pregunta: "¿Cuánto va a costar mi obra, cuándo termina y dónde intervengo?",
+    resumen:
+      "Mide el avance de una obra con valor ganado y la ruta crítica, proyecta el costo final y la fecha de término, y compara acelerar partidas o renegociar un suministro con su riesgo.",
+    resultado: "Elige una decisión y mira en qué semana termina, cuánto cuesta y con qué probabilidad cumple el contrato.",
+    datos: "Obra, avance, costos y atrasos simulados; presupuesto, plazos y multa son supuestos.",
+  },
+  {
     slug: "operacion-minera",
     titulo: "Tablero de operación minera",
     sector: "Minería",

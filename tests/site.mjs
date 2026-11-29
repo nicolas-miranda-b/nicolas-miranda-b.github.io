@@ -62,6 +62,7 @@ const PAGES = [
   ["/proyectos/operacion-minera/", "Tablero de operación minera", ".recharts-surface"],
   ["/proyectos/acopio/", "Pronóstico de acopio de soya", ".recharts-surface"],
   ["/proyectos/inmobiliario/", "Cuánto pagar por un terreno", ".recharts-surface"],
+  ["/proyectos/obra/", "Control de una obra", ".recharts-surface"],
   ["/proyectos/tienda/", "La tienda en 3D", "canvas"],
   ["/contacto/", "Cuéntame la decisión", null],
 ]
@@ -134,6 +135,10 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     const caro = await page.getByText(/^USD [0-9.]+$/).first().innerText()
     check(maximo !== caro, `inmobiliario: el precio máximo cambia con el costo de obra (${maximo} → ${caro})`)
     check(await page.getByText("¿Qué haría rechazar el proyecto?").isVisible(), "inmobiliario: dice qué haría rechazar el proyecto")
+    await page.goto(`${BASE}/proyectos/obra/`, { waitUntil: "networkidle" })
+    check(await page.getByText("Las 30 partidas en el tiempo").isVisible(), "obra: dibuja las partidas en el tiempo")
+    await page.getByRole("button", { name: /^No hacer nada/ }).click()
+    check(await page.getByText(/^No hacer nada: termina la semana \d+/).isVisible(), "obra: muestra la decisión elegida")
     await page.goto(`${BASE}/proyectos/ruteo/`, { waitUntil: "networkidle" })
     await page.getByRole("button", { name: "Plan optimizado" }).click()
     check(await page.getByText("Un optimizador reparte los clientes").isVisible(), "ruteo: cambia al plan optimizado")
@@ -152,6 +157,7 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     for (const [slug, repo] of [
       ["geomodelo", "proyecto-1"],
       ["inmobiliario", "proyecto-2"],
+      ["obra", "proyecto-3"],
       ["ruteo", "proyecto-5"],
       ["acopio", "proyecto-4"],
     ]) {
