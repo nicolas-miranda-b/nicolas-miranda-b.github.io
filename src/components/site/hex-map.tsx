@@ -8,7 +8,10 @@ import { useEffect, useMemo, useRef, useState } from "react"
 
 import type { Geomodelo, Hexagono, Via } from "@/lib/site/types"
 
-export type Metrica = "neta" | "dem" | "pob" | "comp"
+export type Metrica = "margen" | "neta" | "dem" | "pob" | "comp"
+
+/** El valor de un hexágono en la métrica (0 si el archivo no la trae). */
+export const valor = (h: Hexagono, metrica: Metrica) => h[metrica] ?? 0
 
 type Color = [number, number, number, number]
 
@@ -81,18 +84,22 @@ export function HexMap({
   }, [girar])
 
   const maximo = useMemo(() => {
-    const valores = datos.hexagonos.map((h) => h[metrica]).sort((a, b) => a - b)
+    const valores = datos.hexagonos.map((h) => valor(h, metrica)).sort((a, b) => a - b)
     return valores[Math.floor(valores.length * 0.97)] || 1
   }, [datos, metrica])
-  const mejores = useMemo(() => new Set(datos.mejores), [datos])
+  // Los mejores sitios se marcan en la métrica que los ordena: margen o venta neta.
+  const mejores = useMemo(
+    () => new Set(metrica === "margen" ? (datos.comparacion?.ranking ?? []) : metrica === "neta" ? datos.mejores : []),
+    [datos, metrica]
+  )
 
   const capas = [
     new H3HexagonLayer<Hexagono>({
       id: "hexagonos",
       data: datos.hexagonos,
       getHexagon: (h) => h.h,
-      getFillColor: (h) => (h.h === seleccion ? [255, 255, 255, 255] : color(Math.max(0, h[metrica]) / maximo)),
-      getElevation: (h) => Math.max(0, h[metrica]) / maximo,
+      getFillColor: (h) => (h.h === seleccion ? [255, 255, 255, 255] : color(Math.max(0, valor(h, metrica)) / maximo)),
+      getElevation: (h) => Math.max(0, valor(h, metrica)) / maximo,
       elevationScale: RELIEVE,
       extruded: true,
       coverage: 0.9,
@@ -135,9 +142,9 @@ export function HexMap({
     }),
     new H3HexagonLayer<Hexagono>({
       id: "mejores",
-      data: metrica === "neta" ? datos.hexagonos.filter((h) => mejores.has(h.h)) : [],
+      data: datos.hexagonos.filter((h) => mejores.has(h.h)),
       getHexagon: (h) => h.h,
-      getElevation: (h) => Math.max(0, h.neta) / maximo,
+      getElevation: (h) => Math.max(0, valor(h, metrica)) / maximo,
       elevationScale: RELIEVE,
       extruded: true,
       wireframe: true,
@@ -145,6 +152,7 @@ export function HexMap({
       coverage: 0.9,
       getLineColor: [255, 255, 255, 255],
       lineWidthMinPixels: 2,
+      updateTriggers: { getElevation: [metrica, maximo] },
     }),
   ]
 

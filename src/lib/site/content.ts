@@ -32,11 +32,12 @@ export const PROYECTOS: Proyecto[] = [
     repo: "https://github.com/nicolas-miranda-b/proyecto-1",
     titulo: "Geomodelo de expansión",
     sector: "Retail y bienes raíces",
-    pregunta: "¿Dónde abro la próxima tienda y cuánto va a vender?",
+    pregunta: "¿Dónde abro la próxima tienda y cuánto me va a dejar?",
     resumen:
-      "Divide la ciudad en hexágonos, estima la demanda de cada uno y calcula cuánto vendería un local nuevo y cuánto le quitaría a los que ya tienes.",
-    resultado: "Elige cualquier punto de Santa Cruz y mira su venta estimada y su canibalización.",
-    datos: "Red vial real (OpenStreetMap). Población, tiendas y ventas simuladas.",
+      "Divide la ciudad en hexágonos, estima la demanda de cada uno y calcula cuánto vendería un local nuevo, cuánto le quitaría a los que ya tienes y cuánto margen deja después del alquiler.",
+    resultado:
+      "Elige cualquier punto de Santa Cruz y mira su venta, su canibalización y su margen; compara los tres mejores sitios y qué dato cambiaría la decisión.",
+    datos: "Red vial real (OpenStreetMap). Población, tiendas, ventas y alquiler simulados.",
   },
   {
     slug: "ruteo",

@@ -1,4 +1,7 @@
-/** Formas de los JSON de `public/demos/` (los genera `demos/build.py`). */
+/**
+ * Formas de los JSON de `public/demos/`. `geomodelo.json`, `ruteo.json`, `combustible.json` y `agro.json`
+ * salen del `export-web` de cada proyecto (proyecto-1, proyecto-5 y proyecto-4); el resto, de `demos/build.py`.
+ */
 
 export type Via = { c: "t" | "p" | "s"; p: [number, number][] }
 
@@ -12,6 +15,79 @@ export type Hexagono = {
   canibal: number
   neta: number
   afecta: [number, number][]
+  /** Bs por m² al mes (simulado). */
+  alquiler?: number
+  /** Margen de contribución de abrir aquí, en Bs al mes: puede ser negativo. */
+  margen?: number
+}
+
+/** Un sitio candidato, con su venta, sus costos y su margen (Bs al mes). */
+export type Sitio = {
+  h: string
+  lon: number
+  lat: number
+  zona: string
+  puesto: number | null
+  puesto_neta: number | null
+  puesto_libres: number
+  venta: number
+  canibal: number
+  neta: number
+  alquiler: number
+  alquiler_mes: number
+  costo_fijo: number
+  margen: number
+  comp: number
+  propia_km: number
+  troncal_km: number
+  pob_2km: number
+}
+
+export type Comparacion = {
+  unidades: string
+  supuestos: { local_m2: number; margen_bruto: number; costo_fijo: number }
+  ranking: string[]
+  sitios: Sitio[]
+  por_que: string
+  dato_campo: string
+}
+
+export type Sensibilidad = {
+  rango_quiebre: [number, number]
+  factores: {
+    id: "alquiler" | "demanda" | "exponente"
+    nombre: string
+    valores: { mult: number; valor: number; ganador: string; margen: number; cambia: boolean; sitios: number[] }[]
+  }[]
+  quiebres: {
+    factor: string
+    nombre: string
+    contra: string
+    rival: string | null
+    mult: number | null
+    umbral: number | null
+    unidad: string
+    en_rango: boolean
+  }[]
+}
+
+export type LineaBase = {
+  regla: string
+  criterio: string
+  radio_km: number
+  distancia_km: number
+  regla_sitio: Sitio
+  modelo_sitio: Sitio
+  perdida: number
+  puesto: number
+  libres: number
+}
+
+export type Validacion = {
+  metodo: string
+  tiendas: number
+  modelos: { id: string; nombre: string; mape: number; sesgo: number }[]
+  elegido: string
 }
 
 export type Geomodelo = {
@@ -21,6 +97,10 @@ export type Geomodelo = {
   competencia: [number, number][]
   mejores: string[]
   resumen: { hexagonos: number; poblacion: number; demanda: number; venta_red: number }
+  comparacion?: Comparacion
+  sensibilidad?: Sensibilidad
+  linea_base?: LineaBase | null
+  validacion?: Validacion
 }
 
 export type Ruta = {

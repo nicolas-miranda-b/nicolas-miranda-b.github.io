@@ -24,6 +24,11 @@ const METODO = [
     texto:
       "Abrir cerca de una tienda propia le quita clientes. El modelo resta esa canibalización: el número que importa es cuánto crece la red, no cuánto vende el local nuevo.",
   },
+  {
+    titulo: "Del margen a la decisión",
+    texto:
+      "A la venta neta se le aplica el margen bruto y se le restan el alquiler de la zona y los costos fijos. La recomendación se compara con una regla simple y se prueba moviendo alquiler, gasto y distancia, para saber qué dato de campo la cambiaría.",
+  },
 ]
 
 export default function Page() {
@@ -40,7 +45,7 @@ export default function Page() {
       </Seccion>
       <Seccion className="pt-16">
         <Titulo className="max-w-2xl">Cómo se llega a ese número</Titulo>
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
+        <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {METODO.map((paso, i) => (
             <div key={paso.titulo} className="rounded-2xl border border-linea bg-panel p-5">
               <p className="font-mono text-xs text-ambar">{String(i + 1).padStart(2, "0")}</p>
@@ -50,9 +55,9 @@ export default function Page() {
           ))}
         </div>
         <p className="mt-6 max-w-3xl text-sm text-niebla">
-          En producción el modelo de gravedad es solo la base. Encima va un conjunto de modelos de aprendizaje automático
-          entrenado con las ventas reales de la red y validado dejando una tienda fuera cada vez, que es lo que permite decir
-          con qué margen de error se está estimando.
+          El modelo de gravedad es solo la base. La venta de cada local nuevo la corrige un modelo de aprendizaje automático
+          entrenado con las ventas de la red y validado dejando una tienda fuera cada vez, que es lo que permite decir con
+          qué error se está estimando. Con las ventas reales de tus tiendas, ese error es lo primero que se mide.
         </p>
       </Seccion>
       <CierreProyecto texto="Con tus ventas por local y la ubicación de tu competencia, este mismo mapa dice dónde conviene abrir, qué tienda está mal ubicada y cuánto venderá cada apertura." />
