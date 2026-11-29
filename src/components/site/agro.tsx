@@ -40,13 +40,28 @@ export function AgroDemo() {
 
   if (!datos || !extremos) return <div className="h-[70svh] animate-pulse rounded-2xl border border-linea bg-panel" />
 
-  const { modelo, planta } = datos
+  const { modelo, planta, modelo_tramos: tramos } = datos
   const elegida = datos.campanas.find((c) => c.campana === (campana ?? extremos.normal))!
   const capacidadDia = recepcion ?? planta.recepcion_t_dia
+  // El rendimiento relativo con el modelo que eligió la validación: por tramos si el archivo lo trae.
   const relativo = (mm: number) => {
     const x = mm / 1000
+    if (tramos) {
+      const y =
+        tramos.nivel +
+        tramos.pendiente_seca * Math.min(x - tramos.quiebre_seco, 0) +
+        tramos.pendiente_humeda * Math.max(x - tramos.quiebre_humedo, 0)
+      return Math.min(tramos.limites[1], Math.max(tramos.limites[0], y))
+    }
     return Math.min(3.4, Math.max(0.3, modelo.a + modelo.b * x + modelo.c * x * x))
   }
+  const ajuste = tramos
+    ? {
+        r2: tramos.r2_fuera,
+        mae: tramos.mae_fuera,
+        texto: "el modelo por tramos que eligió la validación dejando una campaña fuera: con campañas que no vio explica",
+      }
+    : { r2: modelo.r2, mae: modelo.mae, texto: "el modelo: explica" }
   const zonas = datos.zonas.map((zona) => {
     const mm = elegida.mm[zona.zona] * (1 + lluvia / 100)
     const tHa = relativo(mm) * zona.factor
@@ -220,9 +235,9 @@ export function AgroDemo() {
       <div className="rounded-2xl border border-linea bg-panel p-4">
         <p className="text-sm font-medium">De dónde sale el pronóstico: lluvia del verano contra rendimiento</p>
         <p className="text-xs text-niebla">
-          Cada punto es una zona en una campaña (2002 a 2024), con el rendimiento llevado a una misma base. La curva es el
-          modelo: explica el {Math.round(modelo.r2 * 100)} % de la variación y se equivoca en promedio{" "}
-          {modelo.mae.toFixed(2).replace(".", ",")} t/ha. <span className="text-ambar">●</span> la campaña elegida
+          Cada punto es una zona en una campaña (2002 a 2024), con el rendimiento llevado a una misma base. La curva es{" "}
+          {ajuste.texto} el {Math.round(ajuste.r2 * 100)} % de la variación y se equivoca en
+          promedio {ajuste.mae.toFixed(2).replace(".", ",")} t/ha. <span className="text-ambar">●</span> la campaña elegida
         </p>
         <div className="mt-3 h-64">
           <ResponsiveContainer width="100%" height="100%">

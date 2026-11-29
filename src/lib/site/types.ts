@@ -182,6 +182,23 @@ export type Agro = {
   historia: { zona: string; campana: number; mm: number; t_ha: number }[]
   modelo: { a: number; b: number; c: number; r2: number; mae: number }
   planta: { participacion: number; recepcion_t_dia: number; dias_semana: number; camion_t: number; primera_semana: string }
+  /** El modelo por tramos que eligió la validación dejando una campaña fuera (proyecto-4). */
+  modelo_tramos?: ModeloTramos
+}
+
+/** t/ha relativas = nivel + pendiente_seca·min(x − quiebre_seco, 0) + pendiente_humeda·max(x − quiebre_humedo, 0), x = mm/1000. */
+export type ModeloTramos = {
+  nivel: number
+  pendiente_seca: number
+  pendiente_humeda: number
+  quiebre_seco: number
+  quiebre_humedo: number
+  limites: [number, number]
+  elegido: boolean
+  r2: number
+  mae: number
+  r2_fuera: number
+  mae_fuera: number
 }
 
 export type Gondola = {
