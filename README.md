@@ -20,9 +20,9 @@ reproducir cada cifra:
 
 | Proyecto | Código |
 |---|---|
-| Geomodelo de expansión | [geomodelo-expansion](https://github.com/nicolas-miranda-b/geomodelo-expansion) |
-| Ruteo de reparto y control de combustible | [ruteo-reparto](https://github.com/nicolas-miranda-b/ruteo-reparto) |
-| Pronóstico de acopio de soya | [pronostico-acopio](https://github.com/nicolas-miranda-b/pronostico-acopio) |
+| Geomodelo de expansión | [proyecto-1](https://github.com/nicolas-miranda-b/proyecto-1) |
+| Ruteo de reparto y control de combustible | [proyecto-5](https://github.com/nicolas-miranda-b/proyecto-5) |
+| Pronóstico de acopio de soya | [proyecto-4](https://github.com/nicolas-miranda-b/proyecto-4) |
 
 Cada uno trae un comando `export-web` que escribe el JSON que usa su página (`public/demos/`).
 

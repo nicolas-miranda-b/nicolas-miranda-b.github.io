@@ -29,7 +29,7 @@ export const GITHUB = "https://github.com/nicolas-miranda-b"
 export const PROYECTOS: Proyecto[] = [
   {
     slug: "geomodelo",
-    repo: "https://github.com/nicolas-miranda-b/geomodelo-expansion",
+    repo: "https://github.com/nicolas-miranda-b/proyecto-1",
     titulo: "Geomodelo de expansión",
     sector: "Retail y bienes raíces",
     pregunta: "¿Dónde abro la próxima tienda y cuánto va a vender?",
@@ -40,7 +40,7 @@ export const PROYECTOS: Proyecto[] = [
   },
   {
     slug: "ruteo",
-    repo: "https://github.com/nicolas-miranda-b/ruteo-reparto",
+    repo: "https://github.com/nicolas-miranda-b/proyecto-5",
     titulo: "Ruteo de reparto y control de combustible",
     sector: "Logística y distribución",
     pregunta: "¿Cuántos kilómetros y cuánto diésel estoy pagando de más?",
@@ -61,7 +61,7 @@ export const PROYECTOS: Proyecto[] = [
   },
   {
     slug: "acopio",
-    repo: "https://github.com/nicolas-miranda-b/pronostico-acopio",
+    repo: "https://github.com/nicolas-miranda-b/proyecto-4",
     titulo: "Pronóstico de acopio de soya",
     sector: "Agroindustria",
     pregunta: "¿Cuánta soya va a llegar, en qué semanas, y me alcanza la planta?",

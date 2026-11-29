@@ -125,9 +125,9 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     check(missing.status() === 404, "una dirección que no existe responde 404")
     check(await page.getByText("Esta página no existe.").isVisible(), "el 404 está en español")
     for (const [slug, repo] of [
-      ["geomodelo", "geomodelo-expansion"],
-      ["ruteo", "ruteo-reparto"],
-      ["acopio", "pronostico-acopio"],
+      ["geomodelo", "proyecto-1"],
+      ["ruteo", "proyecto-5"],
+      ["acopio", "proyecto-4"],
     ]) {
       await page.goto(`${BASE}/proyectos/${slug}/`, { waitUntil: "networkidle" })
       const code = page.getByRole("link", { name: "Ver el código en GitHub →" })
