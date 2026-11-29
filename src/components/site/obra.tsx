@@ -70,6 +70,35 @@ type Obra = {
     costo: { regla: string; valor: number; eac: number; real: number }
     fecha: { regla: string; fin: number; earned_schedule: number; real: number }
   }
+  /** Las mismas reglas en otras obras simuladas: error medio por corte (proyecto-3). */
+  validacion?: {
+    replicas?: {
+      n: number
+      cortes: number[]
+      costo: { id: string; error: number[] }[]
+      fecha: { id: string; error: number[] }[]
+    }
+    formula_elegida?: string
+    fecha_elegida?: string
+  }
+}
+
+/**
+ * Lo que dicen las otras obras simuladas al corte más cercano al de esta: el error medio del valor
+ * ganado y de la regla, en el costo (fracción del costo final) y en la fecha (semanas).
+ */
+function enLasReplicas(datos: Obra) {
+  const rep = datos.validacion?.replicas
+  if (!rep || rep.cortes.length === 0) return null
+  const semana = datos.corte.semana
+  const i = rep.cortes.reduce((mejor, c, j) => (Math.abs(c - semana) < Math.abs(rep.cortes[mejor] - semana) ? j : mejor), 0)
+  const error = (filas: { id: string; error: number[] }[], id: string) => filas.find((f) => f.id === id)?.error[i]
+  const costoEv = error(rep.costo, datos.validacion?.formula_elegida ?? datos.indicadores.eac_recomendada)
+  const costoRegla = error(rep.costo, "presupuesto")
+  const fechaEs = error(rep.fecha, datos.validacion?.fecha_elegida ?? "es")
+  const fechaRegla = error(rep.fecha, "lineal")
+  if (costoEv == null || costoRegla == null || fechaEs == null || fechaRegla == null) return null
+  return { n: rep.n, corte: rep.cortes[i], costoEv, costoRegla, fechaEs, fechaRegla }
 }
 
 const bs = (valor: number) => `${valor < 0 ? "−" : ""}Bs ${num(Math.abs(valor))}`
@@ -97,6 +126,9 @@ export function ObraDemo() {
     corridas: datos.montecarlo.histograma.conteos[elegida.id]?.[i] ?? 0,
     tarde: semana > contrato,
   }))
+  const replicas = enLasReplicas(datos)
+  const lb = datos.linea_base.costo
+  const reglaMasCerca = Math.abs(lb.valor - lb.real) < Math.abs(lb.eac - lb.real)
 
   return (
     <div className="space-y-4">
@@ -228,6 +260,15 @@ export function ObraDemo() {
             {dec(datos.linea_base.fecha.earned_schedule)}. La obra terminó en la {dec(datos.linea_base.fecha.real)}.
           </p>
         </div>
+        {replicas && (
+          <p className="mt-4 border-t border-linea pt-3 text-sm text-niebla">
+            {reglaMasCerca ? "En esta obra la regla del costo quedó más cerca del final, pero una" : "Una"} obra es un solo
+            caso. En las {num(replicas.n)} obras simuladas de la validación, al corte de la semana {replicas.corte}, el valor
+            ganado se equivoca en promedio un {dec(replicas.costoEv * 100)} % del costo final y la regla un{" "}
+            {dec(replicas.costoRegla * 100)} %; en la fecha, <em>earned schedule</em> erra {dec(replicas.fechaEs)} semanas y la
+            proyección lineal {dec(replicas.fechaRegla)}.
+          </p>
+        )}
       </div>
 
       <NotaDatos>{datos.aviso}</NotaDatos>
