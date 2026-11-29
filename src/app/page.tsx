@@ -46,7 +46,8 @@ export default function Home() {
             <Titulo>{CUANTOS[PROYECTOS.length] ?? PROYECTOS.length} maneras de verlo funcionar</Titulo>
           </div>
           <p className="max-w-sm text-sm text-niebla">
-            No son capturas. Cada uno corre en tu navegador con datos de muestra y se puede tocar.
+            No son capturas. Cada uno corre en tu navegador y se puede tocar. Son casos de muestra: los datos son simulados
+            o públicos, no de un cliente.
           </p>
         </div>
         <div className="mt-10 grid gap-4 md:grid-cols-3">
@@ -62,6 +63,7 @@ export default function Home() {
               <p className="mt-4 font-display text-3xl leading-tight">{proyecto.titulo}</p>
               <p className="mt-3 text-sm text-niebla">{proyecto.pregunta}</p>
               <p className="mt-6 border-t border-linea pt-4 text-sm">{proyecto.resultado}</p>
+              <p className="mt-3 text-xs text-niebla">{proyecto.datos}</p>
               <p className="mt-auto pt-6 text-sm text-ambar">
                 Abrir <span className="inline-block transition-transform group-hover:translate-x-1">→</span>
               </p>

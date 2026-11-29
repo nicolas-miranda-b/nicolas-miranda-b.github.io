@@ -17,8 +17,8 @@ export default function Page() {
         <Sobretitulo>Proyectos</Sobretitulo>
         <h1 className="font-display text-5xl leading-[1.04] text-balance md:text-6xl">Míralo funcionar antes de hablar.</h1>
         <p className="text-lg text-niebla">
-          Cada proyecto corre aquí mismo con datos de muestra. Son versiones reducidas de trabajos reales: el método es el
-          mismo, los datos no son de ningún cliente.
+          Cada proyecto corre aquí mismo. Son casos de muestra armados con los métodos que uso; los datos son simulados o
+          públicos, y ninguno es de un cliente.
         </p>
       </div>
       <div className="mt-12 space-y-4">
