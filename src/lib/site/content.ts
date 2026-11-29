@@ -48,7 +48,7 @@ export const PROYECTOS: Proyecto[] = [
     resumen:
       "Compara el reparto de un día planificado por zonas contra el mismo reparto optimizado, sobre las calles reales de la ciudad, prueba un día de demanda alta y detecta consumos de combustible fuera de lo normal.",
     resultado:
-      "Un cuarto menos de kilómetros y un camión menos con las mismas entregas; y el día que la flota no alcanza, qué salida lo recupera al menor costo.",
+      "Un 22 % menos de kilómetros y un camión menos, con todas las entregas a tiempo; y el día que la flota no alcanza, qué salida lo recupera al menor costo.",
     datos: "Red vial real (OpenStreetMap). Clientes, cargas y consumos simulados.",
   },
   {

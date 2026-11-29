@@ -79,7 +79,7 @@ export function RuteoDemo() {
           <p className="mt-1 text-xs text-niebla">
             {momento === "antes"
               ? "La ciudad se parte en seis zonas y cada chofer va siempre al cliente más cercano. Es como se planifica a mano."
-              : "Un optimizador reparte los clientes y ordena las paradas respetando la capacidad de cada camión."}
+              : "Un optimizador reparte los clientes y ordena las paradas respetando la capacidad de cada camión y el horario de entrega de cada cliente."}
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
             <Dato nombre="Kilómetros" valor={dec(plan.km)} />
