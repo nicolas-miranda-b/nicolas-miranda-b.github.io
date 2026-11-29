@@ -24,7 +24,10 @@ reproducir cada cifra:
 | Ruteo de reparto y control de combustible | [proyecto-5](https://github.com/nicolas-miranda-b/proyecto-5) |
 | Pronóstico de acopio de soya | [proyecto-4](https://github.com/nicolas-miranda-b/proyecto-4) |
 
-Cada uno trae un comando `export-web` que escribe el JSON que usa su página (`public/demos/`).
+Cada uno trae un comando `export-web` que escribe el JSON que usa su página: después de `make
+reproducir` en el repositorio, se copia su `outputs/web/` a `public/demos/` (`vias.json` y
+`geomodelo.json` de proyecto-1, `ruteo.json` y `combustible.json` de proyecto-5, `agro.json` de
+proyecto-4). Las cifras de la página son las mismas que las del README de cada repositorio.
 
 ## Qué hay aquí
 
@@ -33,7 +36,7 @@ Cada uno trae un comando `export-web` que escribe el JSON que usa su página (`p
 | `src/app/` | Las páginas: inicio, `proyectos/` (geomodelo, ruteo, operación minera, acopio, tienda en 3D), `contacto/` y el 404 |
 | `src/lib/site/content.ts` | Todos los textos juntos: la presentación, los proyectos (con su repositorio), los sectores y los clientes |
 | `src/components/site/` | Mapas (deck.gl), gráficos (Recharts) y la tienda en 3D |
-| `public/demos/` | Los datos de cada proyecto. Los generan `demos/build.py` (ver `demos/README.md`) o el `export-web` de cada repositorio |
+| `public/demos/` | Los datos de cada proyecto: los de operación minera y tienda los genera `demos/build.py` (ver `demos/README.md`); los demás, el `export-web` de su repositorio |
 | `public/clientes/` | Logos oficiales de clientes, si los hay (ver `docs/logos-de-clientes.md`) |
 | `tests/site.mjs` | La prueba en un navegador real |
 

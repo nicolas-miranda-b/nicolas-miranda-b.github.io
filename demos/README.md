@@ -7,7 +7,15 @@ Todo lo que muestran sale de aquí:
 |---|---|
 | `data/scz_vias.json` | Avenidas y calles principales de Santa Cruz de la Sierra. **Dato real**: © colaboradores de OpenStreetMap, licencia ODbL. Se baja con Overpass y se reduce con `slim_osm.py`. |
 | `data/lluvia_scz.json` | Lluvia mensual de cinco zonas productoras, 2001 a 2024. **Dato real**: estimación satelital de NASA POWER (dominio público), en una grilla de medio grado. Se baja con `lluvia.py`. |
-| `build.py` | Genera, con semilla fija, los datos **simulados** de cada proyecto y los deja en `public/demos/`. |
+| `build.py` | Genera, con semilla fija, los datos **simulados** de la operación minera y de la tienda en 3D y los deja en `public/demos/`. |
+
+El geomodelo, el ruteo y el acopio tienen su propio repositorio
+([proyecto-1](https://github.com/nicolas-miranda-b/proyecto-1),
+[proyecto-5](https://github.com/nicolas-miranda-b/proyecto-5) y
+[proyecto-4](https://github.com/nicolas-miranda-b/proyecto-4)), con el modelo completo, sus pruebas
+y sus datos. Sus archivos de `public/demos/` (`vias.json`, `geomodelo.json`, `ruteo.json`,
+`combustible.json` y `agro.json`) se copian del `outputs/web/` que deja `make reproducir` en cada
+uno; `build.py` no los pisa.
 
 Para regenerar:
 

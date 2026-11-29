@@ -8,11 +8,14 @@ con reglas explícitas, y cada proyecto lo dice en pantalla.
 
 Salidas en ``public/demos/``:
 
-* ``vias.json``        red vial para dibujar (avenidas principales);
-* ``geomodelo.json``   hexágonos H3 con demanda, competencia y venta estimada;
-* ``ruteo.json``       reparto antes y después de optimizar, sobre la red real;
-* ``combustible.json`` consumo por unidad con anomalías detectadas;
-* ``operacion.json``   operación minera diaria y parámetros del simulador.
+* ``operacion.json``   operación minera diaria y parámetros del simulador;
+* ``tienda.json``      la tienda en 3D, antes y después del mejor cambio de lugar.
+
+``vias.json``, ``geomodelo.json``, ``ruteo.json``, ``combustible.json`` y ``agro.json`` ya no
+salen de aquí: los escribe el ``export-web`` de su repositorio (proyecto-1, proyecto-5 y
+proyecto-4), que trae el modelo completo y sus pruebas. Este script todavía calcula su
+versión vieja, solo para que los números aleatorios de la operación minera y de la tienda
+sigan siendo los mismos, pero no la escribe.
 """
 
 from __future__ import annotations
@@ -41,7 +44,20 @@ def km(a: tuple[float, float], b: tuple[float, float]) -> float:
     return 6371.0088 * 2 * math.asin(math.sqrt(h))
 
 
+#: Archivos que escribe el ``export-web`` de cada repositorio de proyecto: no se pisan.
+DE_SU_REPO = {
+    "vias.json": "proyecto-1",
+    "geomodelo.json": "proyecto-1",
+    "ruteo.json": "proyecto-5",
+    "combustible.json": "proyecto-5",
+    "agro.json": "proyecto-4",
+}
+
+
 def write(name: str, data: object) -> None:
+    if name in DE_SU_REPO:
+        print(f"  {name}: lo escribe el export-web de {DE_SU_REPO[name]}; no se pisa")
+        return
     path = OUT / name
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"  {name}: {path.stat().st_size / 1024:.0f} KB")
