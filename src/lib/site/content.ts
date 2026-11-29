@@ -1,6 +1,6 @@
 /**
  * Textos de la página pública. Están aquí, juntos, para poder revisarlos de una pasada.
- * Los clientes se nombran en `CLIENTES`, por decisión del dueño de la página y con su acuerdo.
+ * Las empresas con las que trabajó se nombran en `CLIENTES`, por decisión del dueño de la página.
  * Fuera de esa lista nada los nombra, y nada usa cifras internas de una empresa.
  */
 

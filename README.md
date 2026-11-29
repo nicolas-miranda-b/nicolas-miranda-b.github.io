@@ -1,7 +1,7 @@
 # Página de Nicolás Miranda Bastos
 
 Consultor en datos e inteligencia artificial en Santa Cruz de la Sierra, Bolivia. La página se publica en
-**https://nicolas-miranda-b.github.io**. Tiene el inicio, los proyectos interactivos, los clientes y el contacto.
+**https://nicolas-miranda-b.github.io**. Tiene el inicio, los proyectos interactivos, las empresas con las que trabajé y el contacto.
 
 Es un **sitio estático** hecho con Next.js: `npm run build` deja todo en `out/` (HTML, JS y los datos de los
 proyectos) y GitHub Pages solo sirve archivos. No hay servidor, base de datos ni cuentas.

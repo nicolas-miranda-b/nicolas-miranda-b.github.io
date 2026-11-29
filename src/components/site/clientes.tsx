@@ -65,8 +65,8 @@ export function Clientes() {
   return (
     <Seccion id="clientes" className="border-t border-linea/70 py-20">
       <div className="max-w-2xl space-y-3">
-        <Sobretitulo>Clientes</Sobretitulo>
-        <Titulo>Confiaron en mi trabajo</Titulo>
+        <Sobretitulo>Trayectoria</Sobretitulo>
+        <Titulo>Empresas con las que trabajé</Titulo>
       </div>
       <ul className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-linea bg-linea sm:grid-cols-3 lg:grid-cols-5">
         {CLIENTES.map((cliente) => {

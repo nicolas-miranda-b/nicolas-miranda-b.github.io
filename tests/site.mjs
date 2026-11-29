@@ -107,11 +107,11 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
   const clientes = page.locator("#clientes")
   const nombres = await clientes.locator("li > span").allInnerTexts()
   check(
-    (await clientes.getByRole("heading", { name: "Confiaron en mi trabajo" }).count()) === 1 &&
+    (await clientes.getByRole("heading", { name: "Empresas con las que trabajé" }).count()) === 1 &&
       ["Farmacorp", "Amarket", "Dr. Osvaldo Brands", "Andes Films", "Pentágono", "tuGerente", "AQ Estudios", "Bendita S.A.", "Granja"].every(
         (nombre) => nombres.some((texto) => texto.trim() === nombre)
       ),
-    "inicio: «Confiaron en mi trabajo» nombra a los nueve clientes"
+    "inicio: «Empresas con las que trabajé» nombra a las nueve empresas"
   )
   check((await clientes.locator("svg, img").count()) === 9, "inicio: cada cliente tiene su emblema o su logo")
   if (SHOTS) await clientes.screenshot({ path: `${SHOTS}/${label}-clientes.png` })
