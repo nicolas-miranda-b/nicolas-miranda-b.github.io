@@ -52,6 +52,9 @@ Los clientes se nombran con su acuerdo.
 2. Pages tiene que publicar desde Actions: *Settings → Pages → Source: GitHub Actions*.
 3. Opcional: la variable `CONTACTO_CORREO` (*Settings → Secrets and variables → Actions → Variables*) muestra
    el botón «Escribir un correo» en Contacto.
+4. Opcional: la variable `FORMULARIO_URL`, con la dirección del `/contacto` del panel (consultoria-hub en
+   Vercel, por ejemplo `https://consultoria-hub-xxxx.vercel.app/contacto`), muestra en Contacto el botón
+   «Contarme por el formulario»: lo que se escribe ahí entra como lead al embudo. Este sitio no guarda nada.
 
 Para usar un dominio propio, agrégalo en *Settings → Pages → Custom domain* y apúntalo a GitHub
 (registros `A` de Pages o un `CNAME` a `nicolas-miranda-b.github.io`).

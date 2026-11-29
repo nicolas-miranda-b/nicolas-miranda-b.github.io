@@ -9,10 +9,14 @@ export const metadata: Metadata = {
 }
 
 /**
- * El correo se fija al compilar (NEXT_PUBLIC_CONTACT_EMAIL, variable CONTACTO_CORREO del repo): no vive
- * en el código. El sitio es estático: no hay formulario, se escribe por correo o por LinkedIn.
+ * El correo y el formulario se fijan al compilar y no viven en el código:
+ * - NEXT_PUBLIC_CONTACT_EMAIL, de la variable CONTACTO_CORREO del repo;
+ * - NEXT_PUBLIC_FORMULARIO_URL, de la variable FORMULARIO_URL: el /contacto del panel
+ *   (consultoria-hub), cuyo formulario crea un lead en el embudo. Este sitio es estático y no
+ *   guarda nada: sin esa variable se escribe por correo o por LinkedIn.
  */
 const CORREO = process.env.NEXT_PUBLIC_CONTACT_EMAIL
+const FORMULARIO = process.env.NEXT_PUBLIC_FORMULARIO_URL
 
 const PREGUNTAS = [
   "Qué decisión quieres tomar mejor (en una o dos líneas).",
@@ -34,10 +38,22 @@ export default function Page() {
             tomaría y qué no se puede prometer.
           </p>
           <div className="flex flex-wrap gap-3 pt-2">
+            {FORMULARIO && (
+              <a
+                href={FORMULARIO}
+                className="inline-flex h-11 items-center rounded-lg bg-ambar px-5 text-sm font-medium text-tinta hover:opacity-90"
+              >
+                Contarme por el formulario
+              </a>
+            )}
             {CORREO && (
               <a
                 href={`mailto:${CORREO}?subject=Consulta%20desde%20la%20p%C3%A1gina`}
-                className="inline-flex h-11 items-center rounded-lg bg-ambar px-5 text-sm font-medium text-tinta hover:opacity-90"
+                className={
+                  FORMULARIO
+                    ? "inline-flex h-11 items-center rounded-lg border border-linea px-5 text-sm font-medium hover:border-niebla"
+                    : "inline-flex h-11 items-center rounded-lg bg-ambar px-5 text-sm font-medium text-tinta hover:opacity-90"
+                }
               >
                 Escribir un correo
               </a>
