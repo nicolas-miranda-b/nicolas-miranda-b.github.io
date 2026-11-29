@@ -46,8 +46,9 @@ export const PROYECTOS: Proyecto[] = [
     sector: "Logística y distribución",
     pregunta: "¿Cuántos kilómetros y cuánto diésel estoy pagando de más?",
     resumen:
-      "Compara el reparto de un día planificado por zonas contra el mismo reparto optimizado, sobre las calles reales de la ciudad, y detecta consumos de combustible fuera de lo normal.",
-    resultado: "Más de un cuarto menos de kilómetros y un camión menos, con las mismas entregas.",
+      "Compara el reparto de un día planificado por zonas contra el mismo reparto optimizado, sobre las calles reales de la ciudad, prueba un día de demanda alta y detecta consumos de combustible fuera de lo normal.",
+    resultado:
+      "Un cuarto menos de kilómetros y un camión menos con las mismas entregas; y el día que la flota no alcanza, qué salida lo recupera al menor costo.",
     datos: "Red vial real (OpenStreetMap). Clientes, cargas y consumos simulados.",
   },
   {

@@ -26,7 +26,7 @@ export default function Page() {
           <Titulo>El diésel que no cuadra</Titulo>
           <p className="text-niebla">
             Con el diésel a más del doble que hace un año, una carga que rinde menos de lo normal ya no es un detalle. Aquí hay 14
-            camiones durante 90 días, con faltantes de combustible y una quincena de motor en ralentí escondidos entre los
+            camiones durante 90 días, con faltantes de combustible y dos semanas de motor en ralentí escondidos entre los
             datos. El sistema los busca sin saber dónde están.
           </p>
         </div>

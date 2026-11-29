@@ -122,6 +122,56 @@ export type Ruteo = {
   despues: Plan
   ahorro: { km: number; km_pct: number; horas: number; horas_pct: number }
   red: { nodos: number; tramos: number }
+  /** Los días normal, de demanda alta y sin solución, con el plan manual y el optimizado (proyecto-5). */
+  escenarios?: Record<"normal" | "demanda_alta" | "sin_solucion", DiaReparto>
+  /** Qué recupera el día sin solución (proyecto-5). */
+  recuperacion?: Recuperacion
+}
+
+/** Un plan de un día, medido: costo en Bs por día, km, horas en ruta y entregas a tiempo. */
+export type PlanDia = {
+  km: number
+  horas: number
+  camiones: number
+  vueltas: number
+  costo_bs: number
+  a_tiempo_pct: number
+  a_tiempo: number
+  entregados: number
+  no_entregados: number
+  cajas_de_mas: number
+  horas_extra: number
+  completo: boolean
+}
+
+export type DiaReparto = {
+  nombre: string
+  regla: string
+  pedidos: number
+  cajas: number
+  capacidad_flota: number
+  faltan_cajas: number
+  manual: PlanDia
+  optimizado: PlanDia
+}
+
+export type Recuperacion = {
+  escenario: string
+  faltan_cajas: number
+  pedidos_fuera: number
+  recomendada: string
+  salidas: {
+    clave: string
+    nombre: string
+    nota: string
+    factible: boolean
+    cumple: boolean
+    km: number
+    horas: number
+    camiones: number
+    costo_bs: number
+    a_tiempo_pct: number
+  }[]
 }
 
 export type Combustible = {

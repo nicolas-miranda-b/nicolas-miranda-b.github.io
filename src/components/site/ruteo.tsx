@@ -21,6 +21,7 @@ import { useJson } from "@/lib/site/use-json"
 import { cn } from "@/lib/utils"
 
 import { COLORES } from "./route-map"
+import { RuteoDias } from "./ruteo-dias"
 
 const RouteMap = dynamic(() => import("./route-map").then((m) => m.RouteMap), { ssr: false })
 
@@ -119,6 +120,10 @@ export function RuteoDemo() {
         </aside>
       </div>
 
+      {datos.escenarios && (
+        <RuteoDias escenarios={datos.escenarios} recuperacion={datos.recuperacion} flota={datos.antes.vehiculos} />
+      )}
+
       <NotaDatos>
         las calles son las reales de Santa Cruz de la Sierra (OpenStreetMap, {num(datos.red.tramos)} tramos de avenidas y calles
         principales). El depósito, los clientes y las cargas son simulados.
@@ -138,16 +143,19 @@ function Dato({ nombre, valor }: { nombre: string; valor: string }) {
 
 export function CombustibleDemo() {
   const datos = useJson<Combustible>("/demos/combustible.json")
-  const [indice, setIndice] = useState(7)
+  const [elegida, setIndice] = useState<number | null>(null)
 
   if (!datos) return <div className="h-80 animate-pulse rounded-2xl border border-linea bg-panel" />
+  const alertas = (u: Combustible["unidades"][number]) => u.alerta.reduce((suma, a) => suma + a, 0)
+  // Al entrar se muestra el camión con más alertas: el que más hay que mirar.
+  const masAlertas = datos.unidades.reduce((mejor, u, i) => (alertas(u) > alertas(datos.unidades[mejor]) ? i : mejor), 0)
+  const indice = elegida ?? masAlertas
   const unidad = datos.unidades[indice]
   const serie = unidad.l100.map((valor, dia) => ({
     dia: dia + 1,
     consumo: valor,
     alerta: unidad.alerta[dia] ? valor : null,
   }))
-  const alertas = (u: Combustible["unidades"][number]) => u.alerta.reduce((suma, a) => suma + a, 0)
   const r = datos.resumen
 
   return (
@@ -159,7 +167,11 @@ export function CombustibleDemo() {
           tono="ambar"
         />
         <Cifra
-          valor={r.ralenti_dias_hasta_alerta ? `${r.ralenti_dias_hasta_alerta} días` : "sin alerta"}
+          valor={
+            r.ralenti_dias_hasta_alerta
+              ? `${r.ralenti_dias_hasta_alerta} ${r.ralenti_dias_hasta_alerta === 1 ? "día" : "días"}`
+              : "sin alerta"
+          }
           texto="para avisar de un consumo alto sostenido (motor en ralentí)"
           tono="turquesa"
         />
@@ -178,7 +190,7 @@ export function CombustibleDemo() {
               >
                 <span className="font-mono">{u.unidad}</span>
                 <span className={cn("text-xs", alertas(u) ? "text-coral" : "text-niebla")}>
-                  {alertas(u) ? `${alertas(u)} alertas` : "normal"}
+                  {alertas(u) ? `${alertas(u)} ${alertas(u) === 1 ? "alerta" : "alertas"}` : "normal"}
                 </span>
               </button>
             </li>
