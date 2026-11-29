@@ -52,6 +52,17 @@ export const PROYECTOS: Proyecto[] = [
     datos: "Red vial real (OpenStreetMap). Clientes, cargas y consumos simulados.",
   },
   {
+    slug: "inmobiliario",
+    repo: "https://github.com/nicolas-miranda-b/proyecto-2",
+    titulo: "Cuánto pagar por un terreno",
+    sector: "Bienes raíces",
+    pregunta: "¿Hasta cuánto puedo pagar por este lote sin que deje de convenir?",
+    resumen:
+      "Arma el flujo de caja de un edificio de departamentos mes a mes, con preventa, obra y crédito, y calcula el precio máximo del terreno para el retorno que exiges y qué dato haría rechazar el proyecto.",
+    resultado: "Mueve el precio de venta, el ritmo de ventas, el costo de obra o las tasas y mira cuánto vale el lote.",
+    datos: "Proyecto, precios, costos, crédito e impuestos simulados: supuestos a confirmar con el mercado.",
+  },
+  {
     slug: "operacion-minera",
     titulo: "Tablero de operación minera",
     sector: "Minería",

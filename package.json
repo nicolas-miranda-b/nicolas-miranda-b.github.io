@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "typecheck": "tsc --noEmit",
-    "test": "node tests/site.mjs",
+    "test": "node --test tests/*.test.mjs && node tests/site.mjs",
     "demos": "demos/.venv/bin/python demos/build.py"
   },
   "dependencies": {

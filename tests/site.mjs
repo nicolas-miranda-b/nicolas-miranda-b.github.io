@@ -61,6 +61,7 @@ const PAGES = [
   ["/proyectos/ruteo/", "Ruteo de reparto", "canvas"],
   ["/proyectos/operacion-minera/", "Tablero de operación minera", ".recharts-surface"],
   ["/proyectos/acopio/", "Pronóstico de acopio de soya", ".recharts-surface"],
+  ["/proyectos/inmobiliario/", "Cuánto pagar por un terreno", ".recharts-surface"],
   ["/proyectos/tienda/", "La tienda en 3D", "canvas"],
   ["/contacto/", "Cuéntame la decisión", null],
 ]
@@ -127,6 +128,12 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     check(await page.getByText("¿Qué contrato antes de la cosecha?").isVisible(), "acopio: dice qué contratar antes de la cosecha")
     await page.getByRole("button", { name: "Habitual" }).click()
     check(await page.getByText("Todo a la planta propia, sin contratar nada").isVisible(), "acopio: cambia al plan habitual")
+    await page.goto(`${BASE}/proyectos/inmobiliario/`, { waitUntil: "networkidle" })
+    const maximo = await page.getByText(/^USD [0-9.]+$/).first().innerText()
+    await page.getByLabel("Costo de obra").fill("600")
+    const caro = await page.getByText(/^USD [0-9.]+$/).first().innerText()
+    check(maximo !== caro, `inmobiliario: el precio máximo cambia con el costo de obra (${maximo} → ${caro})`)
+    check(await page.getByText("¿Qué haría rechazar el proyecto?").isVisible(), "inmobiliario: dice qué haría rechazar el proyecto")
     await page.goto(`${BASE}/proyectos/ruteo/`, { waitUntil: "networkidle" })
     await page.getByRole("button", { name: "Plan optimizado" }).click()
     check(await page.getByText("Un optimizador reparte los clientes").isVisible(), "ruteo: cambia al plan optimizado")
@@ -144,6 +151,7 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     check(await page.getByText("Esta página no existe.").isVisible(), "el 404 está en español")
     for (const [slug, repo] of [
       ["geomodelo", "proyecto-1"],
+      ["inmobiliario", "proyecto-2"],
       ["ruteo", "proyecto-5"],
       ["acopio", "proyecto-4"],
     ]) {
