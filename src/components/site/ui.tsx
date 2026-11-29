@@ -45,7 +45,8 @@ export function Cifra({
   const color = { papel: "text-papel", ambar: "text-ambar", turquesa: "text-turquesa", coral: "text-coral" }[tono]
   return (
     <div className="rounded-xl border border-linea bg-panel p-4">
-      <p className={cn("font-mono text-2xl tabular-nums md:text-3xl", color)}>{valor}</p>
+      {/* Entre 640 y 1024 px van cuatro por fila y las tarjetas son angostas: la cifra baja un tamaño. */}
+      <p className={cn("font-mono text-2xl tabular-nums [overflow-wrap:anywhere] sm:text-xl lg:text-3xl", color)}>{valor}</p>
       <p className="mt-1 text-sm text-niebla">{texto}</p>
     </div>
   )

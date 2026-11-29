@@ -98,6 +98,8 @@ export function RouteMap({
         viewState={vista}
         onViewStateChange={({ viewState }) => setVista(viewState as MapViewState)}
         controller={{ dragRotate: false }}
+        // En el celular, deslizar en vertical mueve la página; en horizontal o con dos dedos, el mapa.
+        touchAction="pan-y"
         layers={capas}
         style={{ position: "relative", width: "100%", height: "100%" }}
       />

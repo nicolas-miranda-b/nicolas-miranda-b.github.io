@@ -202,6 +202,8 @@ export function Store3D({
         viewState={vista}
         onViewStateChange={({ viewState }) => setVista(viewState as MapViewState)}
         controller={{ dragRotate: true, touchRotate: true, scrollZoom: { smooth: true }, doubleClickZoom: false }}
+        // En el celular, deslizar en vertical mueve la página; en horizontal o con dos dedos, la tienda.
+        touchAction="pan-y"
         layers={capas}
         getCursor={({ isDragging, isHovering }) => (isDragging ? "grabbing" : isHovering ? "pointer" : "grab")}
         getTooltip={({ object }) => {

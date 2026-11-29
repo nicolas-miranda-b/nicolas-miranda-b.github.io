@@ -163,6 +163,8 @@ export function HexMap({
         viewState={vista}
         onViewStateChange={({ viewState }) => setVista(viewState as MapViewState)}
         controller={interactivo ? { scrollZoom: { smooth: true }, dragRotate: true } : false}
+        // En el celular, deslizar en vertical mueve la página; en horizontal o con dos dedos, el mapa.
+        touchAction={interactivo ? "pan-y" : "manipulation"}
         layers={capas}
         getCursor={({ isHovering }) => (isHovering ? "pointer" : "grab")}
         style={{ position: "relative", width: "100%", height: "100%" }}
