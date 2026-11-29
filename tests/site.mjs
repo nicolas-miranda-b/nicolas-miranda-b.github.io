@@ -166,6 +166,13 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     )
     const robots = await page.request.get(`${BASE}/robots.txt`)
     check(robots.status() === 200 && (await robots.text()).includes("sitemap.xml"), "robots.txt apunta al sitemap")
+    await page.route("**/demos/obra.json", (route) => route.fulfill({ status: 404, body: "" }))
+    await page.goto(`${BASE}/proyectos/obra/`, { waitUntil: "networkidle" })
+    check(
+      await page.getByText("No se pudieron cargar los datos").isVisible(),
+      "si un JSON no llega, la página lo dice en vez de quedar cargando"
+    )
+    await page.unroute("**/demos/obra.json")
     const missing = await page.goto(`${BASE}/no-existe/`)
     check(missing.status() === 404, "una dirección que no existe responde 404")
     check(await page.getByText("Esta página no existe.").isVisible(), "el 404 está en español")

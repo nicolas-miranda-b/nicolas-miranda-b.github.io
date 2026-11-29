@@ -4,10 +4,10 @@ import { cellToLatLng } from "h3-js"
 import dynamic from "next/dynamic"
 import { useMemo, useState } from "react"
 
-import { Cifra, NotaDatos } from "@/components/site/ui"
+import { Cargando, Cifra, NotaDatos } from "@/components/site/ui"
 import { bs, dec, num } from "@/lib/site/format"
 import type { Geomodelo, Hexagono, LineaBase, Sensibilidad, Sitio, Validacion, Via } from "@/lib/site/types"
-import { useJson } from "@/lib/site/use-json"
+import { useCarga, useJson } from "@/lib/site/use-json"
 import { cn } from "@/lib/utils"
 
 import type { Metrica } from "./hex-map"
@@ -45,7 +45,7 @@ function zona(hexagono: string, centro: [number, number]) {
 }
 
 export function GeomodeloDemo() {
-  const datos = useJson<Geomodelo>("/demos/geomodelo.json")
+  const { datos, fallo } = useCarga<Geomodelo>("/demos/geomodelo.json")
   const vias = useJson<Via[]>("/demos/vias.json")
   const [metrica, setMetrica] = useState<Metrica | null>(null)
   const [elegido, setElegido] = useState<Hexagono | null>(null)
@@ -58,7 +58,7 @@ export function GeomodeloDemo() {
     return ids.map((id) => porId.get(id)).filter((h): h is Hexagono => Boolean(h))
   }, [datos, porId])
 
-  if (!datos) return <div className="h-[70svh] animate-pulse rounded-2xl border border-linea bg-panel" />
+  if (!datos) return <Cargando fallo={fallo} />
   const metricas = METRICAS.filter((m) => m.id !== "margen" || conMargen)
   const activaId = metrica ?? metricas[0].id
   const activa = metricas.find((m) => m.id === activaId)!

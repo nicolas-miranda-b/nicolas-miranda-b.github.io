@@ -52,6 +52,29 @@ export function Cifra({
   )
 }
 
+/**
+ * Lo que se ve mientras llegan los datos de un proyecto. Si no llegan, lo dice en vez de quedar
+ * parpadeando para siempre.
+ */
+export function Cargando({ fallo, className = "h-[70svh]" }: { fallo: boolean; className?: string }) {
+  if (fallo) {
+    return (
+      <div
+        role="alert"
+        className={cn(
+          "flex items-center justify-center rounded-2xl border border-linea bg-panel p-6 text-center text-sm text-niebla",
+          className
+        )}
+      >
+        No se pudieron cargar los datos de este proyecto. Revisa la conexión y recarga la página.
+      </div>
+    )
+  }
+  return (
+    <div role="status" aria-label="Cargando los datos" className={cn("animate-pulse rounded-2xl border border-linea bg-panel", className)} />
+  )
+}
+
 /** Aviso de que los datos del proyecto no son de un cliente. */
 export function NotaDatos({ children }: { children: React.ReactNode }) {
   return (

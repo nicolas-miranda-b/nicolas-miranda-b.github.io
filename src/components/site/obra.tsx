@@ -15,9 +15,9 @@ import {
   YAxis,
 } from "recharts"
 
-import { Cifra, NotaDatos } from "@/components/site/ui"
+import { Cargando, Cifra, NotaDatos } from "@/components/site/ui"
 import { dec, num } from "@/lib/site/format"
-import { useJson } from "@/lib/site/use-json"
+import { useCarga } from "@/lib/site/use-json"
 import { cn } from "@/lib/utils"
 
 const EJE = { fill: "#93a0b1", fontSize: 11 }
@@ -111,10 +111,10 @@ const fecha = (iso: string) => {
 }
 
 export function ObraDemo() {
-  const datos = useJson<Obra>("/demos/obra.json")
+  const { datos, fallo } = useCarga<Obra>("/demos/obra.json")
   const [opcionId, setOpcionId] = useState<string | null>(null)
 
-  if (!datos) return <div className="h-[70svh] animate-pulse rounded-2xl border border-linea bg-panel" />
+  if (!datos) return <Cargando fallo={fallo} />
   const { indicadores: ind, proyecto, corte, decisiones } = datos
   const eac = ind.eac.find((e) => e.id === ind.eac_recomendada)!
   const elegida = decisiones.opciones.find((o) => o.id === (opcionId ?? decisiones.recomendada))!

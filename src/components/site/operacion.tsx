@@ -16,10 +16,10 @@ import {
   YAxis,
 } from "recharts"
 
-import { Cifra, NotaDatos } from "@/components/site/ui"
+import { Cargando, Cifra, NotaDatos } from "@/components/site/ui"
 import { dec, decimales, num } from "@/lib/site/format"
 import type { Operacion } from "@/lib/site/types"
-import { useJson } from "@/lib/site/use-json"
+import { useCarga } from "@/lib/site/use-json"
 
 const EJE = { fill: "#93a0b1", fontSize: 11 }
 const CAJA = { background: "#0f141b", border: "1px solid #232c38", borderRadius: 8, fontSize: 12 }
@@ -35,7 +35,7 @@ function suavizar<T extends Record<string, number | string>>(filas: T[], clave: 
 }
 
 export function OperacionDemo() {
-  const datos = useJson<Operacion>("/demos/operacion.json")
+  const { datos, fallo } = useCarga<Operacion>("/demos/operacion.json")
   const base = datos?.simulador
   const [ajuste, setAjuste] = useState<Partial<Operacion["simulador"]>>({})
 
@@ -54,7 +54,7 @@ export function OperacionDemo() {
     }))
   }, [datos])
 
-  if (!datos || !base) return <div className="h-[70svh] animate-pulse rounded-2xl border border-linea bg-panel" />
+  if (!datos || !base) return <Cargando fallo={fallo} />
 
   const p = { ...base, ...ajuste }
   const calcular = (x: Operacion["simulador"]) => {

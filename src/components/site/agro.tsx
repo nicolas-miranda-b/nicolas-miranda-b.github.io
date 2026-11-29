@@ -17,17 +17,17 @@ import {
 } from "recharts"
 
 import { AcopioRed } from "@/components/site/acopio-red"
-import { Cifra, NotaDatos } from "@/components/site/ui"
+import { Cargando, Cifra, NotaDatos } from "@/components/site/ui"
 import { dec, decimales, eje, num } from "@/lib/site/format"
 import type { Agro } from "@/lib/site/types"
-import { useJson } from "@/lib/site/use-json"
+import { useCarga } from "@/lib/site/use-json"
 
 const EJE = { fill: "#93a0b1", fontSize: 11 }
 const CAJA = { background: "#0f141b", border: "1px solid #232c38", borderRadius: 8, fontSize: 12 }
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
 export function AgroDemo() {
-  const datos = useJson<Agro>("/demos/agro.json")
+  const { datos, fallo } = useCarga<Agro>("/demos/agro.json")
   const [campana, setCampana] = useState<number | null>(null)
   const [lluvia, setLluvia] = useState(0)
   const [recepcion, setRecepcion] = useState<number | null>(null)
@@ -39,7 +39,7 @@ export function AgroDemo() {
     return { seca: orden[0].campana, normal: orden[Math.floor(orden.length / 2)].campana, lluviosa: orden[orden.length - 1].campana }
   }, [datos])
 
-  if (!datos || !extremos) return <div className="h-[70svh] animate-pulse rounded-2xl border border-linea bg-panel" />
+  if (!datos || !extremos) return <Cargando fallo={fallo} />
 
   const { modelo, planta, modelo_tramos: tramos } = datos
   const elegida = datos.campanas.find((c) => c.campana === (campana ?? extremos.normal))!

@@ -14,10 +14,10 @@ import {
   YAxis,
 } from "recharts"
 
-import { Cifra, NotaDatos } from "@/components/site/ui"
+import { Cargando, Cifra, NotaDatos } from "@/components/site/ui"
 import { dec, num } from "@/lib/site/format"
 import type { Combustible, Ruteo, Via } from "@/lib/site/types"
-import { useJson } from "@/lib/site/use-json"
+import { useCarga, useJson } from "@/lib/site/use-json"
 import { cn } from "@/lib/utils"
 
 import { COLORES } from "./route-map"
@@ -26,12 +26,12 @@ import { RuteoDias } from "./ruteo-dias"
 const RouteMap = dynamic(() => import("./route-map").then((m) => m.RouteMap), { ssr: false })
 
 export function RuteoDemo() {
-  const datos = useJson<Ruteo>("/demos/ruteo.json")
+  const { datos, fallo } = useCarga<Ruteo>("/demos/ruteo.json")
   const vias = useJson<Via[]>("/demos/vias.json")
   const [momento, setMomento] = useState<"antes" | "despues">("antes")
   const [resaltada, setResaltada] = useState<number | null>(null)
 
-  if (!datos) return <div className="h-[70svh] animate-pulse rounded-2xl border border-linea bg-panel" />
+  if (!datos) return <Cargando fallo={fallo} />
   const plan = datos[momento]
   const sobrecarga = datos.antes.rutas.filter((ruta) => ruta.carga > datos.capacidad).length
 
@@ -149,10 +149,10 @@ function Dato({ nombre, valor }: { nombre: string; valor: string }) {
 }
 
 export function CombustibleDemo() {
-  const datos = useJson<Combustible>("/demos/combustible.json")
+  const { datos, fallo } = useCarga<Combustible>("/demos/combustible.json")
   const [elegida, setIndice] = useState<number | null>(null)
 
-  if (!datos) return <div className="h-80 animate-pulse rounded-2xl border border-linea bg-panel" />
+  if (!datos) return <Cargando fallo={fallo} className="h-80" />
   const alertas = (u: Combustible["unidades"][number]) => u.alerta.reduce((suma, a) => suma + a, 0)
   // Al entrar se muestra el camión con más alertas: el que más hay que mirar.
   const masAlertas = datos.unidades.reduce((mejor, u, i) => (alertas(u) > alertas(datos.unidades[mejor]) ? i : mejor), 0)

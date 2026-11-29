@@ -2,20 +2,33 @@
 
 import { useEffect, useState } from "react"
 
-/** Carga un JSON estático de `public/`. Devuelve `null` mientras llega. */
-export function useJson<T>(url: string): T | null {
-  const [data, setData] = useState<T | null>(null)
+/** Cómo va la carga de un JSON: los datos cuando llegan, o `fallo` si no van a llegar. */
+export type Carga<T> = { datos: T | null; fallo: boolean }
+
+/** Carga un JSON estático de `public/` y dice si falló (sin red, 404 o un archivo roto). */
+export function useCarga<T>(url: string): Carga<T> {
+  const [carga, setCarga] = useState<Carga<T>>({ datos: null, fallo: false })
   useEffect(() => {
     let alive = true
     fetch(url)
-      .then((response) => (response.ok ? response.json() : null))
-      .then((json) => {
-        if (alive) setData(json as T | null)
+      .then((response) => {
+        if (!response.ok) throw new Error(`${response.status} ${url}`)
+        return response.json() as Promise<T>
       })
-      .catch(() => undefined)
+      .then((json) => {
+        if (alive) setCarga({ datos: json, fallo: false })
+      })
+      .catch(() => {
+        if (alive) setCarga({ datos: null, fallo: true })
+      })
     return () => {
       alive = false
     }
   }, [url])
-  return data
+  return carga
+}
+
+/** Carga un JSON estático de `public/`. Devuelve `null` mientras llega o si falla. */
+export function useJson<T>(url: string): T | null {
+  return useCarga<T>(url).datos
 }
