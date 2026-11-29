@@ -197,8 +197,10 @@ export function OperacionDemo() {
       </div>
 
       <NotaDatos>
-        los precios del diésel son los publicados en Bolivia en 2026 (Bs 9,80 subsidiado; Bs 18 para grandes consumidores en
-        agosto; Bs 17,95 desde septiembre; Bs 20,57 desde el 24 de noviembre). La mina, su flota y su planta son simuladas.
+        los precios del diésel son los que fijó Bolivia en 2026: Bs 9,80 por litro (DS 5516, de enero); Bs 18 para grandes
+        consumidores, como una mina, desde mediados de agosto (DS 5676); Bs 17,95 para todos desde el 19 de septiembre (DS
+        5716), y Bs 20,57 desde el 24 de noviembre, con la actualización de la ANH según ese decreto. En la serie, los cambios
+        de agosto y septiembre empiezan el día 1 del mes. La mina, su flota y su planta son simuladas.
       </NotaDatos>
     </div>
   )

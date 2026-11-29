@@ -8,14 +8,15 @@ Todo lo que muestran sale de aquí:
 | `data/scz_vias.json` | Avenidas y calles principales de Santa Cruz de la Sierra. **Dato real**: © colaboradores de OpenStreetMap, licencia ODbL. Se baja con Overpass y se reduce con `slim_osm.py`. |
 | `data/lluvia_scz.json` | Lluvia mensual de cinco zonas productoras, 2001 a 2024. **Dato real**: estimación satelital de NASA POWER (dominio público), en una grilla de medio grado. Se baja con `lluvia.py`. |
 | `build.py` | Genera, con semilla fija, los datos **simulados** de la operación minera y de la tienda en 3D y los deja en `public/demos/`. |
-
-El geomodelo, el ruteo y el acopio tienen su propio repositorio
+El geomodelo, el terreno, la obra, el acopio y el ruteo tienen su propio repositorio
 ([proyecto-1](https://github.com/nicolas-miranda-b/proyecto-1),
-[proyecto-5](https://github.com/nicolas-miranda-b/proyecto-5) y
-[proyecto-4](https://github.com/nicolas-miranda-b/proyecto-4)), con el modelo completo, sus pruebas
-y sus datos. Sus archivos de `public/demos/` (`vias.json`, `geomodelo.json`, `ruteo.json`,
-`combustible.json` y `agro.json`) se copian del `outputs/web/` que deja `make reproducir` en cada
-uno; `build.py` no los pisa.
+[proyecto-2](https://github.com/nicolas-miranda-b/proyecto-2),
+[proyecto-3](https://github.com/nicolas-miranda-b/proyecto-3),
+[proyecto-4](https://github.com/nicolas-miranda-b/proyecto-4) y
+[proyecto-5](https://github.com/nicolas-miranda-b/proyecto-5)), con el modelo completo, sus pruebas
+y sus datos. Sus archivos de `public/demos/` (`vias.json`, `geomodelo.json`, `inmobiliario.json`,
+`obra.json`, `agro.json`, `ruteo.json` y `combustible.json`) se copian del `outputs/web/` que deja
+`make reproducir` en cada uno; `build.py` no los pisa.
 
 Para regenerar:
 
@@ -24,8 +25,15 @@ python -m venv demos/.venv && demos/.venv/bin/pip install h3 networkx ortools nu
 demos/.venv/bin/python demos/build.py
 ```
 
-Los precios del diésel del tablero minero son los publicados en 2026 (ver
-`docs/sectores/mineria.md` en la raíz del radar); todo lo demás de ese tablero es simulado.
+Los precios del diésel del tablero minero son los que fijó Bolivia en 2026; todo lo demás de ese
+tablero es simulado. En la serie, los cambios de agosto y septiembre empiezan el día 1 del mes.
+
+| Desde | Bs por litro | Norma | Fuente |
+|---|---|---|---|
+| enero | 9,80 | DS 5516 (reemplaza al DS 5503 de diciembre de 2025) | [Correo del Sur, 14-ene-2026](https://correodelsur.com/economia/20260114/conoce-los-nuevos-precios-de-gasolina-diesel-y-gnv-tras-la-promulgacion-del-ds-5516.html) |
+| mediados de agosto | 18,00 para grandes consumidores | DS 5676 | [Correo del Sur, 16-ago-2026](https://correodelsur.com/economia/20260816/bolivia-grandes-consumidores-de-diesel-pagaran-bs-18-el-litro.html) |
+| 19 de septiembre | 17,95 para todos | DS 5716 | [Correo del Sur, 19-sep-2026](https://correodelsur.com/economia/20260919/el-nuevo-precio-del-diesel-en-bolivia-es-de-bs-17-95-el-litro.html) |
+| 24 de noviembre | 20,57 | ANH, según el DS 5716 | [El Diario, 24-nov-2026](https://www.eldiario.net/portal/2026/11/24/anh-actualiza-el-precio-del-litro-de-diesel-de-bs-1795-a-bs-2057-desde-hoy/) |
 
 `build.py` tarda unos seis minutos: para la tienda prueba 118 cambios de lugar, cada uno con
 1.400 compradores simulados. En el acopio de soya la lluvia es real y los rendimientos se

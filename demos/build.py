@@ -446,7 +446,9 @@ def build_mine(rng: np.random.Generator) -> None:
     dates = [str(start + np.timedelta64(d, "D")) for d in range(days)]
 
     def diesel_price(day: str) -> float:
-        # Precios publicados en 2026 (Bs por litro); ver docs/sectores/mineria.md del radar.
+        # Precios fijados en 2026 (Bs por litro), con sus fuentes en demos/README.md: DS 5516,
+        # DS 5676 (grandes consumidores), DS 5716 y la actualización de la ANH del 24 de noviembre.
+        # Los cambios de agosto y septiembre se llevan al día 1 del mes.
         if day < "2026-08-01":
             return 9.80
         if day < "2026-09-01":
