@@ -44,6 +44,8 @@ type Opcion = {
   semana_fin: number
   fecha_fin: string
   ahorro: number
+  costo_esperado: number
+  ahorro_esperado: number
   p_a_tiempo: number
   p50: number
   p80: number
@@ -176,7 +178,8 @@ export function ObraDemo() {
         <p className="max-w-3xl text-sm text-niebla">
           Cada semana de más cuesta {bs(decisiones.valor_semana.gastos_generales)} de gastos generales y, pasado el contrato,{" "}
           {bs(decisiones.valor_semana.multa)} de multa. El costo final suma lo que falta (al ritmo de costo de hoy), lo que cuesta la
-          decisión, los gastos generales y la multa.
+          decisión, los gastos generales y la multa. Cada opción se compara por su costo esperado en {num(datos.montecarlo.corridas)}{" "}
+          obras simuladas, que cuenta también las semanas de atraso que pueden venir.
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {decisiones.opciones.map((o) => (
@@ -197,8 +200,10 @@ export function ObraDemo() {
               <p className={cn("mt-2 font-mono text-xl tabular-nums", o.semana_fin <= contrato ? "text-turquesa" : "text-coral")}>
                 semana {o.semana_fin}
               </p>
-              <p className="font-mono text-sm tabular-nums">{bsM(o.costo_final)}</p>
-              <p className="mt-1 text-xs text-niebla">{o.ahorro > 0 ? `ahorra ${bs(o.ahorro)}` : "la línea base de la comparación"}</p>
+              <p className="font-mono text-sm tabular-nums">{bsM(o.costo_esperado)} esperado</p>
+              <p className="mt-1 text-xs text-niebla">
+                {o.ahorro_esperado > 0 ? `ahorra ${bs(o.ahorro_esperado)} en promedio` : "la línea base de la comparación"}
+              </p>
             </button>
           ))}
         </div>
@@ -207,8 +212,9 @@ export function ObraDemo() {
           <div className="space-y-2 text-sm">
             <p>
               <span className="font-medium">{elegida.nombre}:</span> termina la semana {elegida.semana_fin} ({fecha(elegida.fecha_fin)})
-              y cuesta {bs(elegida.costo_final)} en total
-              {elegida.id !== "nada" ? `, ${bs(nada.costo_final - elegida.costo_final)} menos que no hacer nada` : ""}.
+              si se cumple el cronograma, y en ese caso cuesta {bs(elegida.costo_final)} en total. Con los atrasos posibles, el costo
+              esperado es {bs(elegida.costo_esperado)}
+              {elegida.id !== "nada" ? `, ${bs(nada.costo_esperado - elegida.costo_esperado)} menos que no hacer nada` : ""}.
             </p>
             {elegida.cambios.length > 0 && (
               <ul className="space-y-1 text-niebla">
