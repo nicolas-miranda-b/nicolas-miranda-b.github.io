@@ -5,6 +5,8 @@ import { HeroMap } from "@/components/site/hero-map"
 import { Boton, Seccion, Sobretitulo, Titulo } from "@/components/site/ui"
 import { PASOS, PERSONA, PROYECTOS, SECTORES, TRAYECTORIA } from "@/lib/site/content"
 
+const CUANTOS = ["Cero", "Una", "Dos", "Tres", "Cuatro", "Cinco", "Seis", "Siete", "Ocho", "Nueve", "Diez"]
+
 export default function Home() {
   return (
     <>
@@ -41,7 +43,7 @@ export default function Home() {
         <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div className="space-y-3">
             <Sobretitulo>Proyectos</Sobretitulo>
-            <Titulo>Cinco maneras de verlo funcionar</Titulo>
+            <Titulo>{CUANTOS[PROYECTOS.length] ?? PROYECTOS.length} maneras de verlo funcionar</Titulo>
           </div>
           <p className="max-w-sm text-sm text-niebla">
             No son capturas. Cada uno corre en tu navegador con datos de muestra y se puede tocar.
