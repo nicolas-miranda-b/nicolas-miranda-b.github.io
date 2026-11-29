@@ -17,7 +17,7 @@ import {
 } from "recharts"
 
 import { Cifra, NotaDatos } from "@/components/site/ui"
-import { dec, num } from "@/lib/site/format"
+import { dec, decimales, num } from "@/lib/site/format"
 import type { Operacion } from "@/lib/site/types"
 import { useJson } from "@/lib/site/use-json"
 
@@ -84,7 +84,7 @@ export function OperacionDemo() {
       <span className="flex items-baseline justify-between">
         <span className="text-niebla">{nombre}</span>
         <span className="font-mono tabular-nums">
-          {paso < 1 ? p[clave].toFixed(2) : num(p[clave])} {unidad}
+          {paso < 1 ? decimales(p[clave], 2) : num(p[clave])} {unidad}
         </span>
       </span>
       <input
@@ -135,7 +135,7 @@ export function OperacionDemo() {
             <CartesianGrid stroke="#232c38" horizontal={false} />
             <XAxis type="number" domain={[0.8, "dataMax"]} tick={EJE} tickLine={false} axisLine={false} />
             <YAxis type="category" dataKey="equipo" tick={{ ...EJE, fontSize: 10 }} tickLine={false} axisLine={false} width={52} interval={0} />
-            <Tooltip contentStyle={CAJA} cursor={{ fill: "#151c26" }} formatter={(v) => [`${Number(v).toFixed(3)} l/t`, "Consumo"]} />
+            <Tooltip contentStyle={CAJA} cursor={{ fill: "#151c26" }} formatter={(v) => [`${decimales(Number(v), 3)} l/t`, "Consumo"]} />
             <Bar dataKey="l_t" radius={[0, 3, 3, 0]} isAnimationActive={false}>
               {datos.flota.map((equipo) => (
                 <Cell key={equipo.equipo} fill={equipo.l_t > mediana * 1.08 ? "#f2b544" : "#2a6f73"} />
@@ -158,7 +158,7 @@ export function OperacionDemo() {
           <LineChart data={serie} margin={{ top: 8, right: 18, bottom: 0, left: -18 }}>
             <CartesianGrid stroke="#232c38" vertical={false} />
             <XAxis dataKey="fecha" tick={EJE} tickLine={false} axisLine={{ stroke: "#232c38" }} interval={29} />
-            <YAxis domain={["dataMin - 0.5", "dataMax + 0.5"]} tick={EJE} tickLine={false} axisLine={false} tickFormatter={(v) => Number(v).toFixed(1)} />
+            <YAxis domain={["dataMin - 0.5", "dataMax + 0.5"]} tick={EJE} tickLine={false} axisLine={false} tickFormatter={(v) => decimales(Number(v), 1)} />
             <Tooltip contentStyle={CAJA} formatter={(v) => [`${dec(Number(v))} %`, "Recuperación"]} />
             <Line dataKey="recuperacion" stroke="#f2b544" strokeWidth={1.8} dot={false} isAnimationActive={false} />
           </LineChart>

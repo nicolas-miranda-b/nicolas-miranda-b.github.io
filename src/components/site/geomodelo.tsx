@@ -143,7 +143,7 @@ export function GeomodeloDemo() {
                   )}
                   <div className="my-2 border-t border-linea" />
                   <Fila nombre="Habitantes en el hexágono" valor={num(elegido.pob)} />
-                  <Fila nombre="Índice de ingreso (1 a 5)" valor={elegido.ing.toFixed(1)} />
+                  <Fila nombre="Índice de ingreso (1 a 5)" valor={dec(elegido.ing)} />
                   <Fila nombre="Competidores a 1 km" valor={String(elegido.comp)} />
                 </dl>
                 {elegido.afecta.length > 0 && (
