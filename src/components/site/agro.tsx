@@ -16,6 +16,7 @@ import {
   YAxis,
 } from "recharts"
 
+import { AcopioRed } from "@/components/site/acopio-red"
 import { Cifra, NotaDatos } from "@/components/site/ui"
 import { dec, num } from "@/lib/site/format"
 import type { Agro } from "@/lib/site/types"
@@ -273,10 +274,15 @@ export function AgroDemo() {
         </div>
       </div>
 
+      {datos.red && <AcopioRed red={datos.red} />}
+
       <NotaDatos>
         la lluvia es real: estimación satelital mensual de NASA POWER para cada zona, de 2001 a 2024. Las superficies, los
         rendimientos, la participación de la planta y su capacidad son simulados; los rendimientos se generaron para
         responder a esa lluvia, así que el ajuste del modelo muestra el método, no un hallazgo.
+        {datos.red
+          ? " La red de acopio (ubicaciones, flete, tarifas, turnos, silo bolsa y lo que se pierde por tonelada) también es un supuesto: el ahorro es de escenario, no medido."
+          : ""}
       </NotaDatos>
     </div>
   )

@@ -65,10 +65,11 @@ export const PROYECTOS: Proyecto[] = [
     repo: "https://github.com/nicolas-miranda-b/proyecto-4",
     titulo: "Pronóstico de acopio de soya",
     sector: "Agroindustria",
-    pregunta: "¿Cuánta soya va a llegar, en qué semanas, y me alcanza la planta?",
+    pregunta: "¿Cuánta soya va a llegar, en qué semanas, y qué contrato para recibirla?",
     resumen:
-      "Parte de la lluvia del verano en cada zona productora, estima el rendimiento y arma la llegada de camiones semana a semana contra la capacidad de recepción.",
-    resultado: "Elige una campaña seca, normal o lluviosa y mira cuántas semanas la planta no da abasto.",
+      "Parte de la lluvia del verano en cada zona productora, estima el rendimiento y arma la llegada de camiones semana a semana contra la capacidad de recepción; después decide cuántos turnos o silos contratar antes de la cosecha.",
+    resultado:
+      "Elige una campaña seca, normal o lluviosa, mira cuántas semanas la planta no da abasto y qué conviene contratar para que no se pierda soya.",
     datos: "Lluvia real por zona (NASA POWER, 2001 a 2024). Superficies, rendimientos y planta simulados.",
   },
   {
