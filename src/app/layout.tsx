@@ -3,6 +3,7 @@ import { Geist, Instrument_Serif } from "next/font/google"
 import Link from "next/link"
 
 import { PERSONA } from "@/lib/site/content"
+import { SITIO_URL } from "@/lib/site/sitio"
 
 import "./globals.css"
 
@@ -15,7 +16,16 @@ export const metadata: Metadata = {
     "Consultoría en datos e inteligencia artificial en Bolivia: dónde abrir, cuánto se va a vender, qué ruta conviene y cuánto cuesta cada tonelada. Proyectos interactivos para ver cómo trabajo.",
   robots: { index: true, follow: true },
   // La dirección pública se fija al compilar (SITE_URL); con ella, los enlaces al compartir salen completos.
-  metadataBase: process.env.SITE_URL ? new URL(process.env.SITE_URL) : undefined,
+  metadataBase: new URL(SITIO_URL),
+  // Lo que muestran LinkedIn, WhatsApp y otros al compartir un enlace. Sin título ni descripción propios:
+  // cada página usa los suyos (`<title>` y `description`). La imagen la dibuja `demos/og.py`.
+  openGraph: {
+    type: "website",
+    locale: "es_BO",
+    siteName: PERSONA.nombre,
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: `${PERSONA.nombre}: datos e IA para decidir` }],
+  },
+  twitter: { card: "summary_large_image" },
 }
 
 const NAV = [

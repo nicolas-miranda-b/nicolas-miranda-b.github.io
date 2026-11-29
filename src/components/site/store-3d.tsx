@@ -7,6 +7,7 @@ import DeckGL from "@deck.gl/react"
 import { useEffect, useMemo, useRef, useState } from "react"
 
 import type { EscenarioTienda, Gondola, Tienda } from "@/lib/site/types"
+import { useMenosMovimiento } from "@/lib/site/use-menos-movimiento"
 
 export type MetricaTienda = "ventas" | "pasan"
 
@@ -61,6 +62,8 @@ export function Store3D({
   })
   const [reloj, setReloj] = useState(0)
   const tocado = useRef(false)
+  // Con menos movimiento la cámara no gira sola; los compradores siguen caminando, que es lo que se mira.
+  const quieto = useMenosMovimiento()
 
   const duracion = useMemo(
     () => Math.max(...escenario.viajes.map((v) => v.t0 + v.p.length * 2)) + 20,
@@ -73,12 +76,12 @@ export function Store3D({
       const delta = (ahora - antes) / 1000
       antes = ahora
       setReloj((t) => (t + delta * 22) % duracion)
-      if (!tocado.current) setVista((v) => ({ ...v, bearing: (v.bearing ?? 0) + delta * 1.6 }))
+      if (!tocado.current && !quieto) setVista((v) => ({ ...v, bearing: (v.bearing ?? 0) + delta * 1.6 }))
       cuadro = requestAnimationFrame(paso)
     }
     cuadro = requestAnimationFrame(paso)
     return () => cancelAnimationFrame(cuadro)
-  }, [duracion])
+  }, [duracion, quieto])
 
   const celdas = useMemo<Celda[]>(() => {
     const c = tienda.celda
@@ -202,6 +205,8 @@ export function Store3D({
         viewState={vista}
         onViewStateChange={({ viewState }) => setVista(viewState as MapViewState)}
         controller={{ dragRotate: true, touchRotate: true, scrollZoom: { smooth: true }, doubleClickZoom: false }}
+        // En el celular, deslizar en vertical mueve la página; en horizontal o con dos dedos, la tienda.
+        touchAction="pan-y"
         layers={capas}
         getCursor={({ isDragging, isHovering }) => (isDragging ? "grabbing" : isHovering ? "pointer" : "grab")}
         getTooltip={({ object }) => {

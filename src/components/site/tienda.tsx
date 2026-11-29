@@ -3,10 +3,10 @@
 import dynamic from "next/dynamic"
 import { useState } from "react"
 
-import { Cifra, NotaDatos } from "@/components/site/ui"
+import { Cargando, Cifra, NotaDatos } from "@/components/site/ui"
 import { dec, num } from "@/lib/site/format"
 import type { Tienda } from "@/lib/site/types"
-import { useJson } from "@/lib/site/use-json"
+import { useCarga } from "@/lib/site/use-json"
 
 import type { MetricaTienda } from "./store-3d"
 
@@ -18,11 +18,11 @@ const pct = (despues: number, antes: number) => {
 }
 
 export function TiendaDemo() {
-  const tienda = useJson<Tienda>("/demos/tienda.json")
+  const { datos: tienda, fallo } = useCarga<Tienda>("/demos/tienda.json")
   const [momento, setMomento] = useState<"antes" | "despues">("antes")
   const [metrica, setMetrica] = useState<MetricaTienda>("ventas")
 
-  if (!tienda) return <div className="h-[70svh] animate-pulse rounded-2xl border border-linea bg-panel" />
+  if (!tienda) return <Cargando fallo={fallo} />
 
   const escenario = tienda[momento]
   const otro = tienda[momento === "antes" ? "despues" : "antes"]

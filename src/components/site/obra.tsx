@@ -15,9 +15,9 @@ import {
   YAxis,
 } from "recharts"
 
-import { Cifra, NotaDatos } from "@/components/site/ui"
+import { Cargando, Cifra, NotaDatos } from "@/components/site/ui"
 import { dec, num } from "@/lib/site/format"
-import { useJson } from "@/lib/site/use-json"
+import { useCarga } from "@/lib/site/use-json"
 import { cn } from "@/lib/utils"
 
 const EJE = { fill: "#93a0b1", fontSize: 11 }
@@ -44,6 +44,8 @@ type Opcion = {
   semana_fin: number
   fecha_fin: string
   ahorro: number
+  costo_esperado: number
+  ahorro_esperado: number
   p_a_tiempo: number
   p50: number
   p80: number
@@ -70,6 +72,35 @@ type Obra = {
     costo: { regla: string; valor: number; eac: number; real: number }
     fecha: { regla: string; fin: number; earned_schedule: number; real: number }
   }
+  /** Las mismas reglas en otras obras simuladas: error medio por corte (proyecto-3). */
+  validacion?: {
+    replicas?: {
+      n: number
+      cortes: number[]
+      costo: { id: string; error: number[] }[]
+      fecha: { id: string; error: number[] }[]
+    }
+    formula_elegida?: string
+    fecha_elegida?: string
+  }
+}
+
+/**
+ * Lo que dicen las otras obras simuladas al corte más cercano al de esta: el error medio del valor
+ * ganado y de la regla, en el costo (fracción del costo final) y en la fecha (semanas).
+ */
+function enLasReplicas(datos: Obra) {
+  const rep = datos.validacion?.replicas
+  if (!rep || rep.cortes.length === 0) return null
+  const semana = datos.corte.semana
+  const i = rep.cortes.reduce((mejor, c, j) => (Math.abs(c - semana) < Math.abs(rep.cortes[mejor] - semana) ? j : mejor), 0)
+  const error = (filas: { id: string; error: number[] }[], id: string) => filas.find((f) => f.id === id)?.error[i]
+  const costoEv = error(rep.costo, datos.validacion?.formula_elegida ?? datos.indicadores.eac_recomendada)
+  const costoRegla = error(rep.costo, "presupuesto")
+  const fechaEs = error(rep.fecha, datos.validacion?.fecha_elegida ?? "es")
+  const fechaRegla = error(rep.fecha, "lineal")
+  if (costoEv == null || costoRegla == null || fechaEs == null || fechaRegla == null) return null
+  return { n: rep.n, corte: rep.cortes[i], costoEv, costoRegla, fechaEs, fechaRegla }
 }
 
 const bs = (valor: number) => `${valor < 0 ? "−" : ""}Bs ${num(Math.abs(valor))}`
@@ -82,10 +113,10 @@ const fecha = (iso: string) => {
 }
 
 export function ObraDemo() {
-  const datos = useJson<Obra>("/demos/obra.json")
+  const { datos, fallo } = useCarga<Obra>("/demos/obra.json")
   const [opcionId, setOpcionId] = useState<string | null>(null)
 
-  if (!datos) return <div className="h-[70svh] animate-pulse rounded-2xl border border-linea bg-panel" />
+  if (!datos) return <Cargando fallo={fallo} />
   const { indicadores: ind, proyecto, corte, decisiones } = datos
   const eac = ind.eac.find((e) => e.id === ind.eac_recomendada)!
   const elegida = decisiones.opciones.find((o) => o.id === (opcionId ?? decisiones.recomendada))!
@@ -97,6 +128,9 @@ export function ObraDemo() {
     corridas: datos.montecarlo.histograma.conteos[elegida.id]?.[i] ?? 0,
     tarde: semana > contrato,
   }))
+  const replicas = enLasReplicas(datos)
+  const lb = datos.linea_base.costo
+  const reglaMasCerca = Math.abs(lb.valor - lb.real) < Math.abs(lb.eac - lb.real)
 
   return (
     <div className="space-y-4">
@@ -144,7 +178,8 @@ export function ObraDemo() {
         <p className="max-w-3xl text-sm text-niebla">
           Cada semana de más cuesta {bs(decisiones.valor_semana.gastos_generales)} de gastos generales y, pasado el contrato,{" "}
           {bs(decisiones.valor_semana.multa)} de multa. El costo final suma lo que falta (al ritmo de costo de hoy), lo que cuesta la
-          decisión, los gastos generales y la multa.
+          decisión, los gastos generales y la multa. Cada opción se compara por su costo esperado en {num(datos.montecarlo.corridas)}{" "}
+          obras simuladas, que cuenta también las semanas de atraso que pueden venir.
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {decisiones.opciones.map((o) => (
@@ -165,8 +200,10 @@ export function ObraDemo() {
               <p className={cn("mt-2 font-mono text-xl tabular-nums", o.semana_fin <= contrato ? "text-turquesa" : "text-coral")}>
                 semana {o.semana_fin}
               </p>
-              <p className="font-mono text-sm tabular-nums">{bsM(o.costo_final)}</p>
-              <p className="mt-1 text-xs text-niebla">{o.ahorro > 0 ? `ahorra ${bs(o.ahorro)}` : "la línea base de la comparación"}</p>
+              <p className="font-mono text-sm tabular-nums">{bsM(o.costo_esperado)} esperado</p>
+              <p className="mt-1 text-xs text-niebla">
+                {o.ahorro_esperado > 0 ? `ahorra ${bs(o.ahorro_esperado)} en promedio` : "la línea base de la comparación"}
+              </p>
             </button>
           ))}
         </div>
@@ -175,8 +212,9 @@ export function ObraDemo() {
           <div className="space-y-2 text-sm">
             <p>
               <span className="font-medium">{elegida.nombre}:</span> termina la semana {elegida.semana_fin} ({fecha(elegida.fecha_fin)})
-              y cuesta {bs(elegida.costo_final)} en total
-              {elegida.id !== "nada" ? `, ${bs(nada.costo_final - elegida.costo_final)} menos que no hacer nada` : ""}.
+              si se cumple el cronograma, y en ese caso cuesta {bs(elegida.costo_final)} en total. Con los atrasos posibles, el costo
+              esperado es {bs(elegida.costo_esperado)}
+              {elegida.id !== "nada" ? `, ${bs(nada.costo_esperado - elegida.costo_esperado)} menos que no hacer nada` : ""}.
             </p>
             {elegida.cambios.length > 0 && (
               <ul className="space-y-1 text-niebla">
@@ -228,6 +266,15 @@ export function ObraDemo() {
             {dec(datos.linea_base.fecha.earned_schedule)}. La obra terminó en la {dec(datos.linea_base.fecha.real)}.
           </p>
         </div>
+        {replicas && (
+          <p className="mt-4 border-t border-linea pt-3 text-sm text-niebla">
+            {reglaMasCerca ? "En esta obra la regla del costo quedó más cerca del final, pero una" : "Una"} obra es un solo
+            caso. En las {num(replicas.n)} obras simuladas de la validación, al corte de la semana {replicas.corte}, el valor
+            ganado se equivoca en promedio un {dec(replicas.costoEv * 100)} % del costo final y la regla un{" "}
+            {dec(replicas.costoRegla * 100)} %; en la fecha, <em>earned schedule</em> erra {dec(replicas.fechaEs)} semanas y la
+            proyección lineal {dec(replicas.fechaRegla)}.
+          </p>
+        )}
       </div>
 
       <NotaDatos>{datos.aviso}</NotaDatos>
@@ -235,7 +282,12 @@ export function ObraDemo() {
   )
 }
 
-/** Las partidas en el tiempo: la línea base (fina) y lo real o proyectado (gruesa); en coral, la ruta crítica de hoy. */
+/** Rayas para la ruta crítica: se distingue sin depender del color (daltonismo, impresión). */
+const RAYADO: React.CSSProperties = {
+  backgroundImage: "repeating-linear-gradient(135deg, rgba(9, 12, 17, 0.55) 0 2px, transparent 2px 5px)",
+}
+
+/** Las partidas en el tiempo: la línea base (fina) y lo real o proyectado (gruesa); en coral y rayada, la ruta crítica de hoy. */
 function Gantt({ actividades, corte, contrato, fin }: { actividades: Actividad[]; corte: number; contrato: number; fin: number }) {
   const total = Math.ceil(Math.max(fin, contrato) + 2)
   const x = (semana: number) => `${(semana / total) * 100}%`
@@ -245,8 +297,10 @@ function Gantt({ actividades, corte, contrato, fin }: { actividades: Actividad[]
       <p className="font-display text-2xl">Las 30 partidas en el tiempo</p>
       <p className="text-sm text-niebla">
         La línea fina es la línea base; la barra, lo real hasta el corte y lo proyectado después.{" "}
-        <span className="text-coral">■</span> ruta crítica de hoy · <span className="text-turquesa">■</span> terminada ·{" "}
-        <span className="text-ambar">■</span> en curso o por empezar
+        <span className="inline-block h-2.5 w-4 rounded-sm bg-coral align-middle" style={RAYADO} aria-hidden /> ruta crítica
+        de hoy (rayada) · <span className="inline-block h-2.5 w-4 rounded-sm bg-turquesa/70 align-middle" aria-hidden />{" "}
+        terminada (✓) · <span className="inline-block h-2.5 w-4 rounded-sm bg-ambar/80 align-middle" aria-hidden /> en curso
+        o por empezar
       </p>
       <div className="mt-4 overflow-x-auto">
         <div className="min-w-[640px]">
@@ -254,16 +308,25 @@ function Gantt({ actividades, corte, contrato, fin }: { actividades: Actividad[]
             <div key={a.id} className="grid grid-cols-[13rem_1fr] items-center gap-3 py-[3px] text-xs">
               <span className="truncate text-niebla" title={a.nombre}>
                 <span className="font-mono text-papel">{a.id}</span> {a.nombre}
+                {a.estado === "terminada" && (
+                  <span className="text-turquesa" aria-hidden>
+                    {" "}
+                    ✓
+                  </span>
+                )}
+                <span className="sr-only">
+                  {`: ${a.critica ? "ruta crítica, " : ""}${a.estado}, semanas ${dec(a.inicio)} a ${dec(a.fin)}`}
+                </span>
               </span>
-              <div className="relative h-3.5">
+              <div className="relative h-3.5" aria-hidden>
                 <span className="absolute top-1/2 h-px bg-niebla/50" style={{ left: x(a.inicio_base), width: ancho(a.inicio_base, a.fin_base) }} />
                 <span
                   className={cn(
                     "absolute top-[2px] h-2.5 rounded-sm",
                     a.critica ? "bg-coral" : a.estado === "terminada" ? "bg-turquesa/70" : "bg-ambar/80"
                   )}
-                  style={{ left: x(a.inicio), width: ancho(a.inicio, a.fin) }}
-                  title={`${a.nombre}: semanas ${dec(a.inicio)} a ${dec(a.fin)} (base ${dec(a.inicio_base)} a ${dec(a.fin_base)})`}
+                  style={{ left: x(a.inicio), width: ancho(a.inicio, a.fin), ...(a.critica ? RAYADO : {}) }}
+                  title={`${a.nombre}${a.critica ? " (ruta crítica)" : ""}, ${a.estado}: semanas ${dec(a.inicio)} a ${dec(a.fin)} (base ${dec(a.inicio_base)} a ${dec(a.fin_base)})`}
                 />
                 <span className="absolute inset-y-0 w-px bg-papel/40" style={{ left: x(corte) }} />
                 <span className="absolute inset-y-0 w-px bg-coral/60" style={{ left: x(contrato) }} />

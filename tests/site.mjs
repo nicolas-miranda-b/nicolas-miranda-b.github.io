@@ -25,6 +25,7 @@ const TYPES = {
   ".woff2": "font/woff2",
   ".txt": "text/plain; charset=utf-8",
   ".md": "text/plain; charset=utf-8",
+  ".xml": "application/xml",
 }
 
 /** Lo mismo que `try_files {path} {path}/index.html` y `file_server` de Caddy, sin listar carpetas. */
@@ -106,11 +107,11 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
   const clientes = page.locator("#clientes")
   const nombres = await clientes.locator("li > span").allInnerTexts()
   check(
-    (await clientes.getByRole("heading", { name: "Confiaron en mi trabajo" }).count()) === 1 &&
+    (await clientes.getByRole("heading", { name: "Empresas con las que trabajé" }).count()) === 1 &&
       ["Farmacorp", "Amarket", "Dr. Osvaldo Brands", "Andes Films", "Pentágono", "tuGerente", "AQ Estudios", "Bendita S.A.", "Granja"].every(
         (nombre) => nombres.some((texto) => texto.trim() === nombre)
       ),
-    "inicio: «Confiaron en mi trabajo» nombra a los nueve clientes"
+    "inicio: «Empresas con las que trabajé» nombra a las nueve empresas"
   )
   check((await clientes.locator("svg, img").count()) === 9, "inicio: cada cliente tiene su emblema o su logo")
   if (SHOTS) await clientes.screenshot({ path: `${SHOTS}/${label}-clientes.png` })
@@ -151,6 +152,27 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     await page.locator('input[type="range"]').first().fill("9")
     const after = await page.getByText(/^USD [0-9,]+ M$/).last().innerText()
     check(before !== after, `simulador: el margen cambia al mover el diésel (${before} → ${after})`)
+    await page.goto(`${BASE}/proyectos/obra/`, { waitUntil: "networkidle" })
+    const ogImagen = await page.locator('meta[property="og:image"]').getAttribute("content")
+    const ogTitulo = await page.locator('meta[property="og:title"]').getAttribute("content")
+    check(Boolean(ogImagen?.startsWith("http") && ogImagen.includes("/og.png")), `al compartir: og:image absoluta (${ogImagen})`)
+    check(Boolean(ogTitulo?.includes("Control de una obra")), `al compartir: cada página con su título (${ogTitulo})`)
+    const imagen = await page.request.get(`${BASE}/og.png`)
+    check(imagen.status() === 200, "al compartir: la imagen existe")
+    const sitemap = await page.request.get(`${BASE}/sitemap.xml`)
+    check(
+      sitemap.status() === 200 && (await sitemap.text()).includes("/proyectos/obra/"),
+      "sitemap.xml lista las páginas de los proyectos"
+    )
+    const robots = await page.request.get(`${BASE}/robots.txt`)
+    check(robots.status() === 200 && (await robots.text()).includes("sitemap.xml"), "robots.txt apunta al sitemap")
+    await page.route("**/demos/obra.json", (route) => route.fulfill({ status: 404, body: "" }))
+    await page.goto(`${BASE}/proyectos/obra/`, { waitUntil: "networkidle" })
+    check(
+      await page.getByText("No se pudieron cargar los datos").isVisible(),
+      "si un JSON no llega, la página lo dice en vez de quedar cargando"
+    )
+    await page.unroute("**/demos/obra.json")
     const missing = await page.goto(`${BASE}/no-existe/`)
     check(missing.status() === 404, "una dirección que no existe responde 404")
     check(await page.getByText("Esta página no existe.").isVisible(), "el 404 está en español")

@@ -304,6 +304,19 @@ export type RedAcopio = {
   sin_atender_esperado_t: Record<NombrePlan, number>
   valor_informacion_bs: number
   ahorro_robusto_bs: number
+  /** Cada campaña decidida sin ella y operada con su cosecha simulada (prueba fuera de muestra). */
+  fuera_de_muestra: {
+    criterio: string
+    n_campanas: number
+    esperado_bs: Record<NombrePlan, number>
+    sin_atender_esperado_t: Record<NombrePlan, number>
+    campanas_con_sin_atender: Record<NombrePlan, number[]>
+    no_alcanza: Record<string, number>
+    ahorro_robusto_bs: number
+    valor_informacion_bs: number
+    turnos: { min: number; max: number }
+    silo_t: { min: number; max: number }
+  }
 }
 
 /** t/ha relativas = nivel + pendiente_seca·min(x − quiebre_seco, 0) + pendiente_humeda·max(x − quiebre_humedo, 0), x = mm/1000. */

@@ -16,10 +16,10 @@ import {
   YAxis,
 } from "recharts"
 
-import { Cifra, NotaDatos } from "@/components/site/ui"
-import { dec, num } from "@/lib/site/format"
+import { Cargando, Cifra, NotaDatos } from "@/components/site/ui"
+import { dec, decimales, num } from "@/lib/site/format"
 import type { Operacion } from "@/lib/site/types"
-import { useJson } from "@/lib/site/use-json"
+import { useCarga } from "@/lib/site/use-json"
 
 const EJE = { fill: "#93a0b1", fontSize: 11 }
 const CAJA = { background: "#0f141b", border: "1px solid #232c38", borderRadius: 8, fontSize: 12 }
@@ -35,7 +35,7 @@ function suavizar<T extends Record<string, number | string>>(filas: T[], clave: 
 }
 
 export function OperacionDemo() {
-  const datos = useJson<Operacion>("/demos/operacion.json")
+  const { datos, fallo } = useCarga<Operacion>("/demos/operacion.json")
   const base = datos?.simulador
   const [ajuste, setAjuste] = useState<Partial<Operacion["simulador"]>>({})
 
@@ -54,7 +54,7 @@ export function OperacionDemo() {
     }))
   }, [datos])
 
-  if (!datos || !base) return <div className="h-[70svh] animate-pulse rounded-2xl border border-linea bg-panel" />
+  if (!datos || !base) return <Cargando fallo={fallo} />
 
   const p = { ...base, ...ajuste }
   const calcular = (x: Operacion["simulador"]) => {
@@ -84,7 +84,7 @@ export function OperacionDemo() {
       <span className="flex items-baseline justify-between">
         <span className="text-niebla">{nombre}</span>
         <span className="font-mono tabular-nums">
-          {paso < 1 ? p[clave].toFixed(2) : num(p[clave])} {unidad}
+          {paso < 1 ? decimales(p[clave], 2) : num(p[clave])} {unidad}
         </span>
       </span>
       <input
@@ -135,7 +135,7 @@ export function OperacionDemo() {
             <CartesianGrid stroke="#232c38" horizontal={false} />
             <XAxis type="number" domain={[0.8, "dataMax"]} tick={EJE} tickLine={false} axisLine={false} />
             <YAxis type="category" dataKey="equipo" tick={{ ...EJE, fontSize: 10 }} tickLine={false} axisLine={false} width={52} interval={0} />
-            <Tooltip contentStyle={CAJA} cursor={{ fill: "#151c26" }} formatter={(v) => [`${Number(v).toFixed(3)} l/t`, "Consumo"]} />
+            <Tooltip contentStyle={CAJA} cursor={{ fill: "#151c26" }} formatter={(v) => [`${decimales(Number(v), 3)} l/t`, "Consumo"]} />
             <Bar dataKey="l_t" radius={[0, 3, 3, 0]} isAnimationActive={false}>
               {datos.flota.map((equipo) => (
                 <Cell key={equipo.equipo} fill={equipo.l_t > mediana * 1.08 ? "#f2b544" : "#2a6f73"} />
@@ -158,7 +158,7 @@ export function OperacionDemo() {
           <LineChart data={serie} margin={{ top: 8, right: 18, bottom: 0, left: -18 }}>
             <CartesianGrid stroke="#232c38" vertical={false} />
             <XAxis dataKey="fecha" tick={EJE} tickLine={false} axisLine={{ stroke: "#232c38" }} interval={29} />
-            <YAxis domain={["dataMin - 0.5", "dataMax + 0.5"]} tick={EJE} tickLine={false} axisLine={false} tickFormatter={(v) => Number(v).toFixed(1)} />
+            <YAxis domain={["dataMin - 0.5", "dataMax + 0.5"]} tick={EJE} tickLine={false} axisLine={false} tickFormatter={(v) => decimales(Number(v), 1)} />
             <Tooltip contentStyle={CAJA} formatter={(v) => [`${dec(Number(v))} %`, "Recuperación"]} />
             <Line dataKey="recuperacion" stroke="#f2b544" strokeWidth={1.8} dot={false} isAnimationActive={false} />
           </LineChart>
@@ -197,8 +197,10 @@ export function OperacionDemo() {
       </div>
 
       <NotaDatos>
-        los precios del diésel son los publicados en Bolivia en 2026 (Bs 9,80 subsidiado; Bs 18 para grandes consumidores en
-        agosto; Bs 17,95 desde septiembre; Bs 20,57 desde el 24 de noviembre). La mina, su flota y su planta son simuladas.
+        los precios del diésel son los que fijó Bolivia en 2026: Bs 9,80 por litro (DS 5516, de enero); Bs 18 para grandes
+        consumidores, como una mina, desde mediados de agosto (DS 5676); Bs 17,95 para todos desde el 19 de septiembre (DS
+        5716), y Bs 20,57 desde el 24 de noviembre, con la actualización de la ANH según ese decreto. En la serie, los cambios
+        de agosto y septiembre empiezan el día 1 del mes. La mina, su flota y su planta son simuladas.
       </NotaDatos>
     </div>
   )

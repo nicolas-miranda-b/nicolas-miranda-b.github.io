@@ -42,7 +42,8 @@ function semana(iso: string) {
 export function AcopioRed({ red }: { red: RedAcopio }) {
   const [escenario, setEscenario] = useState<EscenarioAcopio>("normal")
   const [plan, setPlan] = useState<NombrePlan>("robusto")
-  const { decision } = red
+  const { decision, fuera_de_muestra: fuera } = red
+  const cortas = fuera.campanas_con_sin_atender.robusto
   const elegido = red.planes[escenario]
   const activo = elegido[plan]
   const inicio = new Date(`${red.primera_semana}T12:00:00Z`)
@@ -71,21 +72,21 @@ export function AcopioRed({ red }: { red: RedAcopio }) {
         La planta propia recibe {num(red.destinos[0].recepcion_t_dia)} t por día. Antes de la campaña se pueden reservar turnos
         extra (Bs {num(red.supuestos.turno_bs)} cada uno, {num(red.supuestos.turno_t)} t más) o silo bolsa en el campo (Bs{" "}
         {num(red.supuestos.silo_bs_t)} por t), y en la cosecha mandar grano a un acopio de terceros (Bs{" "}
-        {num(red.destinos[1]?.tarifa_bs_t ?? 0)} por t). Un programa lineal decide qué contratar mirando las{" "}
-        {decision.n_campanas} campañas de la historia a la vez.
+        {num(red.destinos[1]?.tarifa_bs_t ?? 0)} por t). Un programa entero (turnos y bolsas enteros) decide qué contratar
+        mirando las {decision.n_campanas} campañas de la historia a la vez.
       </p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <Cifra valor={`${decision.turnos_total} turnos`} texto={`y ${silo}: es lo que conviene reservar`} tono="ambar" />
         <Cifra
-          valor={`${bs(red.ahorro_robusto_bs)}`}
-          texto={`de ahorro por campaña frente al plan habitual, en promedio de las ${decision.n_campanas}`}
+          valor={`${bs(fuera.ahorro_robusto_bs)}`}
+          texto={`de ahorro por campaña frente al plan habitual, con cada una de las ${fuera.n_campanas} decidida sin sus propios datos (con ellos, ${bs(red.ahorro_robusto_bs)})`}
           tono="turquesa"
         />
         <Cifra
-          valor={`${decision.campanas_con_sin_atender.habitual} de ${decision.n_campanas}`}
-          texto={`campañas dejan soya sin atender con el plan habitual; con el recomendado, ${decision.campanas_con_sin_atender.robusto}`}
-          tono={decision.campanas_con_sin_atender.habitual ? "coral" : "turquesa"}
+          valor={`${fuera.campanas_con_sin_atender.habitual.length} de ${fuera.n_campanas}`}
+          texto={`campañas dejan soya sin atender con el plan habitual; con el recomendado, ${cortas.length}${cortas.length ? ` (${cortas.join(", ")})` : ""}, decidiendo cada una sin sus propios datos`}
+          tono={fuera.campanas_con_sin_atender.habitual.length ? "coral" : "turquesa"}
         />
       </div>
       <p className="mt-3 text-sm">

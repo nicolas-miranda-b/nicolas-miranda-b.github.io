@@ -14,10 +14,10 @@ import {
   YAxis,
 } from "recharts"
 
-import { Cifra, NotaDatos } from "@/components/site/ui"
+import { Cargando, Cifra, NotaDatos } from "@/components/site/ui"
 import { dec, num } from "@/lib/site/format"
 import { flujos, precioMaximoTerreno, type Parametros } from "@/lib/site/inmobiliario"
-import { useJson } from "@/lib/site/use-json"
+import { useCarga } from "@/lib/site/use-json"
 import { cn } from "@/lib/utils"
 
 const EJE = { fill: "#93a0b1", fontSize: 11 }
@@ -99,7 +99,7 @@ const CONTROLES: Control[] = [
 ]
 
 export function InmobiliarioDemo() {
-  const datos = useJson<Datos>("/demos/inmobiliario.json")
+  const { datos, fallo } = useCarga<Datos>("/demos/inmobiliario.json")
   const [cambios, setCambios] = useState<Partial<Parametros>>({})
 
   const parametros = useMemo(() => (datos ? { ...datos.parametros, ...cambios } : null), [datos, cambios])
@@ -116,7 +116,7 @@ export function InmobiliarioDemo() {
   }, [parametros])
 
   if (!datos || !parametros || !calculo) {
-    return <div className="h-[70svh] animate-pulse rounded-2xl border border-linea bg-panel" />
+    return <Cargando fallo={fallo} />
   }
   const { resultado, maximo, serie } = calculo
   const pedido = parametros.precio_terreno

@@ -14,10 +14,10 @@ import {
   YAxis,
 } from "recharts"
 
-import { Cifra, NotaDatos } from "@/components/site/ui"
+import { Cargando, Cifra, NotaDatos } from "@/components/site/ui"
 import { dec, num } from "@/lib/site/format"
 import type { Combustible, Ruteo, Via } from "@/lib/site/types"
-import { useJson } from "@/lib/site/use-json"
+import { useCarga, useJson } from "@/lib/site/use-json"
 import { cn } from "@/lib/utils"
 
 import { COLORES } from "./route-map"
@@ -26,12 +26,12 @@ import { RuteoDias } from "./ruteo-dias"
 const RouteMap = dynamic(() => import("./route-map").then((m) => m.RouteMap), { ssr: false })
 
 export function RuteoDemo() {
-  const datos = useJson<Ruteo>("/demos/ruteo.json")
+  const { datos, fallo } = useCarga<Ruteo>("/demos/ruteo.json")
   const vias = useJson<Via[]>("/demos/vias.json")
   const [momento, setMomento] = useState<"antes" | "despues">("antes")
   const [resaltada, setResaltada] = useState<number | null>(null)
 
-  if (!datos) return <div className="h-[70svh] animate-pulse rounded-2xl border border-linea bg-panel" />
+  if (!datos) return <Cargando fallo={fallo} />
   const plan = datos[momento]
   const sobrecarga = datos.antes.rutas.filter((ruta) => ruta.carga > datos.capacidad).length
 
@@ -54,7 +54,9 @@ export function RuteoDemo() {
             {(["antes", "despues"] as const).map((opcion) => (
               <button
                 key={opcion}
+                type="button"
                 onClick={() => setMomento(opcion)}
+                aria-pressed={momento === opcion}
                 className={cn(
                   "rounded-full px-4 py-1.5 transition-colors",
                   momento === opcion ? "bg-ambar font-medium text-tinta" : "text-niebla hover:text-papel"
@@ -77,7 +79,7 @@ export function RuteoDemo() {
           <p className="mt-1 text-xs text-niebla">
             {momento === "antes"
               ? "La ciudad se parte en seis zonas y cada chofer va siempre al cliente más cercano. Es como se planifica a mano."
-              : "Un optimizador reparte los clientes y ordena las paradas respetando la capacidad de cada camión."}
+              : "Un optimizador reparte los clientes y ordena las paradas respetando la capacidad de cada camión y el horario de entrega de cada cliente."}
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
             <Dato nombre="Kilómetros" valor={dec(plan.km)} />
@@ -85,16 +87,20 @@ export function RuteoDemo() {
             <Dato nombre="Camiones" valor={String(plan.vehiculos)} />
             <Dato nombre="Ruta más larga" valor={`${Math.floor(plan.ruta_mas_larga_min / 60)} h ${plan.ruta_mas_larga_min % 60} min`} />
           </div>
-          <ul className="mt-4 space-y-1 text-sm" onMouseLeave={() => setResaltada(null)}>
+          <p className="mt-4 text-xs text-niebla">Toca un camión, o pasa sobre él, para resaltar su ruta en el mapa.</p>
+          <ul className="mt-1 space-y-1 text-sm" onMouseLeave={() => setResaltada(null)}>
             {plan.rutas.map((ruta) => {
               const base = COLORES[(ruta.vehiculo - 1) % COLORES.length]
               const pasada = ruta.carga > datos.capacidad
               return (
                 <li
                   key={ruta.vehiculo}
+                  tabIndex={0}
                   onMouseEnter={() => setResaltada(ruta.vehiculo)}
+                  onFocus={() => setResaltada(ruta.vehiculo)}
+                  onBlur={() => setResaltada(null)}
                   className={cn(
-                    "flex items-center justify-between gap-2 rounded-md px-2 py-1.5",
+                    "flex items-center justify-between gap-2 rounded-md px-2 py-1.5 outline-none focus-visible:ring-1 focus-visible:ring-ambar",
                     resaltada === ruta.vehiculo && "bg-panel-2"
                   )}
                 >
@@ -126,7 +132,8 @@ export function RuteoDemo() {
 
       <NotaDatos>
         las calles son las reales de Santa Cruz de la Sierra (OpenStreetMap, {num(datos.red.tramos)} tramos de avenidas y calles
-        principales). El depósito, los clientes y las cargas son simulados.
+        principales). El depósito, los clientes, las cargas y los horarios de entrega son simulados; la flota, su capacidad,
+        las velocidades y los costos del diésel y de las horas de chofer son supuestos.
       </NotaDatos>
     </div>
   )
@@ -142,10 +149,10 @@ function Dato({ nombre, valor }: { nombre: string; valor: string }) {
 }
 
 export function CombustibleDemo() {
-  const datos = useJson<Combustible>("/demos/combustible.json")
+  const { datos, fallo } = useCarga<Combustible>("/demos/combustible.json")
   const [elegida, setIndice] = useState<number | null>(null)
 
-  if (!datos) return <div className="h-80 animate-pulse rounded-2xl border border-linea bg-panel" />
+  if (!datos) return <Cargando fallo={fallo} className="h-80" />
   const alertas = (u: Combustible["unidades"][number]) => u.alerta.reduce((suma, a) => suma + a, 0)
   // Al entrar se muestra el camión con más alertas: el que más hay que mirar.
   const masAlertas = datos.unidades.reduce((mejor, u, i) => (alertas(u) > alertas(datos.unidades[mejor]) ? i : mejor), 0)
@@ -182,7 +189,9 @@ export function CombustibleDemo() {
           {datos.unidades.map((u, i) => (
             <li key={u.unidad}>
               <button
+                type="button"
                 onClick={() => setIndice(i)}
+                aria-pressed={i === indice}
                 className={cn(
                   "flex w-full items-center justify-between rounded-md px-2 py-1.5 transition-colors hover:bg-panel-2",
                   i === indice && "bg-panel-2"
@@ -224,6 +233,11 @@ export function CombustibleDemo() {
           </p>
         </div>
       </div>
+      <NotaDatos>
+        los {datos.unidades.length} camiones, sus kilómetros y sus consumos de {datos.dias} días son simulados, igual que las
+        cargas con faltante y el ralentí, que se esconden en los datos a propósito para medir si el sistema los encuentra.
+        Ninguno es de una flota real.
+      </NotaDatos>
     </div>
   )
 }

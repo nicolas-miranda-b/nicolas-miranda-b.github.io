@@ -17,17 +17,17 @@ import {
 } from "recharts"
 
 import { AcopioRed } from "@/components/site/acopio-red"
-import { Cifra, NotaDatos } from "@/components/site/ui"
-import { dec, num } from "@/lib/site/format"
+import { Cargando, Cifra, NotaDatos } from "@/components/site/ui"
+import { dec, decimales, eje, num } from "@/lib/site/format"
 import type { Agro } from "@/lib/site/types"
-import { useJson } from "@/lib/site/use-json"
+import { useCarga } from "@/lib/site/use-json"
 
 const EJE = { fill: "#93a0b1", fontSize: 11 }
 const CAJA = { background: "#0f141b", border: "1px solid #232c38", borderRadius: 8, fontSize: 12 }
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
 export function AgroDemo() {
-  const datos = useJson<Agro>("/demos/agro.json")
+  const { datos, fallo } = useCarga<Agro>("/demos/agro.json")
   const [campana, setCampana] = useState<number | null>(null)
   const [lluvia, setLluvia] = useState(0)
   const [recepcion, setRecepcion] = useState<number | null>(null)
@@ -39,7 +39,7 @@ export function AgroDemo() {
     return { seca: orden[0].campana, normal: orden[Math.floor(orden.length / 2)].campana, lluviosa: orden[orden.length - 1].campana }
   }, [datos])
 
-  if (!datos || !extremos) return <div className="h-[70svh] animate-pulse rounded-2xl border border-linea bg-panel" />
+  if (!datos || !extremos) return <Cargando fallo={fallo} />
 
   const { modelo, planta, modelo_tramos: tramos } = datos
   const elegida = datos.campanas.find((c) => c.campana === (campana ?? extremos.normal))!
@@ -188,7 +188,7 @@ export function AgroDemo() {
                 <tr key={z.zona} className="border-t border-linea">
                   <td className="py-1.5 font-sans">{z.zona}</td>
                   <td className="py-1.5 text-right">{num(z.mm)} mm</td>
-                  <td className="py-1.5 text-right">{z.tHa.toFixed(2)}</td>
+                  <td className="py-1.5 text-right">{decimales(z.tHa, 2)}</td>
                   <td className="py-1.5 text-right">{num(z.toneladas / 1000)} mil t</td>
                 </tr>
               ))}
@@ -238,7 +238,7 @@ export function AgroDemo() {
         <p className="text-xs text-niebla">
           Cada punto es una zona en una campaña (2002 a 2024), con el rendimiento llevado a una misma base. La curva es{" "}
           {ajuste.texto} el {Math.round(ajuste.r2 * 100)} % de la variación y se equivoca en
-          promedio {ajuste.mae.toFixed(2).replace(".", ",")} t/ha. <span className="text-ambar">●</span> la campaña elegida
+          promedio {decimales(ajuste.mae, 2)} t/ha. <span className="text-ambar">●</span> la campaña elegida
         </p>
         <div className="mt-3 h-64">
           <ResponsiveContainer width="100%" height="100%">
@@ -255,14 +255,14 @@ export function AgroDemo() {
                 tickFormatter={(v) => `${v} mm`}
                 allowDuplicatedCategory={false}
               />
-              <YAxis type="number" domain={[0, 3.6]} tick={EJE} tickLine={false} axisLine={false} tickFormatter={(v) => `${v} t/ha`} width={58} />
+              <YAxis type="number" domain={[0, 3.6]} tick={EJE} tickLine={false} axisLine={false} tickFormatter={(v) => `${eje(Number(v))} t/ha`} width={58} />
               <Tooltip
                 contentStyle={CAJA}
                 cursor={{ stroke: "#3a4656" }}
                 formatter={(v, n, item) =>
                   n === "modelo"
-                    ? [`${Number(v).toFixed(2)} t/ha`, "Modelo"]
-                    : [`${Number(v).toFixed(2)} t/ha`, `${item.payload.zona} ${item.payload.campana}`]
+                    ? [`${decimales(Number(v), 2)} t/ha`, "Modelo"]
+                    : [`${decimales(Number(v), 2)} t/ha`, `${item.payload.zona} ${item.payload.campana}`]
                 }
                 labelFormatter={(mm) => `${mm} mm de lluvia`}
               />
