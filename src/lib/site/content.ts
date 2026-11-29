@@ -1,0 +1,152 @@
+/**
+ * Textos de la página pública. Están aquí, juntos, para poder revisarlos de una pasada.
+ * Los clientes se nombran en `CLIENTES`, por decisión del dueño de la página y con su acuerdo.
+ * Fuera de esa lista nada los nombra, y nada usa cifras internas de una empresa.
+ */
+
+export const PERSONA = {
+  nombre: "Nicolás Miranda Bastos",
+  rol: "Consultor en datos e inteligencia artificial",
+  ciudad: "Santa Cruz de la Sierra, Bolivia",
+  linkedin: "https://www.linkedin.com/in/nicolás-miranda-74273818b",
+}
+
+export type Proyecto = {
+  slug: string
+  titulo: string
+  sector: string
+  resumen: string
+  pregunta: string
+  resultado: string
+  datos: string
+  /** Repositorio público con el código completo del proyecto, si lo tiene. */
+  repo?: string
+}
+
+/** Cuenta de GitHub donde viven la página y los proyectos con código. */
+export const GITHUB = "https://github.com/nicolas-miranda-b"
+
+export const PROYECTOS: Proyecto[] = [
+  {
+    slug: "geomodelo",
+    repo: "https://github.com/nicolas-miranda-b/geomodelo-expansion",
+    titulo: "Geomodelo de expansión",
+    sector: "Retail y bienes raíces",
+    pregunta: "¿Dónde abro la próxima tienda y cuánto va a vender?",
+    resumen:
+      "Divide la ciudad en hexágonos, estima la demanda de cada uno y calcula cuánto vendería un local nuevo y cuánto le quitaría a los que ya tienes.",
+    resultado: "Elige cualquier punto de Santa Cruz y mira su venta estimada y su canibalización.",
+    datos: "Red vial real (OpenStreetMap). Población, tiendas y ventas simuladas.",
+  },
+  {
+    slug: "ruteo",
+    repo: "https://github.com/nicolas-miranda-b/ruteo-reparto",
+    titulo: "Ruteo de reparto y control de combustible",
+    sector: "Logística y distribución",
+    pregunta: "¿Cuántos kilómetros y cuánto diésel estoy pagando de más?",
+    resumen:
+      "Compara el reparto de un día planificado por zonas contra el mismo reparto optimizado, sobre las calles reales de la ciudad, y detecta consumos de combustible fuera de lo normal.",
+    resultado: "Más de un cuarto menos de kilómetros y un camión menos, con las mismas entregas.",
+    datos: "Red vial real (OpenStreetMap). Clientes, cargas y consumos simulados.",
+  },
+  {
+    slug: "operacion-minera",
+    titulo: "Tablero de operación minera",
+    sector: "Minería",
+    pregunta: "¿Cuánto me cuesta mover una tonelada ahora que subió el diésel?",
+    resumen:
+      "Litros por tonelada, equipos que gastan de más, planta y un simulador que muestra cómo cambian el costo y el margen con el diésel, el tipo de cambio y el precio del mineral.",
+    resultado: "El costo de diésel por tonelada se duplicó en seis meses: mira qué equipos lo explican.",
+    datos: "Precios del diésel publicados en 2026. Operación simulada.",
+  },
+  {
+    slug: "acopio",
+    repo: "https://github.com/nicolas-miranda-b/pronostico-acopio",
+    titulo: "Pronóstico de acopio de soya",
+    sector: "Agroindustria",
+    pregunta: "¿Cuánta soya va a llegar, en qué semanas, y me alcanza la planta?",
+    resumen:
+      "Parte de la lluvia del verano en cada zona productora, estima el rendimiento y arma la llegada de camiones semana a semana contra la capacidad de recepción.",
+    resultado: "Elige una campaña seca, normal o lluviosa y mira cuántas semanas la planta no da abasto.",
+    datos: "Lluvia real por zona (NASA POWER, 2001 a 2024). Superficies, rendimientos y planta simulados.",
+  },
+  {
+    slug: "tienda",
+    titulo: "La tienda en 3D",
+    sector: "Retail",
+    pregunta: "¿Qué metros de mi tienda venden y qué muevo para vender más?",
+    resumen:
+      "Reconstruye la tienda en tres dimensiones, muestra por dónde camina la gente y cuánto vende cada mueble, y prueba todos los cambios de lugar posibles antes de mover uno.",
+    resultado: "Un solo intercambio de dos categorías sube la venta sin agregar góndolas.",
+    datos: "Tienda, categorías y compradores simulados.",
+  },
+]
+
+export const SECTORES = [
+  {
+    nombre: "Retail y expansión",
+    preguntas: ["Dónde abrir y dónde no", "Cuánto venderá cada local", "Qué tiendas mover o cerrar"],
+  },
+  {
+    nombre: "Bienes raíces",
+    preguntas: ["Qué zona absorbe un proyecto nuevo", "A qué precio y a qué ritmo se vende", "Qué leads valen la llamada"],
+  },
+  {
+    nombre: "Minería",
+    preguntas: ["Litros por tonelada por equipo", "Rendimiento y recuperación de planta", "Costo y margen ante cada precio"],
+  },
+  {
+    nombre: "Agroindustria",
+    preguntas: ["Cuánto se va a cosechar y cuándo", "Margen por tonelada y por acopio", "A qué productor darle crédito"],
+  },
+  {
+    nombre: "Logística",
+    preguntas: ["Costo real por viaje y por km", "Rutas del día en minutos", "Combustible que no cuadra"],
+  },
+]
+
+export const PASOS = [
+  {
+    titulo: "Diagnóstico de dos semanas",
+    texto: "Precio fijo. Reviso los datos que ya tienes, te digo qué se puede responder con ellos y qué no, y lo dejo escrito.",
+  },
+  {
+    titulo: "Un tablero con tus datos",
+    texto: "En cuatro a seis semanas tienes la primera respuesta funcionando sobre tu operación real, no una maqueta.",
+  },
+  {
+    titulo: "Modelo y traspaso",
+    texto: "Pronósticos, optimización o detección según el caso. Queda documentado y tu equipo lo opera sin depender de mí.",
+  },
+]
+
+export const TRAYECTORIA = [
+  { cifra: "6 años", texto: "en datos: modelos y tableros que se usan para decidir" },
+  { cifra: "5 sectores", texto: "retail, bienes raíces, agro, software y entretenimiento" },
+  { cifra: "Maestría", texto: "en ciencia de datos; economista de formación" },
+]
+
+export type Cliente = {
+  /** Nombre del archivo en `public/clientes/` (sin extensión) si existe el logo oficial. */
+  slug: string
+  nombre: string
+  iniciales: string
+  forma: "circulo" | "cuadro" | "hexagono" | "pentagono" | "rombo" | "escudo" | "arco" | "campo"
+}
+
+/**
+ * Clientes. Cada uno se muestra con un emblema propio de esta página (iniciales dentro de una forma),
+ * no con una imitación de su marca. Si en `public/clientes/` hay un archivo `<slug>.svg`, `.png` o
+ * `.webp`, se muestra ese logo oficial en lugar del emblema.
+ */
+export const CLIENTES: Cliente[] = [
+  { slug: "farmacorp", nombre: "Farmacorp", iniciales: "F", forma: "cuadro" },
+  { slug: "amarket", nombre: "Amarket", iniciales: "A", forma: "circulo" },
+  { slug: "dr-osvaldo-brands", nombre: "Dr. Osvaldo Brands", iniciales: "OB", forma: "escudo" },
+  { slug: "andes-films", nombre: "Andes Films", iniciales: "AF", forma: "arco" },
+  { slug: "pentagono", nombre: "Pentágono", iniciales: "P", forma: "pentagono" },
+  { slug: "tugerente", nombre: "tuGerente", iniciales: "tG", forma: "rombo" },
+  { slug: "aq-estudios", nombre: "AQ Estudios", iniciales: "AQ", forma: "hexagono" },
+  { slug: "bendita", nombre: "Bendita S.A.", iniciales: "B", forma: "circulo" },
+  { slug: "granja", nombre: "Granja", iniciales: "", forma: "campo" },
+]

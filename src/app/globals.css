@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+/* Paleta de la página: fija, oscura, sin tema claro. */
+@theme inline {
+  --color-tinta: #090c11;
+  --color-panel: #0f141b;
+  --color-panel-2: #151c26;
+  --color-linea: #232c38;
+  --color-niebla: #93a0b1;
+  --color-papel: #e9edf2;
+  --color-ambar: #f2b544;
+  --color-turquesa: #45d6c4;
+  --color-coral: #ff6b5a;
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+}
+
+.sitio {
+  background: var(--color-tinta);
+  color: var(--color-papel);
+  color-scheme: dark;
+}
+.sitio ::selection {
+  background: color-mix(in oklab, var(--color-ambar) 35%, transparent);
+}
+.sitio input[type="range"] {
+  accent-color: var(--color-ambar);
+}

@@ -1,0 +1,151 @@
+/**
+ * Prueba de la página contra la exportación estática (out/), servida como la sirve Caddy.
+ *
+ *   npm run build && npm test
+ *
+ * Comprueba que cada página carga sin errores, que los proyectos dibujan su mapa o sus gráficos, la
+ * sección de clientes y que nada desborda en un celular. Con SITE_BASE_URL prueba otra dirección
+ * (por ejemplo, la publicada); con SITE_SHOTS=carpeta guarda capturas.
+ */
+import { existsSync, readFileSync, statSync } from "node:fs"
+import { createServer } from "node:http"
+import { extname, join, normalize } from "node:path"
+
+import { chromium } from "playwright"
+
+const OUT = new URL("../out/", import.meta.url).pathname
+const TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".json": "application/json",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".ico": "image/x-icon",
+  ".woff2": "font/woff2",
+  ".txt": "text/plain; charset=utf-8",
+  ".md": "text/plain; charset=utf-8",
+}
+
+/** Lo mismo que `try_files {path} {path}/index.html` y `file_server` de Caddy, sin listar carpetas. */
+function serve() {
+  const server = createServer((request, response) => {
+    const path = normalize(decodeURIComponent(new URL(request.url, "http://x").pathname))
+    const candidates = [join(OUT, path), join(OUT, path, "index.html")]
+    const file = candidates.find((candidate) => candidate.startsWith(OUT) && existsSync(candidate) && statSync(candidate).isFile())
+    if (!file) {
+      response.writeHead(404, { "content-type": TYPES[".html"] })
+      return response.end(readFileSync(join(OUT, "404.html")))
+    }
+    response.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" })
+    response.end(readFileSync(file))
+  })
+  return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server)))
+}
+
+let server = null
+let BASE = process.env.SITE_BASE_URL
+if (!BASE) {
+  if (!existsSync(join(OUT, "index.html"))) {
+    console.error("Falta la exportación: corre `npm run build` antes.")
+    process.exit(1)
+  }
+  server = await serve()
+  BASE = `http://127.0.0.1:${server.address().port}`
+}
+const SHOTS = process.env.SITE_SHOTS
+const PAGES = [
+  ["/", "Dónde abrir", "canvas"],
+  ["/proyectos/", "Míralo funcionar", null],
+  ["/proyectos/geomodelo/", "Geomodelo de expansión", "canvas"],
+  ["/proyectos/ruteo/", "Ruteo de reparto", "canvas"],
+  ["/proyectos/operacion-minera/", "Tablero de operación minera", ".recharts-surface"],
+  ["/proyectos/acopio/", "Pronóstico de acopio de soya", ".recharts-surface"],
+  ["/proyectos/tienda/", "La tienda en 3D", "canvas"],
+  ["/contacto/", "Cuéntame la decisión", null],
+]
+
+const browser = await chromium.launch({
+  executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined,
+  args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+})
+let failed = 0
+const check = (ok, message) => {
+  console.log(`  ${ok ? "✔" : "✖"} ${message}`)
+  if (!ok) failed += 1
+}
+
+for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390, 844]]) {
+  const page = await (await browser.newContext({ viewport: { width, height } })).newPage()
+  const errors = []
+  page.on("pageerror", (error) => errors.push(String(error)))
+  page.on("response", (response) => {
+    if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`)
+  })
+  console.log(label)
+  for (const [path, heading, drawn] of PAGES) {
+    await page.goto(`${BASE}${path}`, { waitUntil: "networkidle" })
+    const title = await page.getByRole("heading", { level: 1 }).first().innerText()
+    check(title.includes(heading), `${path}: título «${heading}»`)
+    if (drawn) {
+      await page.waitForSelector(drawn, { timeout: 15000 }).catch(() => undefined)
+      check((await page.locator(drawn).count()) > 0, `${path}: dibuja ${drawn}`)
+    }
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    check(overflow <= 0, `${path}: sin desborde horizontal`)
+    check(errors.length === 0, `${path}: sin errores${errors.length ? ` (${errors[0].slice(0, 120)})` : ""}`)
+    errors.length = 0
+    if (SHOTS) {
+      await page.waitForTimeout(1500)
+      await page.screenshot({ path: `${SHOTS}/${label}${path.replaceAll("/", "-") || "-inicio"}.png`, fullPage: true })
+    }
+  }
+  await page.goto(`${BASE}/`, { waitUntil: "networkidle" })
+  const clientes = page.locator("#clientes")
+  const nombres = await clientes.locator("li > span").allInnerTexts()
+  check(
+    (await clientes.getByRole("heading", { name: "Confiaron en mi trabajo" }).count()) === 1 &&
+      ["Farmacorp", "Amarket", "Dr. Osvaldo Brands", "Andes Films", "Pentágono", "tuGerente", "AQ Estudios", "Bendita S.A.", "Granja"].every(
+        (nombre) => nombres.some((texto) => texto.trim() === nombre)
+      ),
+    "inicio: «Confiaron en mi trabajo» nombra a los nueve clientes"
+  )
+  check((await clientes.locator("svg, img").count()) === 9, "inicio: cada cliente tiene su emblema o su logo")
+  if (SHOTS) await clientes.screenshot({ path: `${SHOTS}/${label}-clientes.png` })
+  if (label === "escritorio") {
+    await page.goto(`${BASE}/proyectos/ruteo/`, { waitUntil: "networkidle" })
+    await page.getByRole("button", { name: "Plan optimizado" }).click()
+    check(await page.getByText("Un optimizador reparte los clientes").isVisible(), "ruteo: cambia al plan optimizado")
+    await page.goto(`${BASE}/proyectos/operacion-minera/`, { waitUntil: "networkidle" })
+    const before = await page.getByText(/^USD [0-9,]+ M$/).last().innerText()
+    await page.locator('input[type="range"]').first().fill("9")
+    const after = await page.getByText(/^USD [0-9,]+ M$/).last().innerText()
+    check(before !== after, `simulador: el margen cambia al mover el diésel (${before} → ${after})`)
+    const missing = await page.goto(`${BASE}/no-existe/`)
+    check(missing.status() === 404, "una dirección que no existe responde 404")
+    check(await page.getByText("Esta página no existe.").isVisible(), "el 404 está en español")
+    for (const [slug, repo] of [
+      ["geomodelo", "geomodelo-expansion"],
+      ["ruteo", "ruteo-reparto"],
+      ["acopio", "pronostico-acopio"],
+    ]) {
+      await page.goto(`${BASE}/proyectos/${slug}/`, { waitUntil: "networkidle" })
+      const code = page.getByRole("link", { name: "Ver el código en GitHub →" })
+      check(
+        (await code.getAttribute("href")) === `https://github.com/nicolas-miranda-b/${repo}`,
+        `${slug}: enlaza su código en GitHub`
+      )
+    }
+    await page.goto(`${BASE}/contacto/`, { waitUntil: "networkidle" })
+    check((await page.getByRole("link", { name: "Escribir por LinkedIn" }).count()) === 1, "contacto: LinkedIn a la vista")
+    check((await page.locator("form").count()) === 0, "contacto: sin formulario (el sitio es estático)")
+  }
+  await page.context().close()
+}
+await browser.close()
+server?.close()
+if (failed) {
+  console.error(`\n${failed} comprobaciones fallaron`)
+  process.exit(1)
+}
+console.log("\nPágina pública: todo en orden")
