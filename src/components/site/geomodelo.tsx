@@ -91,7 +91,9 @@ export function GeomodeloDemo() {
             {metricas.map((m) => (
               <button
                 key={m.id}
+                type="button"
                 onClick={() => setMetrica(m.id)}
+                aria-pressed={m.id === activaId}
                 className={cn(
                   "pointer-events-auto rounded-full border px-3 py-1 text-xs transition-colors",
                   m.id === activaId
@@ -172,7 +174,9 @@ export function GeomodeloDemo() {
               {ranking.map((h, i) => (
                 <li key={h.h}>
                   <button
+                    type="button"
                     onClick={() => elegir(h.h)}
+                    aria-pressed={elegido?.h === h.h}
                     className={cn(
                       "flex w-full items-center justify-between rounded-md px-2 py-1 text-left transition-colors hover:bg-panel-2",
                       elegido?.h === h.h && "bg-panel-2"

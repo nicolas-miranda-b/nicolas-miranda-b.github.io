@@ -7,6 +7,7 @@ import DeckGL from "@deck.gl/react"
 import { useEffect, useMemo, useRef, useState } from "react"
 
 import type { Geomodelo, Hexagono, Via } from "@/lib/site/types"
+import { useMenosMovimiento } from "@/lib/site/use-menos-movimiento"
 
 export type Metrica = "margen" | "neta" | "dem" | "pob" | "comp"
 
@@ -70,10 +71,11 @@ export function HexMap({
     return angosta ? { ...base, zoom: base.zoom - 0.95 } : base
   })
   const tocado = useRef(false)
+  const quieto = useMenosMovimiento()
 
-  // Giro lento mientras nadie toca el mapa: deja ver el relieve.
+  // Giro lento mientras nadie toca el mapa: deja ver el relieve. No gira si el sistema pide menos movimiento.
   useEffect(() => {
-    if (!girar) return
+    if (!girar || quieto) return
     let cuadro = 0
     const paso = () => {
       if (!tocado.current) setVista((v) => ({ ...v, bearing: (v.bearing ?? 0) + 0.04 }))
@@ -81,7 +83,7 @@ export function HexMap({
     }
     cuadro = requestAnimationFrame(paso)
     return () => cancelAnimationFrame(cuadro)
-  }, [girar])
+  }, [girar, quieto])
 
   const maximo = useMemo(() => {
     const valores = datos.hexagonos.map((h) => valor(h, metrica)).sort((a, b) => a - b)

@@ -276,7 +276,12 @@ export function ObraDemo() {
   )
 }
 
-/** Las partidas en el tiempo: la línea base (fina) y lo real o proyectado (gruesa); en coral, la ruta crítica de hoy. */
+/** Rayas para la ruta crítica: se distingue sin depender del color (daltonismo, impresión). */
+const RAYADO: React.CSSProperties = {
+  backgroundImage: "repeating-linear-gradient(135deg, rgba(9, 12, 17, 0.55) 0 2px, transparent 2px 5px)",
+}
+
+/** Las partidas en el tiempo: la línea base (fina) y lo real o proyectado (gruesa); en coral y rayada, la ruta crítica de hoy. */
 function Gantt({ actividades, corte, contrato, fin }: { actividades: Actividad[]; corte: number; contrato: number; fin: number }) {
   const total = Math.ceil(Math.max(fin, contrato) + 2)
   const x = (semana: number) => `${(semana / total) * 100}%`
@@ -286,8 +291,10 @@ function Gantt({ actividades, corte, contrato, fin }: { actividades: Actividad[]
       <p className="font-display text-2xl">Las 30 partidas en el tiempo</p>
       <p className="text-sm text-niebla">
         La línea fina es la línea base; la barra, lo real hasta el corte y lo proyectado después.{" "}
-        <span className="text-coral">■</span> ruta crítica de hoy · <span className="text-turquesa">■</span> terminada ·{" "}
-        <span className="text-ambar">■</span> en curso o por empezar
+        <span className="inline-block h-2.5 w-4 rounded-sm bg-coral align-middle" style={RAYADO} aria-hidden /> ruta crítica
+        de hoy (rayada) · <span className="inline-block h-2.5 w-4 rounded-sm bg-turquesa/70 align-middle" aria-hidden />{" "}
+        terminada (✓) · <span className="inline-block h-2.5 w-4 rounded-sm bg-ambar/80 align-middle" aria-hidden /> en curso
+        o por empezar
       </p>
       <div className="mt-4 overflow-x-auto">
         <div className="min-w-[640px]">
@@ -295,16 +302,25 @@ function Gantt({ actividades, corte, contrato, fin }: { actividades: Actividad[]
             <div key={a.id} className="grid grid-cols-[13rem_1fr] items-center gap-3 py-[3px] text-xs">
               <span className="truncate text-niebla" title={a.nombre}>
                 <span className="font-mono text-papel">{a.id}</span> {a.nombre}
+                {a.estado === "terminada" && (
+                  <span className="text-turquesa" aria-hidden>
+                    {" "}
+                    ✓
+                  </span>
+                )}
+                <span className="sr-only">
+                  {`: ${a.critica ? "ruta crítica, " : ""}${a.estado}, semanas ${dec(a.inicio)} a ${dec(a.fin)}`}
+                </span>
               </span>
-              <div className="relative h-3.5">
+              <div className="relative h-3.5" aria-hidden>
                 <span className="absolute top-1/2 h-px bg-niebla/50" style={{ left: x(a.inicio_base), width: ancho(a.inicio_base, a.fin_base) }} />
                 <span
                   className={cn(
                     "absolute top-[2px] h-2.5 rounded-sm",
                     a.critica ? "bg-coral" : a.estado === "terminada" ? "bg-turquesa/70" : "bg-ambar/80"
                   )}
-                  style={{ left: x(a.inicio), width: ancho(a.inicio, a.fin) }}
-                  title={`${a.nombre}: semanas ${dec(a.inicio)} a ${dec(a.fin)} (base ${dec(a.inicio_base)} a ${dec(a.fin_base)})`}
+                  style={{ left: x(a.inicio), width: ancho(a.inicio, a.fin), ...(a.critica ? RAYADO : {}) }}
+                  title={`${a.nombre}${a.critica ? " (ruta crítica)" : ""}, ${a.estado}: semanas ${dec(a.inicio)} a ${dec(a.fin)} (base ${dec(a.inicio_base)} a ${dec(a.fin_base)})`}
                 />
                 <span className="absolute inset-y-0 w-px bg-papel/40" style={{ left: x(corte) }} />
                 <span className="absolute inset-y-0 w-px bg-coral/60" style={{ left: x(contrato) }} />
