@@ -3,8 +3,11 @@ name: Publicar página
 # Compila el sitio estático, lo prueba en un navegador real (escritorio y 390 px) y lo publica en
 # GitHub Pages. Corre en cada cambio en main y a mano. Si Pages todavía no está activado
 # (Settings → Pages → Source: GitHub Actions), compila y prueba igual, pero no publica.
+# En un pull request contra main compila y prueba, sin publicar: el cambio se ve antes de mergear.
 on:
   push:
+    branches: [main]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
@@ -13,9 +16,11 @@ permissions:
   pages: write
   id-token: write
 
+# Las publicaciones van de a una; cada pull request tiene su propia fila y una corrida nueva
+# reemplaza a la anterior.
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   compilar:
@@ -38,13 +43,15 @@ jobs:
       - name: Navegador para la prueba
         run: npx playwright install --with-deps chromium
       - run: npm test
-      - uses: actions/upload-pages-artifact@v3
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: out
 
   publicar:
     name: Publicar en GitHub Pages
     needs: compilar
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
