@@ -60,11 +60,16 @@ export function GeomodeloDemo() {
     return ids.map((id) => porId.get(id)).filter((h): h is Hexagono => Boolean(h))
   }, [datos, porId])
 
-  // `?hex=<id>` abre la página con la ficha de ese hexágono: sirve para compartir un sitio.
+  // `#hex=<id>` en la dirección abre la ficha de ese hexágono: sirve para compartir un sitio.
   useEffect(() => {
-    const pedido = new URLSearchParams(window.location.search).get("hex")
-    const hexagono = pedido ? porId.get(pedido) : undefined
-    if (hexagono) setElegido(hexagono)
+    const leer = () => {
+      const pedido = new URLSearchParams(window.location.hash.slice(1)).get("hex")
+      const hexagono = pedido ? porId.get(pedido) : undefined
+      if (hexagono) setElegido(hexagono)
+    }
+    leer()
+    window.addEventListener("hashchange", leer)
+    return () => window.removeEventListener("hashchange", leer)
   }, [porId])
 
   if (!datos) return <Cargando fallo={fallo} />
