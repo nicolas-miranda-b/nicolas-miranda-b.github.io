@@ -37,7 +37,19 @@ export const PROYECTOS: Proyecto[] = [
       "Divide la ciudad en hexágonos, estima la demanda de cada uno y calcula cuánto vendería un local nuevo, cuánto le quitaría a los que ya tienes y cuánto margen deja después del alquiler.",
     resultado:
       "Elige cualquier punto de Santa Cruz y mira su venta, su canibalización y su margen; compara los tres mejores sitios y qué dato cambiaría la decisión.",
-    datos: "Red vial real (OpenStreetMap). Población, tiendas, ventas y alquiler simulados.",
+    datos: "Red vial real (OpenStreetMap) y población del Censo 2024 (INE). Tiendas, ventas y alquiler simulados.",
+  },
+  {
+    slug: "censo",
+    repo: "https://github.com/nicolas-miranda-b/censo-h3-bolivia",
+    titulo: "Censo 2024 por hexágono",
+    sector: "Datos públicos y geomarketing",
+    pregunta: "¿Cuánta gente vive en cada barrio, y cuánto me equivoco si la estimo sin el censo?",
+    resumen:
+      "Arma la población, los hogares y el nivel socioeconómico del área metropolitana de Santa Cruz por hexágono, con las fichas del Censo 2024 del INE, y mide cuánto se equivoca repartir el total de cada municipio con una regla.",
+    resultado:
+      "Dos millones de personas en hexágonos de siete cuadras; sin el censo, la mejor regla deja a una de cada cuatro en el hexágono equivocado.",
+    datos: "Datos reales: Censo 2024 del INE por hexágono (elaboración propia, no oficial).",
   },
   {
     slug: "ruteo",

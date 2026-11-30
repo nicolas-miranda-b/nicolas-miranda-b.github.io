@@ -48,6 +48,7 @@ def km(a: tuple[float, float], b: tuple[float, float]) -> float:
 DE_SU_REPO = {
     "vias.json": "geomodelo-retail",
     "geomodelo.json": "geomodelo-retail",
+    "censo.json": "censo-h3-bolivia",
     "ruteo.json": "ruteo-reparto",
     "combustible.json": "ruteo-reparto",
     "agro.json": "acopio-soya",

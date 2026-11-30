@@ -2,6 +2,7 @@
 
 import { cellToLatLng } from "h3-js"
 import dynamic from "next/dynamic"
+import Link from "next/link"
 import { useMemo, useState } from "react"
 
 import { Cargando, Cifra, NotaDatos } from "@/components/site/ui"
@@ -22,9 +23,12 @@ const METRICAS: { id: Metrica; nombre: string; ayuda: string }[] = [
   },
   { id: "neta", nombre: "Venta neta", ayuda: "Lo que vendería, menos lo que le quita a tus tiendas." },
   { id: "dem", nombre: "Demanda", ayuda: "Gasto mensual de la zona en la categoría." },
-  { id: "pob", nombre: "Población", ayuda: "Habitantes por hexágono." },
+  { id: "pob", nombre: "Población", ayuda: "Habitantes por hexágono, según el Censo 2024 del INE." },
   { id: "comp", nombre: "Competencia", ayuda: "Locales de la competencia a menos de 1 km." },
 ]
+
+/** Hexágonos sin manzanos o que el INE no publica: no tienen población ni índice de ingreso propio. */
+const SIN_CENSO = "sin dato del censo"
 
 const RUMBOS = ["norte", "noreste", "este", "sureste", "sur", "suroeste", "oeste", "noroeste"]
 
@@ -72,7 +76,7 @@ export function GeomodeloDemo() {
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-4">
         <Cifra valor={num(datos.resumen.hexagonos)} texto="hexágonos de 0,7 km² cubren la ciudad" />
-        <Cifra valor={num(datos.resumen.poblacion)} texto="habitantes en el modelo" />
+        <Cifra valor={num(datos.resumen.poblacion)} texto="habitantes en esos hexágonos, según el Censo 2024" />
         <Cifra valor={bs(datos.resumen.demanda)} texto="de gasto mensual en la categoría" tono="turquesa" />
         <Cifra valor={`${datos.propias.length} tiendas`} texto={`propias venden ${bs(datos.resumen.venta_red)} al mes`} tono="ambar" />
       </div>
@@ -144,8 +148,8 @@ export function GeomodeloDemo() {
                     />
                   )}
                   <div className="my-2 border-t border-linea" />
-                  <Fila nombre="Habitantes en el hexágono" valor={num(elegido.pob)} />
-                  <Fila nombre="Índice de ingreso (1 a 5)" valor={dec(elegido.ing)} />
+                  <Fila nombre="Habitantes en el hexágono" valor={elegido.pob > 0 ? num(elegido.pob) : SIN_CENSO} />
+                  <Fila nombre="Índice de ingreso (1 a 5)" valor={elegido.pob > 0 ? dec(elegido.ing) : SIN_CENSO} />
                   <Fila nombre="Competidores a 1 km" valor={String(elegido.comp)} />
                 </dl>
                 {elegido.afecta.length > 0 && (
@@ -207,8 +211,12 @@ export function GeomodeloDemo() {
       </div>
 
       <NotaDatos>
-        la red vial es la real de Santa Cruz de la Sierra (OpenStreetMap). La población, el ingreso, las tiendas, las
-        ventas y el alquiler son simulados para mostrar el método
+        la red vial es la real de Santa Cruz de la Sierra (OpenStreetMap). La población de cada hexágono es la del Censo
+        2024 del INE y el índice de ingreso sale de su nivel socioeconómico (elaboración propia, no oficial; ver{" "}
+        <Link href="/proyectos/censo" className="underline underline-offset-2 hover:text-papel">
+          el proyecto del censo
+        </Link>
+        ). Las tiendas, las ventas, el alquiler y el gasto por persona son simulados para mostrar el método
         {datos.comparacion
           ? `; el local de ${num(datos.comparacion.supuestos.local_m2)} m², el margen bruto de ${pct(datos.comparacion.supuestos.margen_bruto)} y los ${bs(datos.comparacion.supuestos.costo_fijo)} de personal y servicios al mes son supuestos`
           : ""}

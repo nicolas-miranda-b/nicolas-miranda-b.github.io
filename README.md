@@ -15,12 +15,13 @@ npm run dev            # para trabajar en local
 
 ## Proyectos con código abierto
 
-Cinco de los proyectos tienen su repositorio completo, con el modelo, las pruebas, los datos y cómo
+Seis de los proyectos tienen su repositorio completo, con el modelo, las pruebas, los datos y cómo
 reproducir cada cifra:
 
 | Proyecto | Código | JSON de la página |
 |---|---|---|
 | Geomodelo de expansión | [geomodelo-retail](https://github.com/nicolas-miranda-b/geomodelo-retail) | `vias.json`, `geomodelo.json` |
+| Censo 2024 por hexágono | [censo-h3-bolivia](https://github.com/nicolas-miranda-b/censo-h3-bolivia) | `censo.json` |
 | Cuánto pagar por un terreno | [factibilidad-inmobiliaria](https://github.com/nicolas-miranda-b/factibilidad-inmobiliaria) | `inmobiliario.json` |
 | Control de una obra | [control-obra](https://github.com/nicolas-miranda-b/control-obra) | `obra.json` |
 | Pronóstico de acopio de soya | [acopio-soya](https://github.com/nicolas-miranda-b/acopio-soya) | `agro.json` |
@@ -35,7 +36,7 @@ escritas a mano en los textos (`src/lib/site/content.ts` y las páginas) hay que
 
 | Dónde | Qué |
 |---|---|
-| `src/app/` | Las páginas: inicio, `proyectos/` (geomodelo, ruteo, terreno, obra, operación minera, acopio, tienda en 3D), `contacto/` y el 404; `sitemap.ts`, `robots.ts` y el ícono |
+| `src/app/` | Las páginas: inicio, `proyectos/` (geomodelo, censo, ruteo, terreno, obra, operación minera, acopio, tienda en 3D), `contacto/` y el 404; `sitemap.ts`, `robots.ts` y el ícono |
 | `src/lib/site/content.ts` | Todos los textos juntos: la presentación, los proyectos (con su repositorio), los sectores y los clientes |
 | `src/components/site/` | Mapas (deck.gl), gráficos (Recharts) y la tienda en 3D |
 | `public/demos/` | Los datos de cada proyecto: los de operación minera y tienda los genera `demos/build.py` (ver `demos/README.md`); los demás, el `export-web` de su repositorio |

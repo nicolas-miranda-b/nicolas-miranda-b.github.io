@@ -9,13 +9,14 @@ Todo lo que muestran sale de aquí:
 | `data/lluvia_scz.json` | Lluvia mensual de cinco zonas productoras, 2001 a 2024. **Dato real**: estimación satelital de NASA POWER (dominio público), en una grilla de medio grado. Se baja con `lluvia.py`. |
 | `build.py` | Genera, con semilla fija, los datos **simulados** de la operación minera y de la tienda en 3D y los deja en `public/demos/`. |
 | `og.py` | Dibuja `public/og.png`, la imagen que se ve al compartir un enlace de la página. Solo usa matplotlib; la ciudad de fondo es inventada. |
-El geomodelo, el terreno, la obra, el acopio y el ruteo tienen su propio repositorio
+El geomodelo, el censo, el terreno, la obra, el acopio y el ruteo tienen su propio repositorio
 ([geomodelo-retail](https://github.com/nicolas-miranda-b/geomodelo-retail),
+[censo-h3-bolivia](https://github.com/nicolas-miranda-b/censo-h3-bolivia),
 [factibilidad-inmobiliaria](https://github.com/nicolas-miranda-b/factibilidad-inmobiliaria),
 [control-obra](https://github.com/nicolas-miranda-b/control-obra),
 [acopio-soya](https://github.com/nicolas-miranda-b/acopio-soya) y
 [ruteo-reparto](https://github.com/nicolas-miranda-b/ruteo-reparto)), con el modelo completo, sus pruebas
-y sus datos. Sus archivos de `public/demos/` (`vias.json`, `geomodelo.json`, `inmobiliario.json`,
+y sus datos. Sus archivos de `public/demos/` (`vias.json`, `geomodelo.json`, `censo.json`, `inmobiliario.json`,
 `obra.json`, `agro.json`, `ruteo.json` y `combustible.json`) se copian del `outputs/web/` que deja
 `make reproducir` en cada uno; `build.py` no los pisa.
 

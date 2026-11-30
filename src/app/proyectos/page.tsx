@@ -7,7 +7,7 @@ import { PROYECTOS } from "@/lib/site/content"
 export const metadata: Metadata = {
   title: "Proyectos",
   description:
-    "Proyectos interactivos de analítica: expansión con hexágonos, ruteo de reparto, cuánto pagar por un terreno, control de una obra, operación minera, acopio de soya y una tienda en 3D.",
+    "Proyectos interactivos de analítica: expansión con hexágonos, el Censo 2024 por hexágono, ruteo de reparto, cuánto pagar por un terreno, control de una obra, operación minera, acopio de soya y una tienda en 3D.",
 }
 
 export default function Page() {
