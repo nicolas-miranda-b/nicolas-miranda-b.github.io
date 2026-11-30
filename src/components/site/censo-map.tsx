@@ -11,7 +11,8 @@ import type { Censo, HexCenso, Via } from "@/lib/site/types"
 
 type Color = [number, number, number, number]
 
-const VISTA: MapViewState = { longitude: -63.19, latitude: -17.755, zoom: 9.85, pitch: 0, bearing: 0 }
+// De Warnes, al norte, a El Torno, al suroeste: la mancha urbana entera. El resto se ve moviendo el mapa.
+const VISTA: MapViewState = { longitude: -63.17, latitude: -17.745, zoom: 9.3, pitch: 0, bearing: 0 }
 const VIA_COLOR: Record<Via["c"], Color> = {
   t: [233, 237, 242, 120],
   p: [233, 237, 242, 80],

@@ -126,8 +126,11 @@ export function CensoDemo() {
           </div>
           <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 text-xs text-niebla">
             <Leyenda capa={capa} escala={escala} />
-            <span className="flex items-center gap-1.5">
-              <i className="size-2.5 rounded-full border border-tinta bg-white" /> Plaza 24 de Septiembre
+            <span className="flex items-center gap-x-3 rounded-lg bg-tinta/80 px-2.5 py-1.5">
+              <span className="flex items-center gap-1.5">
+                <i className="size-2.5 rounded-full border border-tinta bg-white" /> Plaza 24 de Septiembre
+              </span>
+              <span className="hidden sm:inline">Arrastra para mover · rueda para acercar</span>
             </span>
           </div>
         </div>
@@ -298,7 +301,7 @@ function Reglas({ datos }: { datos: Censo }) {
       {fina && gruesa && (
         <p className="mt-4 max-w-3xl text-sm">
           Con hexágonos de {TAMANO[fina.resolucion] ?? `resolución ${fina.resolucion}`}, la mejor regla deja al{" "}
-          <span className="font-mono">{pct(fina.mal_ubicada)}</span> de la gente en el hexágono equivocado. Con hexágonos de{" "}
+          {pct(fina.mal_ubicada)} de la gente en el hexágono equivocado. Con hexágonos de{" "}
           {TAMANO[gruesa.resolucion] ?? `resolución ${gruesa.resolucion}`} baja a {pct(gruesa.mal_ubicada)}: una regla sirve
           para comparar distritos, no para elegir una esquina.
         </p>
@@ -326,7 +329,7 @@ function Quintiles({ datos }: { datos: Censo }) {
   const bajo = filas[0]
   const alto = filas[filas.length - 1]
   return (
-    <div className="rounded-2xl border border-linea bg-panel p-5">
+    <div className="min-w-0 rounded-2xl border border-linea bg-panel p-5">
       <p className="text-xs font-medium tracking-wide text-ambar uppercase">Quién vive en cada nivel</p>
       <p className="mt-2 text-sm">
         Cada nivel reúne a una quinta parte de la gente. Entre el más bajo y el más alto, la educación superior pasa de{" "}
@@ -373,7 +376,7 @@ function Quintiles({ datos }: { datos: Censo }) {
 function CuantoCreerle({ datos }: { datos: Censo }) {
   const r = datos.resumen
   return (
-    <div className="rounded-2xl border border-linea bg-panel p-5">
+    <div className="min-w-0 rounded-2xl border border-linea bg-panel p-5">
       <p className="text-xs font-medium tracking-wide text-ambar uppercase">Cuánto creerle a la tabla</p>
       <ul className="mt-2 space-y-2 text-sm">
         <li>
