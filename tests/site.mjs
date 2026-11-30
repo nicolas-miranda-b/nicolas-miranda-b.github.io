@@ -73,14 +73,90 @@ const browser = await chromium.launch({
   executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined,
   args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
 })
+/**
+ * Abre una dirección y espera a que la red quede quieta. Si se pasa del tiempo, antes de fallar dice
+ * qué peticiones quedaron abiertas y si el hilo de la página responde: así se distingue la red de un
+ * mapa que dejó a la página sin responder.
+ */
+async function ir(page, url) {
+  const abiertas = new Set()
+  const alPedir = (peticion) => abiertas.add(peticion)
+  const alCerrar = (peticion) => abiertas.delete(peticion)
+  page.on("request", alPedir)
+  page.on("requestfinished", alCerrar)
+  page.on("requestfailed", alCerrar)
+  try {
+    return await page.goto(url, { waitUntil: "networkidle" })
+  } catch (error) {
+    if (error.name === "TimeoutError") {
+      const lista = [...abiertas].map((peticion) => `${peticion.resourceType()} ${peticion.url()}`)
+      console.log(`  … ${url} no llegó a «red quieta»`)
+      console.log(`    peticiones abiertas (${lista.length}): ${lista.join(" | ") || "ninguna"}`)
+      const estado = await Promise.race([
+        page.evaluate(() => `${location.pathname} · ${document.readyState}`),
+        new Promise((resolve) => setTimeout(() => resolve("el hilo de la página no responde en 5 s"), 5000)),
+      ]).catch((fallo) => `no se pudo consultar: ${String(fallo.message).split("\n")[0]}`)
+      console.log(`    estado de la página: ${estado}`)
+    }
+    throw error
+  } finally {
+    page.off("request", alPedir)
+    page.off("requestfinished", alCerrar)
+    page.off("requestfailed", alCerrar)
+  }
+}
+
 let failed = 0
 const check = (ok, message) => {
   console.log(`  ${ok ? "✔" : "✖"} ${message}`)
   if (!ok) failed += 1
 }
 
+/** La sección de empresas del inicio. Corre con el inicio ya abierto, sin cargarlo otra vez. */
+async function empresasDelInicio(page, label) {
+  const clientes = page.locator("#clientes")
+  const nombres = await clientes.locator("li > span").allInnerTexts()
+  check(
+    (await clientes.getByRole("heading", { name: "Empresas con las que trabajé" }).count()) === 1 &&
+      ["Farmacorp", "Amarket", "Dr. Osvaldo Brands", "Andes Films", "Pentágono", "tuGerente", "AQ Estudios", "Bendita S.A.", "Granja"].every(
+        (nombre) => nombres.some((texto) => texto.trim() === nombre)
+      ),
+    "inicio: «Empresas con las que trabajé» nombra a las nueve empresas"
+  )
+  check((await clientes.locator("svg, img").count()) === 9, "inicio: cada cliente tiene su emblema o su logo")
+  if (SHOTS) await clientes.screenshot({ path: `${SHOTS}/${label}-clientes.png` })
+}
+
+/**
+ * La ficha del geomodelo dice por qué un hexágono no tiene habitantes: un caso de cada estado del
+ * censo. Corre con la página ya abierta y cambia el #hex de la dirección, sin volver a cargarla.
+ */
+async function fichasDelCenso(page, label) {
+  const geomodelo = JSON.parse(readFileSync(join(OUT, "demos", "geomodelo.json"), "utf8"))
+  for (const [estado, nota] of [
+    ["sin_dato", "El INE no publica este hexágono; el modelo lo toma sin habitantes."],
+    ["sin_manzanos", "Sin manzanos: no vive nadie."],
+    ["grupo_r7", "Población estimada a partir del grupo de hexágonos vecinos."],
+  ]) {
+    const hexagono = geomodelo.hexagonos.find((h) => h.cob === estado)
+    await page.evaluate((id) => (window.location.hash = `hex=${id}`), hexagono?.h)
+    const texto = page.getByText(nota)
+    await texto.waitFor({ timeout: 5000 }).catch(() => undefined)
+    check(await texto.isVisible(), `geomodelo: la ficha de un hexágono «${estado}» lo dice`)
+    if (SHOTS) await page.locator("aside").first().screenshot({ path: `${SHOTS}/${label}-geomodelo-${estado}.png` })
+  }
+  check(
+    await page.getByText("los tres mejores sitios serían los mismos").isVisible(),
+    "geomodelo: el aviso dice que lo que el INE no publica no cambia los tres mejores sitios"
+  )
+}
+
 for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390, 844]]) {
-  const page = await (await browser.newContext({ viewport: { width, height } })).newPage()
+  // Con «menos movimiento», el mapa del inicio no gira solo. La prueba dibuja sin placa de video, y
+  // con el mapa girando la página dejaba de responder después de una captura: la navegación siguiente
+  // no llegaba a empezar.
+  const context = await browser.newContext({ viewport: { width, height }, reducedMotion: "reduce" })
+  const page = await context.newPage()
   const errors = []
   page.on("pageerror", (error) => errors.push(String(error)))
   page.on("response", (response) => {
@@ -88,7 +164,7 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
   })
   console.log(label)
   for (const [path, heading, drawn] of PAGES) {
-    await page.goto(`${BASE}${path}`, { waitUntil: "networkidle" })
+    await ir(page, `${BASE}${path}`)
     const title = await page.getByRole("heading", { level: 1 }).first().innerText()
     check(title.includes(heading), `${path}: título «${heading}»`)
     if (drawn) {
@@ -103,21 +179,11 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
       await page.waitForTimeout(1500)
       await page.screenshot({ path: `${SHOTS}/${label}${path.replaceAll("/", "-") || "-inicio"}.png`, fullPage: true })
     }
+    if (path === "/") await empresasDelInicio(page, label)
+    if (path === "/proyectos/geomodelo/" && existsSync(join(OUT, "demos", "geomodelo.json"))) await fichasDelCenso(page, label)
   }
-  await page.goto(`${BASE}/`, { waitUntil: "networkidle" })
-  const clientes = page.locator("#clientes")
-  const nombres = await clientes.locator("li > span").allInnerTexts()
-  check(
-    (await clientes.getByRole("heading", { name: "Empresas con las que trabajé" }).count()) === 1 &&
-      ["Farmacorp", "Amarket", "Dr. Osvaldo Brands", "Andes Films", "Pentágono", "tuGerente", "AQ Estudios", "Bendita S.A.", "Granja"].every(
-        (nombre) => nombres.some((texto) => texto.trim() === nombre)
-      ),
-    "inicio: «Empresas con las que trabajé» nombra a las nueve empresas"
-  )
-  check((await clientes.locator("svg, img").count()) === 9, "inicio: cada cliente tiene su emblema o su logo")
-  if (SHOTS) await clientes.screenshot({ path: `${SHOTS}/${label}-clientes.png` })
   if (label === "escritorio") {
-    await page.goto(`${BASE}/proyectos/geomodelo/`, { waitUntil: "networkidle" })
+    await ir(page, `${BASE}/proyectos/geomodelo/`)
     check(await page.getByText("Compara los tres mejores sitios").isVisible(), "geomodelo: compara los tres mejores sitios")
     await page.getByRole("button", { name: /^Sitio 1/ }).click()
     check(await page.getByText("Si abres aquí").isVisible(), "geomodelo: «ver en el mapa» abre la ficha del sitio")
@@ -127,9 +193,9 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     check(await page.getByText(/^Gana el sitio \d/).isVisible(), "geomodelo: la sensibilidad dice quién gana con +30 % de alquiler")
     check(await page.getByText("Contra la regla de siempre").isVisible(), "geomodelo: compara con la regla simple")
     check(await page.getByText("Cuánto creerle a la venta").isVisible(), "geomodelo: muestra el error del modelo de ventas")
-    await page.goto(`${BASE}/proyectos/geomodelo/`, { waitUntil: "networkidle" })
+    await ir(page, `${BASE}/proyectos/geomodelo/`)
     check(await page.getByText("según el Censo 2024").first().isVisible(), "geomodelo: dice que la población es la del censo")
-    await page.goto(`${BASE}/proyectos/censo/`, { waitUntil: "networkidle" })
+    await ir(page, `${BASE}/proyectos/censo/`)
     check(await page.getByText("Fuente: INE, Censo de Población y Vivienda 2024").isVisible(), "censo: la fuente está a la vista")
     check(await page.getByText("¿Cuánto se equivoca cada regla sin el censo?").isVisible(), "censo: compara las reglas de reparto")
     const fino = await page.getByText(/· acierta \d+ de 20/).first().locator("..").innerText()
@@ -148,7 +214,7 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${label}-censo-nse.png`, fullPage: true })
     // La ficha de un hexágono, solo con teclado: sin puntero sobre el mapa, Tab hasta la lista y flechas.
     await page.mouse.move(0, 0)
-    await page.goto(`${BASE}/proyectos/censo/`, { waitUntil: "networkidle" })
+    await ir(page, `${BASE}/proyectos/censo/`)
     await page.locator("canvas").first().waitFor({ timeout: 15000 }).catch(() => undefined)
     check((await page.getByText("Con educación superior").count()) === 0, "censo: al cargar no hay ninguna ficha abierta")
     let enLista = false
@@ -167,33 +233,33 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     await page.keyboard.press("Enter")
     check(await page.getByText(/^N\.º 2 de [0-9.]+$/).isVisible(), "censo: «Menos poblado» pasa al siguiente con Enter")
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${label}-censo-teclado.png`, fullPage: true })
-    await page.goto(`${BASE}/proyectos/acopio/`, { waitUntil: "networkidle" })
+    await ir(page, `${BASE}/proyectos/acopio/`)
     check(await page.getByText("¿Qué contrato antes de la cosecha?").isVisible(), "acopio: dice qué contratar antes de la cosecha")
     await page.getByRole("button", { name: "Habitual" }).click()
     check(await page.getByText("Todo a la planta propia, sin contratar nada").isVisible(), "acopio: cambia al plan habitual")
-    await page.goto(`${BASE}/proyectos/inmobiliario/`, { waitUntil: "networkidle" })
+    await ir(page, `${BASE}/proyectos/inmobiliario/`)
     const maximo = await page.getByText(/^USD [0-9.]+$/).first().innerText()
     await page.getByLabel("Costo de obra").fill("600")
     const caro = await page.getByText(/^USD [0-9.]+$/).first().innerText()
     check(maximo !== caro, `inmobiliario: el precio máximo cambia con el costo de obra (${maximo} → ${caro})`)
     check(await page.getByText("¿Qué haría rechazar el proyecto?").isVisible(), "inmobiliario: dice qué haría rechazar el proyecto")
-    await page.goto(`${BASE}/proyectos/obra/`, { waitUntil: "networkidle" })
+    await ir(page, `${BASE}/proyectos/obra/`)
     check(await page.getByText("Las 30 partidas en el tiempo").isVisible(), "obra: dibuja las partidas en el tiempo")
     await page.getByRole("button", { name: /^No hacer nada/ }).click()
     check(await page.getByText(/^No hacer nada: termina la semana \d+/).isVisible(), "obra: muestra la decisión elegida")
-    await page.goto(`${BASE}/proyectos/ruteo/`, { waitUntil: "networkidle" })
+    await ir(page, `${BASE}/proyectos/ruteo/`)
     await page.getByRole("button", { name: "Plan optimizado" }).click()
     check(await page.getByText("Un optimizador reparte los clientes").isVisible(), "ruteo: cambia al plan optimizado")
     check(await page.getByText("¿Y el día que llegan más pedidos?").isVisible(), "ruteo: compara tres días de reparto")
     await page.getByRole("button", { name: "Con una sola vuelta" }).click()
     check(await page.getByText(/Faltan \d+ cajas de lugar/).isVisible(), "ruteo: el día sin solución dice cuántas cajas faltan")
     check(await page.getByText("Qué hacer el día que no alcanza").isVisible(), "ruteo: muestra las salidas que lo recuperan")
-    await page.goto(`${BASE}/proyectos/operacion-minera/`, { waitUntil: "networkidle" })
+    await ir(page, `${BASE}/proyectos/operacion-minera/`)
     const before = await page.getByText(/^USD [0-9,]+ M$/).last().innerText()
     await page.locator('input[type="range"]').first().fill("9")
     const after = await page.getByText(/^USD [0-9,]+ M$/).last().innerText()
     check(before !== after, `simulador: el margen cambia al mover el diésel (${before} → ${after})`)
-    await page.goto(`${BASE}/proyectos/obra/`, { waitUntil: "networkidle" })
+    await ir(page, `${BASE}/proyectos/obra/`)
     const ogImagen = await page.locator('meta[property="og:image"]').getAttribute("content")
     const ogTitulo = await page.locator('meta[property="og:title"]').getAttribute("content")
     check(Boolean(ogImagen?.startsWith("http") && ogImagen.includes("/og.png")), `al compartir: og:image absoluta (${ogImagen})`)
@@ -208,7 +274,7 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     const robots = await page.request.get(`${BASE}/robots.txt`)
     check(robots.status() === 200 && (await robots.text()).includes("sitemap.xml"), "robots.txt apunta al sitemap")
     await page.route("**/demos/obra.json", (route) => route.fulfill({ status: 404, body: "" }))
-    await page.goto(`${BASE}/proyectos/obra/`, { waitUntil: "networkidle" })
+    await ir(page, `${BASE}/proyectos/obra/`)
     check(
       await page.getByText("No se pudieron cargar los datos").isVisible(),
       "si un JSON no llega, la página lo dice en vez de quedar cargando"
@@ -225,14 +291,14 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
       ["ruteo", "ruteo-reparto"],
       ["acopio", "acopio-soya"],
     ]) {
-      await page.goto(`${BASE}/proyectos/${slug}/`, { waitUntil: "networkidle" })
+      await ir(page, `${BASE}/proyectos/${slug}/`)
       const code = page.getByRole("link", { name: "Ver el código en GitHub →" })
       check(
         (await code.getAttribute("href")) === `https://github.com/nicolas-miranda-b/${repo}`,
         `${slug}: enlaza su código en GitHub`
       )
     }
-    await page.goto(`${BASE}/contacto/`, { waitUntil: "networkidle" })
+    await ir(page, `${BASE}/contacto/`)
     check((await page.getByRole("link", { name: "Escribir por LinkedIn" }).count()) === 1, "contacto: LinkedIn a la vista")
     check((await page.locator("form").count()) === 0, "contacto: sin formulario (el sitio es estático)")
   }

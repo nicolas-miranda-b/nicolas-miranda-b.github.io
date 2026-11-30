@@ -3,9 +3,10 @@
 import { cellToLatLng } from "h3-js"
 import dynamic from "next/dynamic"
 import Link from "next/link"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 
 import { Cargando, Cifra, NotaDatos } from "@/components/site/ui"
+import { lecturaCenso } from "@/lib/site/cobertura"
 import { bs, dec, num } from "@/lib/site/format"
 import type { Geomodelo, Hexagono, LineaBase, Sensibilidad, Sitio, Validacion, Via } from "@/lib/site/types"
 import { useCarga, useJson } from "@/lib/site/use-json"
@@ -26,9 +27,6 @@ const METRICAS: { id: Metrica; nombre: string; ayuda: string }[] = [
   { id: "pob", nombre: "Población", ayuda: "Habitantes por hexágono, según el Censo 2024 del INE." },
   { id: "comp", nombre: "Competencia", ayuda: "Locales de la competencia a menos de 1 km." },
 ]
-
-/** Hexágonos sin manzanos o que el INE no publica: no tienen población ni índice de ingreso propio. */
-const SIN_CENSO = "sin dato del censo"
 
 const RUMBOS = ["norte", "noreste", "este", "sureste", "sur", "suroeste", "oeste", "noroeste"]
 
@@ -62,7 +60,22 @@ export function GeomodeloDemo() {
     return ids.map((id) => porId.get(id)).filter((h): h is Hexagono => Boolean(h))
   }, [datos, porId])
 
+  // `#hex=<id>` en la dirección abre la ficha de ese hexágono: sirve para compartir un sitio.
+  useEffect(() => {
+    const leer = () => {
+      const pedido = new URLSearchParams(window.location.hash.slice(1)).get("hex")
+      const hexagono = pedido ? porId.get(pedido) : undefined
+      if (hexagono) setElegido(hexagono)
+    }
+    leer()
+    window.addEventListener("hashchange", leer)
+    return () => window.removeEventListener("hashchange", leer)
+  }, [porId])
+
   if (!datos) return <Cargando fallo={fallo} />
+  const censo = elegido ? lecturaCenso(elegido) : null
+  const cota = datos.cobertura?.cota
+  const sinDato = datos.cobertura?.hexagonos.sin_dato ?? 0
   const metricas = METRICAS.filter((m) => m.id !== "margen" || conMargen)
   const activaId = metrica ?? metricas[0].id
   const activa = metricas.find((m) => m.id === activaId)!
@@ -148,10 +161,14 @@ export function GeomodeloDemo() {
                     />
                   )}
                   <div className="my-2 border-t border-linea" />
-                  <Fila nombre="Habitantes en el hexágono" valor={elegido.pob > 0 ? num(elegido.pob) : SIN_CENSO} />
-                  <Fila nombre="Índice de ingreso (1 a 5)" valor={elegido.pob > 0 ? dec(elegido.ing) : SIN_CENSO} />
+                  <Fila
+                    nombre="Habitantes en el hexágono"
+                    valor={censo && censo.habitantes !== null ? num(censo.habitantes) : "sin dato"}
+                  />
+                  <Fila nombre="Índice de ingreso (1 a 5)" valor={censo?.conIngreso ? dec(elegido.ing) : "—"} />
                   <Fila nombre="Competidores a 1 km" valor={String(elegido.comp)} />
                 </dl>
+                {censo?.nota && <p className="text-xs text-niebla">{censo.nota}</p>}
                 {elegido.afecta.length > 0 && (
                   <p className="text-xs text-niebla">
                     Tiendas que más sienten la apertura:{" "}
@@ -221,7 +238,11 @@ export function GeomodeloDemo() {
         {datos.comparacion
           ? `; el local de ${num(datos.comparacion.supuestos.local_m2)} m², el margen bruto de ${pct(datos.comparacion.supuestos.margen_bruto)} y los ${bs(datos.comparacion.supuestos.costo_fijo)} de personal y servicios al mes son supuestos`
           : ""}
-        . No son datos de ningún cliente.
+        .
+        {cota && sinDato > 0
+          ? ` El INE no publica la población de ${num(sinDato)} de los ${num(datos.resumen.hexagonos)} hexágonos, y el modelo los toma sin habitantes: aunque cada uno tuviera a las ${num(cota.por_hexagono)} personas que el censo no ubica en toda el área, que es el máximo posible, ${cota.mismos_sitios ? "los tres mejores sitios serían los mismos" : "los tres mejores sitios cambiarían"}.`
+          : ""}{" "}
+        No son datos de ningún cliente.
       </NotaDatos>
     </div>
   )

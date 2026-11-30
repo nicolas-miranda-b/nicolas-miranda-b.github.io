@@ -3,6 +3,8 @@
  * salen del `export-web` de cada proyecto (geomodelo-retail, ruteo-reparto y acopio-soya); el resto, de `demos/build.py`.
  */
 
+import type { Cobertura } from "./cobertura"
+
 export type Via = { c: "t" | "p" | "s"; p: [number, number][] }
 
 export type Hexagono = {
@@ -21,6 +23,8 @@ export type Hexagono = {
   alquiler?: number
   /** Margen de contribución de abrir aquí, en Bs al mes: puede ser negativo. */
   margen?: number
+  /** Estado del hexágono en el censo: con `sin_dato`, `pob` vale 0 pero hay gente que el INE no publica. */
+  cob?: Cobertura
 }
 
 /** Un sitio candidato, con su venta, sus costos y su margen (Bs al mes). */
@@ -103,6 +107,24 @@ export type Geomodelo = {
   sensibilidad?: Sensibilidad
   linea_base?: LineaBase | null
   validacion?: Validacion
+  cobertura?: CoberturaCenso
+}
+
+/** Cuántos hexágonos de la grilla hay en cada estado del censo, y la cota de lo que el INE no publica. */
+export type CoberturaCenso = {
+  hexagonos: Record<Cobertura, number>
+  /** Personas del área metropolitana que el censo no ubica en ningún hexágono. */
+  sin_ubicar: number
+  hexagonos_sin_dato_area: number
+  /** Qué pasa si cada hexágono sin dato de la grilla tuviera a toda esa gente; `null` si no se calculó. */
+  cota: {
+    por_hexagono: number
+    personas: number
+    /** Los tres sitios de la comparación no cambian, ni con el modelo de ventas fijo ni rehaciéndolo. */
+    mismos_sitios: boolean
+    cambio_margen_fijo: number
+    cambio_margen_rehecho: number
+  } | null
 }
 
 export type Ruta = {
