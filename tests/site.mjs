@@ -141,7 +141,10 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     check(await page.getByText("Quién vive en cada nivel").isVisible(), "censo: muestra la tabla por nivel socioeconómico")
     const mapa = await page.locator("canvas").first().boundingBox()
     await page.mouse.click(mapa.x + mapa.width / 2, mapa.y + mapa.height / 2)
-    check(await page.getByText("Con educación superior").isVisible(), "censo: tocar un hexágono abre su ficha")
+    // El mapa responde un instante después del toque: espera a distinguirlo de un doble toque.
+    const ficha = page.getByText("Con educación superior")
+    await ficha.waitFor({ timeout: 5000 }).catch(() => undefined)
+    check(await ficha.isVisible(), "censo: tocar un hexágono abre su ficha")
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${label}-censo-nse.png`, fullPage: true })
     await page.goto(`${BASE}/proyectos/acopio/`, { waitUntil: "networkidle" })
     check(await page.getByText("¿Qué contrato antes de la cosecha?").isVisible(), "acopio: dice qué contratar antes de la cosecha")
