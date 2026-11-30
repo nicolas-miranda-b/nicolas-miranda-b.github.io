@@ -29,7 +29,7 @@ export const GITHUB = "https://github.com/nicolas-miranda-b"
 export const PROYECTOS: Proyecto[] = [
   {
     slug: "geomodelo",
-    repo: "https://github.com/nicolas-miranda-b/proyecto-1",
+    repo: "https://github.com/nicolas-miranda-b/geomodelo-retail",
     titulo: "Geomodelo de expansión",
     sector: "Retail y bienes raíces",
     pregunta: "¿Dónde abro la próxima tienda y cuánto me va a dejar?",
@@ -37,11 +37,23 @@ export const PROYECTOS: Proyecto[] = [
       "Divide la ciudad en hexágonos, estima la demanda de cada uno y calcula cuánto vendería un local nuevo, cuánto le quitaría a los que ya tienes y cuánto margen deja después del alquiler.",
     resultado:
       "Elige cualquier punto de Santa Cruz y mira su venta, su canibalización y su margen; compara los tres mejores sitios y qué dato cambiaría la decisión.",
-    datos: "Red vial real (OpenStreetMap). Población, tiendas, ventas y alquiler simulados.",
+    datos: "Red vial real (OpenStreetMap) y población del Censo 2024 (INE). Tiendas, ventas y alquiler simulados.",
+  },
+  {
+    slug: "censo",
+    repo: "https://github.com/nicolas-miranda-b/censo-h3-bolivia",
+    titulo: "Censo 2024 por hexágono",
+    sector: "Datos públicos y geomarketing",
+    pregunta: "¿Cuánta gente vive en cada barrio, y cuánto me equivoco si la estimo sin el censo?",
+    resumen:
+      "Arma la población, los hogares y el nivel socioeconómico del área metropolitana de Santa Cruz por hexágono, con las fichas del Censo 2024 del INE, y mide cuánto se equivoca repartir el total de cada municipio con una regla.",
+    resultado:
+      "Dos millones de personas en hexágonos de siete cuadras; sin el censo, la mejor regla deja a una de cada cuatro en el hexágono equivocado.",
+    datos: "Datos reales: Censo 2024 del INE por hexágono (elaboración propia, no oficial).",
   },
   {
     slug: "ruteo",
-    repo: "https://github.com/nicolas-miranda-b/proyecto-5",
+    repo: "https://github.com/nicolas-miranda-b/ruteo-reparto",
     titulo: "Ruteo de reparto y control de combustible",
     sector: "Logística y distribución",
     pregunta: "¿Cuántos kilómetros y cuánto diésel estoy pagando de más?",
@@ -53,7 +65,7 @@ export const PROYECTOS: Proyecto[] = [
   },
   {
     slug: "inmobiliario",
-    repo: "https://github.com/nicolas-miranda-b/proyecto-2",
+    repo: "https://github.com/nicolas-miranda-b/factibilidad-inmobiliaria",
     titulo: "Cuánto pagar por un terreno",
     sector: "Bienes raíces",
     pregunta: "¿Hasta cuánto puedo pagar por este lote sin que deje de convenir?",
@@ -64,7 +76,7 @@ export const PROYECTOS: Proyecto[] = [
   },
   {
     slug: "obra",
-    repo: "https://github.com/nicolas-miranda-b/proyecto-3",
+    repo: "https://github.com/nicolas-miranda-b/control-obra",
     titulo: "Control de una obra",
     sector: "Construcción",
     pregunta: "¿Cuánto va a costar mi obra, cuándo termina y dónde intervengo?",
@@ -85,7 +97,7 @@ export const PROYECTOS: Proyecto[] = [
   },
   {
     slug: "acopio",
-    repo: "https://github.com/nicolas-miranda-b/proyecto-4",
+    repo: "https://github.com/nicolas-miranda-b/acopio-soya",
     titulo: "Pronóstico de acopio de soya",
     sector: "Agroindustria",
     pregunta: "¿Cuánta soya va a llegar, en qué semanas, y qué contrato para recibirla?",

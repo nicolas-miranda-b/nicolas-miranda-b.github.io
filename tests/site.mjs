@@ -59,6 +59,7 @@ const PAGES = [
   ["/", "Dónde abrir", "canvas"],
   ["/proyectos/", "Míralo funcionar", null],
   ["/proyectos/geomodelo/", "Geomodelo de expansión", "canvas"],
+  ["/proyectos/censo/", "Censo 2024 por hexágono", "canvas"],
   ["/proyectos/ruteo/", "Ruteo de reparto", "canvas"],
   ["/proyectos/operacion-minera/", "Tablero de operación minera", ".recharts-surface"],
   ["/proyectos/acopio/", "Pronóstico de acopio de soya", ".recharts-surface"],
@@ -126,6 +127,25 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     check(await page.getByText(/^Gana el sitio \d/).isVisible(), "geomodelo: la sensibilidad dice quién gana con +30 % de alquiler")
     check(await page.getByText("Contra la regla de siempre").isVisible(), "geomodelo: compara con la regla simple")
     check(await page.getByText("Cuánto creerle a la venta").isVisible(), "geomodelo: muestra el error del modelo de ventas")
+    await page.goto(`${BASE}/proyectos/geomodelo/`, { waitUntil: "networkidle" })
+    check(await page.getByText("según el Censo 2024").first().isVisible(), "geomodelo: dice que la población es la del censo")
+    await page.goto(`${BASE}/proyectos/censo/`, { waitUntil: "networkidle" })
+    check(await page.getByText("Fuente: INE, Censo de Población y Vivienda 2024").isVisible(), "censo: la fuente está a la vista")
+    check(await page.getByText("¿Cuánto se equivoca cada regla sin el censo?").isVisible(), "censo: compara las reglas de reparto")
+    const fino = await page.getByText(/· acierta \d+ de 20/).first().locator("..").innerText()
+    await page.getByRole("button", { name: "36 km²" }).click()
+    const grueso = await page.getByText(/· acierta \d+ de 20/).first().locator("..").innerText()
+    check(fino !== grueso, `censo: el error de las reglas cambia con el tamaño del hexágono (${fino} → ${grueso})`)
+    await page.getByRole("button", { name: "Nivel socioeconómico" }).click()
+    check(await page.getByText("Quintil", { exact: true }).isVisible(), "censo: la leyenda cambia con la capa")
+    check(await page.getByText("Quién vive en cada nivel").isVisible(), "censo: muestra la tabla por nivel socioeconómico")
+    const mapa = await page.locator("canvas").first().boundingBox()
+    await page.mouse.click(mapa.x + mapa.width / 2, mapa.y + mapa.height / 2)
+    // El mapa responde un instante después del toque: espera a distinguirlo de un doble toque.
+    const ficha = page.getByText("Con educación superior")
+    await ficha.waitFor({ timeout: 5000 }).catch(() => undefined)
+    check(await ficha.isVisible(), "censo: tocar un hexágono abre su ficha")
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/${label}-censo-nse.png`, fullPage: true })
     await page.goto(`${BASE}/proyectos/acopio/`, { waitUntil: "networkidle" })
     check(await page.getByText("¿Qué contrato antes de la cosecha?").isVisible(), "acopio: dice qué contratar antes de la cosecha")
     await page.getByRole("button", { name: "Habitual" }).click()
@@ -177,11 +197,12 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     check(missing.status() === 404, "una dirección que no existe responde 404")
     check(await page.getByText("Esta página no existe.").isVisible(), "el 404 está en español")
     for (const [slug, repo] of [
-      ["geomodelo", "proyecto-1"],
-      ["inmobiliario", "proyecto-2"],
-      ["obra", "proyecto-3"],
-      ["ruteo", "proyecto-5"],
-      ["acopio", "proyecto-4"],
+      ["geomodelo", "geomodelo-retail"],
+      ["censo", "censo-h3-bolivia"],
+      ["inmobiliario", "factibilidad-inmobiliaria"],
+      ["obra", "control-obra"],
+      ["ruteo", "ruteo-reparto"],
+      ["acopio", "acopio-soya"],
     ]) {
       await page.goto(`${BASE}/proyectos/${slug}/`, { waitUntil: "networkidle" })
       const code = page.getByRole("link", { name: "Ver el código en GitHub →" })

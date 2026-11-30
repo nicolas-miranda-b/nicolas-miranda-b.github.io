@@ -77,7 +77,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <a className="underline underline-offset-2 hover:text-papel" href="https://www.openstreetmap.org/copyright">
               colaboradores de OpenStreetMap
             </a>
-            .
+            . Población: INE, Censo 2024 (elaboración propia, no oficial).
           </p>
         </div>
       </footer>

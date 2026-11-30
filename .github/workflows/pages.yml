@@ -42,7 +42,20 @@ jobs:
       - run: npm run build
       - name: Navegador para la prueba
         run: npx playwright install --with-deps chromium
+      # En un pull request la prueba guarda capturas de cada página (escritorio y 390 px) para mirarlas
+      # antes de mergear: quedan una semana en el artefacto «capturas».
+      - name: Carpeta para las capturas
+        if: github.event_name == 'pull_request'
+        run: mkdir -p capturas && echo "SITE_SHOTS=$PWD/capturas" >> "$GITHUB_ENV"
       - run: npm test
+      - name: Subir las capturas
+        if: github.event_name == 'pull_request' && !cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas
+          path: capturas
+          retention-days: 7
+          if-no-files-found: ignore
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:

@@ -12,7 +12,7 @@ const METODO = [
   {
     titulo: "La ciudad en hexágonos",
     texto:
-      "Cada hexágono mide unas siete cuadras de lado a lado. A cada uno se le asigna población, nivel de ingreso y cuánto gasta en la categoría. En un proyecto real eso sale del censo, de tus ventas y de la competencia relevada.",
+      "Cada hexágono mide unas siete cuadras de lado a lado. A cada uno se le asigna la población del Censo 2024 y un índice de ingreso que sale de su nivel socioeconómico; cuánto gasta en la categoría es un supuesto. En un proyecto real se suman tus ventas y la competencia relevada.",
   },
   {
     titulo: "La gente compra cerca, pero no solo cerca",

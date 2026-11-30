@@ -1,13 +1,15 @@
 /**
  * Formas de los JSON de `public/demos/`. `geomodelo.json`, `ruteo.json`, `combustible.json` y `agro.json`
- * salen del `export-web` de cada proyecto (proyecto-1, proyecto-5 y proyecto-4); el resto, de `demos/build.py`.
+ * salen del `export-web` de cada proyecto (geomodelo-retail, ruteo-reparto y acopio-soya); el resto, de `demos/build.py`.
  */
 
 export type Via = { c: "t" | "p" | "s"; p: [number, number][] }
 
 export type Hexagono = {
   h: string
+  /** Habitantes según el Censo 2024; 0 si no hay manzanos o el INE no publica el dato. */
   pob: number
+  /** Índice de ingreso de 1 a 5, del nivel socioeconómico del censo; 3 de relleno si `pob` es 0. */
   ing: number
   dem: number
   comp: number
@@ -122,9 +124,9 @@ export type Ruteo = {
   despues: Plan
   ahorro: { km: number; km_pct: number; horas: number; horas_pct: number }
   red: { nodos: number; tramos: number }
-  /** Los días normal, de demanda alta y sin solución, con el plan manual y el optimizado (proyecto-5). */
+  /** Los días normal, de demanda alta y sin solución, con el plan manual y el optimizado (ruteo-reparto). */
   escenarios?: Record<"normal" | "demanda_alta" | "sin_solucion", DiaReparto>
-  /** Qué recupera el día sin solución (proyecto-5). */
+  /** Qué recupera el día sin solución (ruteo-reparto). */
   recuperacion?: Recuperacion
 }
 
@@ -232,9 +234,9 @@ export type Agro = {
   historia: { zona: string; campana: number; mm: number; t_ha: number }[]
   modelo: { a: number; b: number; c: number; r2: number; mae: number }
   planta: { participacion: number; recepcion_t_dia: number; dias_semana: number; camion_t: number; primera_semana: string }
-  /** El modelo por tramos que eligió la validación dejando una campaña fuera (proyecto-4). */
+  /** El modelo por tramos que eligió la validación dejando una campaña fuera (acopio-soya). */
   modelo_tramos?: ModeloTramos
-  /** La red de acopio y lo que conviene contratar antes de la cosecha (proyecto-4). */
+  /** La red de acopio y lo que conviene contratar antes de la cosecha (acopio-soya). */
   red?: RedAcopio
 }
 
@@ -363,4 +365,62 @@ export type Tienda = {
   cambio: { a: string; b: string; cat_a: string; cat_b: string }
   antes: EscenarioTienda
   despues: EscenarioTienda
+}
+
+/** Un hexágono de `censo.json` (censo-h3-bolivia). Lo que el INE no publica llega como `null`. */
+export type HexCenso = {
+  h3: string
+  /** h = ficha propia del INE; g = estimado a partir de un grupo de hexágonos; s = sin dato. */
+  f: "h" | "g" | "s"
+  /** Personas. */
+  pob: number | null
+  /** Habitantes por km². */
+  dens: number | null
+  /** Quintil de nivel socioeconómico, de 1 (más bajo) a 5. */
+  nse: number | null
+  /** % con educación superior. */
+  sup: number | null
+  /** % con caja de salud o seguro privado. */
+  seg: number | null
+  /** % de hogares con internet. */
+  int: number | null
+  /** % que se automedica o va a la farmacia sin receta. */
+  auto: number | null
+  /** Personas que pone la mejor regla de reparto (solo en los `h`). */
+  est: number | null
+}
+
+/** Cuánto se equivoca una regla de reparto a una resolución H3. */
+export type ReglaCenso = {
+  clave: string
+  resolucion: number
+  hexagonos: number
+  /** Fracción de la población que queda en el hexágono equivocado. */
+  mal_ubicada: number
+  /** Cuántos de los `n_mas_poblados` hexágonos más poblados encuentra. */
+  acierto_top: number
+  spearman: number
+  error_mediano: number
+}
+
+/** `censo.json`: el Censo 2024 del INE por hexágono H3 en el área metropolitana de Santa Cruz. */
+export type Censo = {
+  aviso: string
+  /** [lat, lon] de la plaza 24 de Septiembre. */
+  centro: [number, number]
+  resolucion: number
+  resumen: {
+    municipios: Record<string, string>
+    manzanos: number
+    hexagonos: { hexagono: number; grupo_r7: number; sin_dato: number }
+    poblacion: { hexagono: number; grupo_r7: number; sin_dato: number }
+    poblacion_oficial: number
+    poblacion_tabla: number
+    coherencia: { hexagonos: number; personas_coinciden: number; hogares_coinciden: number; seguro_faltante: number }
+    nse: { componentes: string[]; alfa_cronbach: number; correlacion_min: number; estabilidad_min: number }
+    linea_base: { n_mas_poblados: number; mejor_regla: string; reglas: ReglaCenso[] }
+  }
+  reglas: { clave: string; nombre: string; descripcion: string }[]
+  regla_mapa: string
+  hexagonos: HexCenso[]
 }
