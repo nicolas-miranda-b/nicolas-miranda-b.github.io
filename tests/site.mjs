@@ -146,6 +146,27 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     await ficha.waitFor({ timeout: 5000 }).catch(() => undefined)
     check(await ficha.isVisible(), "censo: tocar un hexágono abre su ficha")
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${label}-censo-nse.png`, fullPage: true })
+    // La ficha de un hexágono, solo con teclado: sin puntero sobre el mapa, Tab hasta la lista y flechas.
+    await page.mouse.move(0, 0)
+    await page.goto(`${BASE}/proyectos/censo/`, { waitUntil: "networkidle" })
+    await page.locator("canvas").first().waitFor({ timeout: 15000 }).catch(() => undefined)
+    check((await page.getByText("Con educación superior").count()) === 0, "censo: al cargar no hay ninguna ficha abierta")
+    let enLista = false
+    for (let i = 0; i < 60 && !enLista; i += 1) {
+      await page.keyboard.press("Tab")
+      enLista = await page.evaluate(() => document.activeElement?.id === "censo-hexagono")
+    }
+    check(enLista, "censo: se llega a la lista de hexágonos con Tab")
+    await page.keyboard.press("ArrowDown")
+    const fichaTeclado = page.getByText("Con educación superior")
+    await fichaTeclado.waitFor({ timeout: 5000 }).catch(() => undefined)
+    check(await fichaTeclado.isVisible(), "censo: la lista abre la ficha de un hexágono solo con teclado")
+    check(await page.getByText(/^N\.º 1 de [0-9.]+$/).isVisible(), "censo: el primero de la lista es el más poblado")
+    await page.keyboard.press("Tab")
+    await page.keyboard.press("Tab")
+    await page.keyboard.press("Enter")
+    check(await page.getByText(/^N\.º 2 de [0-9.]+$/).isVisible(), "censo: «Menos poblado» pasa al siguiente con Enter")
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/${label}-censo-teclado.png`, fullPage: true })
     await page.goto(`${BASE}/proyectos/acopio/`, { waitUntil: "networkidle" })
     check(await page.getByText("¿Qué contrato antes de la cosecha?").isVisible(), "acopio: dice qué contratar antes de la cosecha")
     await page.getByRole("button", { name: "Habitual" }).click()

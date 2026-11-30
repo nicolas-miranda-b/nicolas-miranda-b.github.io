@@ -4,6 +4,7 @@ import { MapView, type MapViewState } from "@deck.gl/core"
 import { H3HexagonLayer } from "@deck.gl/geo-layers"
 import { PathLayer, ScatterplotLayer } from "@deck.gl/layers"
 import DeckGL from "@deck.gl/react"
+import { cellToLatLng } from "h3-js"
 import { useMemo, useState } from "react"
 
 import { type CapaCenso, colorDe, escalaDe } from "@/lib/site/censo-escala"
@@ -84,6 +85,22 @@ export function CensoMap({
       getLineColor: [255, 255, 255, 255],
       getLineWidth: 2.5,
       lineWidthUnits: "pixels",
+    }),
+    // Un anillo alrededor: de lejos, el borde solo no alcanza para encontrarlo.
+    new ScatterplotLayer<HexCenso>({
+      id: "elegido-anillo",
+      data: datos.hexagonos.filter((h) => h.h3 === seleccion),
+      getPosition: (h) => {
+        const [lat, lon] = cellToLatLng(h.h3)
+        return [lon, lat]
+      },
+      filled: false,
+      stroked: true,
+      getLineColor: [255, 255, 255, 255],
+      getLineWidth: 2,
+      lineWidthUnits: "pixels",
+      getRadius: 900,
+      radiusMinPixels: 13,
     }),
     new ScatterplotLayer<[number, number]>({
       id: "plaza",

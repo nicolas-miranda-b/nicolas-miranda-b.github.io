@@ -174,6 +174,7 @@ export function GeomodeloDemo() {
             <p className="text-sm font-medium">
               Los 10 mejores sitios libres{conMargen ? ", por margen" : ""}
             </p>
+            <p className="text-xs text-niebla">Rumbo y distancia al centro.</p>
             <ol className="mt-2 space-y-1 text-sm">
               {ranking.map((h, i) => (
                 <li key={h.h}>
@@ -188,7 +189,7 @@ export function GeomodeloDemo() {
                   >
                     <span className="text-niebla">
                       <span className="mr-2 font-mono text-xs">{String(i + 1).padStart(2, "0")}</span>
-                      {zona(h.h, datos.centro)}
+                      {zona(h.h, datos.centro).replace(" del centro", "")}
                     </span>
                     <span className="shrink-0 font-mono whitespace-nowrap tabular-nums text-ambar">{bs(h.margen ?? h.neta)}</span>
                   </button>
