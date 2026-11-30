@@ -93,6 +93,30 @@ const check = (ok, message) => {
   if (!ok) failed += 1
 }
 
+/**
+ * La ficha del geomodelo dice por qué un hexágono no tiene habitantes: un caso de cada estado del
+ * censo. Corre con la página ya abierta y cambia el #hex de la dirección, sin volver a cargarla.
+ */
+async function fichasDelCenso(page, label) {
+  const geomodelo = JSON.parse(readFileSync(join(OUT, "demos", "geomodelo.json"), "utf8"))
+  for (const [estado, nota] of [
+    ["sin_dato", "El INE no publica este hexágono; el modelo lo toma sin habitantes."],
+    ["sin_manzanos", "Sin manzanos: no vive nadie."],
+    ["grupo_r7", "Población estimada a partir del grupo de hexágonos vecinos."],
+  ]) {
+    const hexagono = geomodelo.hexagonos.find((h) => h.cob === estado)
+    await page.evaluate((id) => (window.location.hash = `hex=${id}`), hexagono?.h)
+    const texto = page.getByText(nota)
+    await texto.waitFor({ timeout: 5000 }).catch(() => undefined)
+    check(await texto.isVisible(), `geomodelo: la ficha de un hexágono «${estado}» lo dice`)
+    if (SHOTS) await page.locator("aside").first().screenshot({ path: `${SHOTS}/${label}-geomodelo-${estado}.png` })
+  }
+  check(
+    await page.getByText("los tres mejores sitios serían los mismos").isVisible(),
+    "geomodelo: el aviso dice que lo que el INE no publica no cambia los tres mejores sitios"
+  )
+}
+
 for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390, 844]]) {
   const page = await (await browser.newContext({ viewport: { width, height } })).newPage()
   const errors = []
@@ -117,27 +141,8 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
       await page.waitForTimeout(1500)
       await page.screenshot({ path: `${SHOTS}/${label}${path.replaceAll("/", "-") || "-inicio"}.png`, fullPage: true })
     }
+    if (path === "/proyectos/geomodelo/" && existsSync(join(OUT, "demos", "geomodelo.json"))) await fichasDelCenso(page, label)
   }
-  // La ficha del geomodelo dice por qué un hexágono no tiene habitantes: un caso de cada estado del
-  // censo, con una sola carga de la página (cambia el #hex de la dirección).
-  const geomodelo = JSON.parse(readFileSync(join(OUT, "demos", "geomodelo.json"), "utf8"))
-  await ir(page, `${BASE}/proyectos/geomodelo/`)
-  for (const [estado, nota] of [
-    ["sin_dato", "El INE no publica este hexágono; el modelo lo toma sin habitantes."],
-    ["sin_manzanos", "Sin manzanos: no vive nadie."],
-    ["grupo_r7", "Población estimada a partir del grupo de hexágonos vecinos."],
-  ]) {
-    const hexagono = geomodelo.hexagonos.find((h) => h.cob === estado)
-    await page.evaluate((id) => (window.location.hash = `hex=${id}`), hexagono?.h)
-    const texto = page.getByText(nota)
-    await texto.waitFor({ timeout: 5000 }).catch(() => undefined)
-    check(await texto.isVisible(), `geomodelo: la ficha de un hexágono «${estado}» lo dice`)
-    if (SHOTS) await page.locator("aside").first().screenshot({ path: `${SHOTS}/${label}-geomodelo-${estado}.png` })
-  }
-  check(
-    await page.getByText("los tres mejores sitios serían los mismos").isVisible(),
-    "geomodelo: el aviso dice que lo que el INE no publica no cambia los tres mejores sitios"
-  )
   await ir(page, `${BASE}/`)
   const clientes = page.locator("#clientes")
   const nombres = await clientes.locator("li > span").allInnerTexts()
