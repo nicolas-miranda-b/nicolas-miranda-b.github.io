@@ -1,8 +1,8 @@
 /**
- * El modelo del caso inmobiliario (proyecto-2) en TypeScript, para recalcular en el navegador.
+ * El modelo del caso inmobiliario (factibilidad-inmobiliaria) en TypeScript, para recalcular en el navegador.
  *
  * Es el port línea por línea de `src/inmobiliario/flujos.py` de
- * https://github.com/nicolas-miranda-b/proyecto-2: parámetros → flujos mensuales por componente →
+ * https://github.com/nicolas-miranda-b/factibilidad-inmobiliaria: parámetros → flujos mensuales por componente →
  * indicadores, y el precio máximo del terreno. Los pasos van numerados igual que en su
  * `docs/metodo.md` §2. `tests/inmobiliario.test.mjs` lo compara con los `casos_prueba` del JSON que
  * exporta el repo, así que si el modelo de Python cambia, la prueba avisa.

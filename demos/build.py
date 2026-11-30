@@ -12,8 +12,8 @@ Salidas en ``public/demos/``:
 * ``tienda.json``      la tienda en 3D, antes y después del mejor cambio de lugar.
 
 ``vias.json``, ``geomodelo.json``, ``ruteo.json``, ``combustible.json`` y ``agro.json`` ya no
-salen de aquí: los escribe el ``export-web`` de su repositorio (proyecto-1, proyecto-5 y
-proyecto-4), que trae el modelo completo y sus pruebas. Este script todavía calcula su
+salen de aquí: los escribe el ``export-web`` de su repositorio (geomodelo-retail, ruteo-reparto y
+acopio-soya), que trae el modelo completo y sus pruebas. Este script todavía calcula su
 versión vieja, solo para que los números aleatorios de la operación minera y de la tienda
 sigan siendo los mismos, pero no la escribe.
 """
@@ -46,11 +46,11 @@ def km(a: tuple[float, float], b: tuple[float, float]) -> float:
 
 #: Archivos que escribe el ``export-web`` de cada repositorio de proyecto: no se pisan.
 DE_SU_REPO = {
-    "vias.json": "proyecto-1",
-    "geomodelo.json": "proyecto-1",
-    "ruteo.json": "proyecto-5",
-    "combustible.json": "proyecto-5",
-    "agro.json": "proyecto-4",
+    "vias.json": "geomodelo-retail",
+    "geomodelo.json": "geomodelo-retail",
+    "ruteo.json": "ruteo-reparto",
+    "combustible.json": "ruteo-reparto",
+    "agro.json": "acopio-soya",
 }
 
 

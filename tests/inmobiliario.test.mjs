@@ -1,6 +1,6 @@
 /**
  * El port a TypeScript del caso inmobiliario (src/lib/site/inmobiliario.ts) da lo mismo que el modelo
- * de Python de proyecto-2: se compara con los `casos_prueba` que exporta el repo en su JSON.
+ * de Python de factibilidad-inmobiliaria: se compara con los `casos_prueba` que exporta el repo en su JSON.
  *
  *   node tests/inmobiliario.test.mjs      (Node 22.18 o más nuevo: corre TypeScript sin compilar)
  */

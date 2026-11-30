@@ -10,11 +10,11 @@ Todo lo que muestran sale de aquí:
 | `build.py` | Genera, con semilla fija, los datos **simulados** de la operación minera y de la tienda en 3D y los deja en `public/demos/`. |
 | `og.py` | Dibuja `public/og.png`, la imagen que se ve al compartir un enlace de la página. Solo usa matplotlib; la ciudad de fondo es inventada. |
 El geomodelo, el terreno, la obra, el acopio y el ruteo tienen su propio repositorio
-([proyecto-1](https://github.com/nicolas-miranda-b/proyecto-1),
-[proyecto-2](https://github.com/nicolas-miranda-b/proyecto-2),
-[proyecto-3](https://github.com/nicolas-miranda-b/proyecto-3),
-[proyecto-4](https://github.com/nicolas-miranda-b/proyecto-4) y
-[proyecto-5](https://github.com/nicolas-miranda-b/proyecto-5)), con el modelo completo, sus pruebas
+([geomodelo-retail](https://github.com/nicolas-miranda-b/geomodelo-retail),
+[factibilidad-inmobiliaria](https://github.com/nicolas-miranda-b/factibilidad-inmobiliaria),
+[control-obra](https://github.com/nicolas-miranda-b/control-obra),
+[acopio-soya](https://github.com/nicolas-miranda-b/acopio-soya) y
+[ruteo-reparto](https://github.com/nicolas-miranda-b/ruteo-reparto)), con el modelo completo, sus pruebas
 y sus datos. Sus archivos de `public/demos/` (`vias.json`, `geomodelo.json`, `inmobiliario.json`,
 `obra.json`, `agro.json`, `ruteo.json` y `combustible.json`) se copian del `outputs/web/` que deja
 `make reproducir` en cada uno; `build.py` no los pisa.

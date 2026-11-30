@@ -20,11 +20,11 @@ reproducir cada cifra:
 
 | Proyecto | Código | JSON de la página |
 |---|---|---|
-| Geomodelo de expansión | [proyecto-1](https://github.com/nicolas-miranda-b/proyecto-1) | `vias.json`, `geomodelo.json` |
-| Cuánto pagar por un terreno | [proyecto-2](https://github.com/nicolas-miranda-b/proyecto-2) | `inmobiliario.json` |
-| Control de una obra | [proyecto-3](https://github.com/nicolas-miranda-b/proyecto-3) | `obra.json` |
-| Pronóstico de acopio de soya | [proyecto-4](https://github.com/nicolas-miranda-b/proyecto-4) | `agro.json` |
-| Ruteo de reparto y control de combustible | [proyecto-5](https://github.com/nicolas-miranda-b/proyecto-5) | `ruteo.json`, `combustible.json` |
+| Geomodelo de expansión | [geomodelo-retail](https://github.com/nicolas-miranda-b/geomodelo-retail) | `vias.json`, `geomodelo.json` |
+| Cuánto pagar por un terreno | [factibilidad-inmobiliaria](https://github.com/nicolas-miranda-b/factibilidad-inmobiliaria) | `inmobiliario.json` |
+| Control de una obra | [control-obra](https://github.com/nicolas-miranda-b/control-obra) | `obra.json` |
+| Pronóstico de acopio de soya | [acopio-soya](https://github.com/nicolas-miranda-b/acopio-soya) | `agro.json` |
+| Ruteo de reparto y control de combustible | [ruteo-reparto](https://github.com/nicolas-miranda-b/ruteo-reparto) | `ruteo.json`, `combustible.json` |
 
 Cada uno trae un comando `export-web` que escribe el JSON que usa su página: después de `make
 reproducir` en el repositorio, se copia su `outputs/web/` a `public/demos/`. Las cifras que la página

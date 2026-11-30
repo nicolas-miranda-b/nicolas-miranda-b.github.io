@@ -72,7 +72,7 @@ type Obra = {
     costo: { regla: string; valor: number; eac: number; real: number }
     fecha: { regla: string; fin: number; earned_schedule: number; real: number }
   }
-  /** Las mismas reglas en otras obras simuladas: error medio por corte (proyecto-3). */
+  /** Las mismas reglas en otras obras simuladas: error medio por corte (control-obra). */
   validacion?: {
     replicas?: {
       n: number

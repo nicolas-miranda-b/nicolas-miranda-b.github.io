@@ -1,6 +1,6 @@
 /**
  * Formas de los JSON de `public/demos/`. `geomodelo.json`, `ruteo.json`, `combustible.json` y `agro.json`
- * salen del `export-web` de cada proyecto (proyecto-1, proyecto-5 y proyecto-4); el resto, de `demos/build.py`.
+ * salen del `export-web` de cada proyecto (geomodelo-retail, ruteo-reparto y acopio-soya); el resto, de `demos/build.py`.
  */
 
 export type Via = { c: "t" | "p" | "s"; p: [number, number][] }
@@ -122,9 +122,9 @@ export type Ruteo = {
   despues: Plan
   ahorro: { km: number; km_pct: number; horas: number; horas_pct: number }
   red: { nodos: number; tramos: number }
-  /** Los días normal, de demanda alta y sin solución, con el plan manual y el optimizado (proyecto-5). */
+  /** Los días normal, de demanda alta y sin solución, con el plan manual y el optimizado (ruteo-reparto). */
   escenarios?: Record<"normal" | "demanda_alta" | "sin_solucion", DiaReparto>
-  /** Qué recupera el día sin solución (proyecto-5). */
+  /** Qué recupera el día sin solución (ruteo-reparto). */
   recuperacion?: Recuperacion
 }
 
@@ -232,9 +232,9 @@ export type Agro = {
   historia: { zona: string; campana: number; mm: number; t_ha: number }[]
   modelo: { a: number; b: number; c: number; r2: number; mae: number }
   planta: { participacion: number; recepcion_t_dia: number; dias_semana: number; camion_t: number; primera_semana: string }
-  /** El modelo por tramos que eligió la validación dejando una campaña fuera (proyecto-4). */
+  /** El modelo por tramos que eligió la validación dejando una campaña fuera (acopio-soya). */
   modelo_tramos?: ModeloTramos
-  /** La red de acopio y lo que conviene contratar antes de la cosecha (proyecto-4). */
+  /** La red de acopio y lo que conviene contratar antes de la cosecha (acopio-soya). */
   red?: RedAcopio
 }
 
