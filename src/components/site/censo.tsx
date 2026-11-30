@@ -354,7 +354,7 @@ function Quintiles({ datos }: { datos: Censo }) {
                   <i className="mr-2 inline-block size-2.5 rounded-sm align-middle" style={{ background: css(AZULES[fila.nse - 1]) }} />
                   {fila.nse}
                 </td>
-                <td className="px-2 py-1.5 text-right">{num(fila.personas / 1000)} mil</td>
+                <td className="px-2 py-1.5 text-right whitespace-nowrap">{num(fila.personas / 1000)} mil</td>
                 <td className="px-2 py-1.5 text-right">{num(fila.sup)} %</td>
                 <td className="px-2 py-1.5 text-right">{num(fila.seg)} %</td>
                 <td className="px-2 py-1.5 text-right">{num(fila.int)} %</td>
