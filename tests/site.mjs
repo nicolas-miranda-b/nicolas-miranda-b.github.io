@@ -74,16 +74,38 @@ const browser = await chromium.launch({
   args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
 })
 /**
- * Abre una dirección y espera a que la red quede quieta. Las páginas con mapa dibujan sin placa de
- * video en la prueba y a veces tardan más de la cuenta: si se pasa del tiempo, hace un segundo intento.
+ * Abre una dirección y espera a que la red quede quieta. DIAGNÓSTICO (temporal): si se pasa del
+ * tiempo, dice qué peticiones quedaron abiertas y si el hilo de la página responde, y vuelve a
+ * intentar esperando solo a que el DOM esté listo.
  */
 async function ir(page, url) {
+  const abiertas = new Set()
+  const alPedir = (peticion) => abiertas.add(peticion)
+  const alCerrar = (peticion) => abiertas.delete(peticion)
+  page.on("request", alPedir)
+  page.on("requestfinished", alCerrar)
+  page.on("requestfailed", alCerrar)
+  const desde = Date.now()
   try {
     return await page.goto(url, { waitUntil: "networkidle" })
   } catch (error) {
     if (error.name !== "TimeoutError") throw error
-    console.log(`  … ${url} tardó en cargar: segundo intento`)
-    return await page.goto(url, { waitUntil: "networkidle" })
+    console.log(`  … ${url} no llegó a «red quieta» en ${Date.now() - desde} ms`)
+    const lista = [...abiertas].map((peticion) => `${peticion.resourceType()} ${peticion.url()}`)
+    console.log(`    peticiones abiertas (${lista.length}): ${lista.join(" | ") || "ninguna"}`)
+    const estado = await Promise.race([
+      page.evaluate(() => `${location.pathname} · ${document.readyState}`),
+      new Promise((resolve) => setTimeout(() => resolve("el hilo de la página no responde en 5 s"), 5000)),
+    ]).catch((fallo) => `evaluate falló: ${String(fallo.message).split("\n")[0]}`)
+    console.log(`    estado de la página: ${estado}`)
+    const otra = Date.now()
+    const respuesta = await page.goto(url, { waitUntil: "domcontentloaded" })
+    console.log(`    segundo intento, hasta «DOM listo»: ${Date.now() - otra} ms`)
+    return respuesta
+  } finally {
+    page.off("request", alPedir)
+    page.off("requestfinished", alCerrar)
+    page.off("requestfailed", alCerrar)
   }
 }
 
@@ -105,7 +127,9 @@ async function empresasDelInicio(page, label) {
     "inicio: «Empresas con las que trabajé» nombra a las nueve empresas"
   )
   check((await clientes.locator("svg, img").count()) === 9, "inicio: cada cliente tiene su emblema o su logo")
+  const antes = Date.now()
   if (SHOTS) await clientes.screenshot({ path: `${SHOTS}/${label}-clientes.png` })
+  console.log(`    DIAGNÓSTICO: la captura de las empresas tardó ${Date.now() - antes} ms`)
 }
 
 /**
