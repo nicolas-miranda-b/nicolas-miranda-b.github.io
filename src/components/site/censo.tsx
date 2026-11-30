@@ -137,8 +137,9 @@ export function CensoDemo() {
 
         <aside className="rounded-2xl border border-linea bg-panel p-4">
           <p className="text-xs text-niebla">{activa.ayuda}</p>
+          <ElegirHexagono datos={datos} elegido={elegido} onElegir={setElegido} />
           {visto ? (
-            <div className="mt-3 space-y-3">
+            <div aria-live="polite" className="mt-3 space-y-3">
               <div>
                 <p className="font-display text-2xl">{zona(visto.h3, datos.centro)}</p>
                 <p className="text-xs text-niebla">{FUENTE[visto.f]}</p>
@@ -168,7 +169,8 @@ export function CensoDemo() {
               <span className="font-display text-2xl">Toca un hexágono</span>
               <br />
               <span className="text-niebla">
-                y mira cuánta gente vive ahí, su nivel socioeconómico y cuánta habría puesto una regla sin el censo.
+                o elígelo de la lista, y mira cuánta gente vive ahí, su nivel socioeconómico y cuánta habría puesto una
+                regla sin el censo.
               </span>
             </p>
           )}
@@ -185,6 +187,94 @@ export function CensoDemo() {
         {datos.aviso} La regla que se compara con el censo es «{nombreMejor}». Los hexágonos estimados, el nivel
         socioeconómico y las reglas de reparto son cálculos propios. Red vial: OpenStreetMap.
       </NotaDatos>
+    </div>
+  )
+}
+
+/** "Sur, a 10,1 km del centro · 11.430 personas": un hexágono en palabras, para elegirlo de una lista. */
+const rotulo = (h: HexCenso, centro: [number, number]) => `${zona(h.h3, centro)} · ${num(h.pob ?? 0)} personas`
+
+const FOCO = "outline-none focus-visible:ring-2 focus-visible:ring-ambar"
+
+/**
+ * Elegir un hexágono sin tocar el mapa: una lista con los que más interesan y dos botones para
+ * recorrer todos, del más poblado al menos. Abre la misma ficha que el mapa, con teclado o lector
+ * de pantalla.
+ */
+function ElegirHexagono({
+  datos,
+  elegido,
+  onElegir,
+}: {
+  datos: Censo
+  elegido: HexCenso | null
+  onElegir: (hexagono: HexCenso | null) => void
+}) {
+  // Todos los hexágonos con gente, del más poblado al menos: es el orden en que se recorren.
+  const orden = useMemo(
+    () => datos.hexagonos.filter((h) => h.pob !== null && h.pob > 0).sort((a, b) => (b.pob ?? 0) - (a.pob ?? 0)),
+    [datos]
+  )
+  const grupos = useMemo(() => {
+    const conRegla = orden.filter((h) => h.est !== null)
+    const falta = (h: HexCenso) => (h.est ?? 0) - (h.pob ?? 0)
+    return [
+      { nombre: "Los 20 más poblados", hexagonos: orden.slice(0, 20) },
+      { nombre: "Nivel socioeconómico 5, con más gente", hexagonos: orden.filter((h) => h.nse === 5).slice(0, 5) },
+      { nombre: "Nivel socioeconómico 1, con más gente", hexagonos: orden.filter((h) => h.nse === 1).slice(0, 5) },
+      { nombre: "Donde la regla pone menos gente", hexagonos: [...conRegla].sort((a, b) => falta(a) - falta(b)).slice(0, 5) },
+      { nombre: "Donde la regla pone gente de más", hexagonos: [...conRegla].sort((a, b) => falta(b) - falta(a)).slice(0, 5) },
+    ]
+  }, [orden])
+  const porId = useMemo(() => new Map(orden.map((h) => [h.h3, h])), [orden])
+  const posicion = elegido ? orden.findIndex((h) => h.h3 === elegido.h3) : -1
+  const enLista = Boolean(elegido && grupos.some((g) => g.hexagonos.some((h) => h.h3 === elegido.h3)))
+  const mover = (paso: number) => {
+    const destino = posicion < 0 ? 0 : (posicion + paso + orden.length) % orden.length
+    onElegir(orden[destino] ?? null)
+  }
+
+  return (
+    <div className="mt-3 space-y-2 border-b border-linea pb-3">
+      <label htmlFor="censo-hexagono" className="block text-xs font-medium text-papel">
+        Elegir un hexágono de la lista
+      </label>
+      <select
+        id="censo-hexagono"
+        value={enLista && elegido ? elegido.h3 : ""}
+        onChange={(evento) => onElegir(porId.get(evento.target.value) ?? null)}
+        className={cn("w-full rounded-lg border border-linea bg-panel-2 px-2 py-1.5 text-sm text-papel", FOCO)}
+      >
+        <option value="">— sin elegir —</option>
+        {grupos.map((grupo) => (
+          <optgroup key={grupo.nombre} label={grupo.nombre}>
+            {grupo.hexagonos.map((h) => (
+              <option key={`${grupo.nombre}-${h.h3}`} value={h.h3}>
+                {rotulo(h, datos.centro)}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <button
+          type="button"
+          onClick={() => mover(-1)}
+          className={cn("rounded-full border border-linea px-3 py-1 hover:border-niebla", FOCO)}
+        >
+          ← Más poblado
+        </button>
+        <button
+          type="button"
+          onClick={() => mover(1)}
+          className={cn("rounded-full border border-linea px-3 py-1 hover:border-niebla", FOCO)}
+        >
+          Menos poblado →
+        </button>
+        <span className="ml-auto text-right text-niebla">
+          {posicion >= 0 ? `N.º ${num(posicion + 1)} de ${num(orden.length)}` : `${num(orden.length)} con gente`}
+        </span>
+      </div>
     </div>
   )
 }
