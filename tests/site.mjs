@@ -104,6 +104,24 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
       await page.screenshot({ path: `${SHOTS}/${label}${path.replaceAll("/", "-") || "-inicio"}.png`, fullPage: true })
     }
   }
+  // La ficha del geomodelo dice por qué un hexágono no tiene habitantes: un caso de cada estado del censo.
+  const geomodelo = JSON.parse(readFileSync(join(OUT, "demos", "geomodelo.json"), "utf8"))
+  for (const [estado, nota] of [
+    ["sin_dato", "El INE no publica este hexágono; el modelo lo toma sin habitantes."],
+    ["sin_manzanos", "Sin manzanos: no vive nadie."],
+    ["grupo_r7", "Población estimada a partir del grupo de hexágonos vecinos."],
+  ]) {
+    const hexagono = geomodelo.hexagonos.find((h) => h.cob === estado)
+    await page.goto(`${BASE}/proyectos/geomodelo/?hex=${hexagono?.h}`, { waitUntil: "networkidle" })
+    const texto = page.getByText(nota)
+    await texto.waitFor({ timeout: 5000 }).catch(() => undefined)
+    check(await texto.isVisible(), `geomodelo: la ficha de un hexágono «${estado}» lo dice`)
+    if (SHOTS) await page.locator("aside").first().screenshot({ path: `${SHOTS}/${label}-geomodelo-${estado}.png` })
+  }
+  check(
+    await page.getByText("los tres mejores sitios serían los mismos").isVisible(),
+    "geomodelo: el aviso dice que lo que el INE no publica no cambia los tres mejores sitios"
+  )
   await page.goto(`${BASE}/`, { waitUntil: "networkidle" })
   const clientes = page.locator("#clientes")
   const nombres = await clientes.locator("li > span").allInnerTexts()
