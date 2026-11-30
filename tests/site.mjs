@@ -93,6 +93,21 @@ const check = (ok, message) => {
   if (!ok) failed += 1
 }
 
+/** La sección de empresas del inicio. Corre con el inicio ya abierto, sin cargarlo otra vez. */
+async function empresasDelInicio(page, label) {
+  const clientes = page.locator("#clientes")
+  const nombres = await clientes.locator("li > span").allInnerTexts()
+  check(
+    (await clientes.getByRole("heading", { name: "Empresas con las que trabajé" }).count()) === 1 &&
+      ["Farmacorp", "Amarket", "Dr. Osvaldo Brands", "Andes Films", "Pentágono", "tuGerente", "AQ Estudios", "Bendita S.A.", "Granja"].every(
+        (nombre) => nombres.some((texto) => texto.trim() === nombre)
+      ),
+    "inicio: «Empresas con las que trabajé» nombra a las nueve empresas"
+  )
+  check((await clientes.locator("svg, img").count()) === 9, "inicio: cada cliente tiene su emblema o su logo")
+  if (SHOTS) await clientes.screenshot({ path: `${SHOTS}/${label}-clientes.png` })
+}
+
 /**
  * La ficha del geomodelo dice por qué un hexágono no tiene habitantes: un caso de cada estado del
  * censo. Corre con la página ya abierta y cambia el #hex de la dirección, sin volver a cargarla.
@@ -141,20 +156,9 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
       await page.waitForTimeout(1500)
       await page.screenshot({ path: `${SHOTS}/${label}${path.replaceAll("/", "-") || "-inicio"}.png`, fullPage: true })
     }
+    if (path === "/") await empresasDelInicio(page, label)
     if (path === "/proyectos/geomodelo/" && existsSync(join(OUT, "demos", "geomodelo.json"))) await fichasDelCenso(page, label)
   }
-  await ir(page, `${BASE}/`)
-  const clientes = page.locator("#clientes")
-  const nombres = await clientes.locator("li > span").allInnerTexts()
-  check(
-    (await clientes.getByRole("heading", { name: "Empresas con las que trabajé" }).count()) === 1 &&
-      ["Farmacorp", "Amarket", "Dr. Osvaldo Brands", "Andes Films", "Pentágono", "tuGerente", "AQ Estudios", "Bendita S.A.", "Granja"].every(
-        (nombre) => nombres.some((texto) => texto.trim() === nombre)
-      ),
-    "inicio: «Empresas con las que trabajé» nombra a las nueve empresas"
-  )
-  check((await clientes.locator("svg, img").count()) === 9, "inicio: cada cliente tiene su emblema o su logo")
-  if (SHOTS) await clientes.screenshot({ path: `${SHOTS}/${label}-clientes.png` })
   if (label === "escritorio") {
     await ir(page, `${BASE}/proyectos/geomodelo/`)
     check(await page.getByText("Compara los tres mejores sitios").isVisible(), "geomodelo: compara los tres mejores sitios")
