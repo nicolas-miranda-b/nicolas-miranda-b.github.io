@@ -20,6 +20,32 @@ y sus datos. Sus archivos de `public/demos/` (`vias.json`, `geomodelo.json`, `ce
 `obra.json`, `agro.json`, `ruteo.json` y `combustible.json`) se copian del `outputs/web/` que deja
 `make reproducir` en cada uno; `build.py` no los pisa.
 
+### Cada JSON, con su origen fijado
+
+`manifiesto.json` dice, para cada archivo de `public/demos/`, de qué repo y de qué commit sale, su
+sha256 y su blob de git. `tests/demos.test.mjs` (corre en `npm test` y en el CI) falla si un JSON
+cambia sin que cambie el manifiesto, si falta o sobra uno, o si trae fines de línea de Windows.
+`.gitattributes` marca esos JSON como `-text`: git no les toca un byte, así que el blob es el
+mismo que en el repo de origen.
+
+Para actualizar uno (por ejemplo, el del acopio, cuando cambia el `main` de acopio-soya):
+
+```bash
+git -C ../acopio-soya fetch origin
+COMMIT=$(git -C ../acopio-soya rev-parse origin/main)
+# En Git Bash, con MSYS_NO_PATHCONV=1 delante de los dos `git ... "$COMMIT:..."`.
+git -C ../acopio-soya show "$COMMIT:outputs/web/agro.json" > public/demos/agro.json
+# El blob tiene que ser el mismo que en el origen:
+test "$(git hash-object --no-filters public/demos/agro.json)" = "$(git -C ../acopio-soya rev-parse "$COMMIT:outputs/web/agro.json")"
+```
+
+y en `manifiesto.json` se cambian `commit`, `sha256` (`sha256sum public/demos/agro.json`) y `blob`
+(`git hash-object --no-filters public/demos/agro.json`). `ruteo.json` y `combustible.json` no se
+versionan en ruteo-reparto: se generan en un checkout del commit (`git worktree add`) con
+`make web` (`python -m ruteo export-web`, que solo lee su `outputs/` versionado); la salida es la
+misma byte a byte en cada corrida. `operacion.json` y `tienda.json` los escribe `build.py` de esta
+carpeta.
+
 Para regenerar:
 
 ```bash

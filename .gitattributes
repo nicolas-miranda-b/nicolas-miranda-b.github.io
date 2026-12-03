@@ -1,0 +1,5 @@
+# Fines de línea LF en el repositorio, también desde Windows (core.autocrlf=true).
+* text=auto eol=lf
+# Los JSON de los proyectos van byte a byte como en su repo de origen: su sha256 y su blob de git
+# los fija demos/manifiesto.json (tests/demos.test.mjs).
+public/demos/*.json -text
