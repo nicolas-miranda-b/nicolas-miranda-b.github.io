@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { COLOR, Clave, Punta, TablaDatos, escala, marcas, useAncho } from "@/components/site/graficas"
+import { COLOR, Clave, Punta, TablaDatos, anclaX, escala, marcas, useAncho } from "@/components/site/graficas"
 import { Cifra } from "@/components/site/ui"
 import { dec, eje, num } from "@/lib/site/format"
 
@@ -135,7 +135,7 @@ export function ObraFrontera({ frontera, titular }: { frontera: Frontera; titula
   const sig = titular.semana_siguiente
 
   const alto = ancho < 520 ? 300 : 340
-  const m = { arriba: 24, derecha: 16, abajo: 40, izquierda: 52 }
+  const m = { arriba: 30, derecha: 16, abajo: 40, izquierda: 52 }
   const xs = frontera.puntos.map((p) => p.semanas_esperadas)
   const ys = frontera.puntos.map((p) => p.costo_decision)
   const ticksX = marcas(Math.floor(Math.min(...xs)), Math.ceil(Math.max(...xs)), ancho < 520 ? 4 : 8)
@@ -183,14 +183,14 @@ export function ObraFrontera({ frontera, titular }: { frontera: Frontera; titula
               </g>
             ))}
             {ticksX.map((t) => (
-              <text key={t} x={x(t)} y={alto - m.abajo + 16} textAnchor="middle" fontSize={11} fill={COLOR.niebla}>
+              <text key={t} x={x(t)} y={alto - m.abajo + 16} textAnchor={anclaX(x(t), num(t), ancho)} fontSize={11} fill={COLOR.niebla}>
                 {num(t)}
               </text>
             ))}
             <text x={(m.izquierda + ancho - m.derecha) / 2} y={alto - 4} textAnchor="middle" fontSize={11} fill={COLOR.niebla}>
               semana esperada de término
             </text>
-            <text x={4} y={m.arriba - 6} fontSize={11} fill={COLOR.niebla}>
+            <text x={4} y={12} fontSize={11} fill={COLOR.niebla}>
               Bs
             </text>
             <path d={camino} fill="none" stroke={COLOR.turquesa} strokeWidth={2} strokeLinejoin="round" />
@@ -220,7 +220,7 @@ export function ObraFrontera({ frontera, titular }: { frontera: Frontera; titula
                   />
                   {esActivo && !p.recomendado && <circle cx={cx} cy={cy} r={9} fill="none" stroke={COLOR.papel} strokeWidth={1.5} />}
                   {p.recomendado && (
-                    <text x={cx + 12} y={cy + 4} dy="0.32em" fontSize={11} fill={COLOR.papel} fontWeight={600}>
+                    <text x={cx - 10} y={cy + 16} dy="0.32em" textAnchor="end" fontSize={11} fill={COLOR.papel} fontWeight={600}>
                       recomendada
                     </text>
                   )}
@@ -316,7 +316,7 @@ export function ObraVerificacion({
             {ticks.map((t) => (
               <g key={t}>
                 <line x1={x(t)} x2={x(t)} y1={0} y2={alto - 20} stroke={t === 0 ? COLOR.eje : COLOR.linea} />
-                <text x={x(t)} y={alto - 4} textAnchor="middle" fontSize={11} fill={COLOR.niebla}>
+                <text x={x(t)} y={alto - 4} textAnchor={anclaX(x(t), miles(t), ancho)} fontSize={11} fill={COLOR.niebla}>
                   {miles(t)}
                 </text>
               </g>

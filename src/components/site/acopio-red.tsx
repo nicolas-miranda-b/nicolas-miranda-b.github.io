@@ -190,22 +190,22 @@ export function AcopioRed({ red, revisada }: { red: RedAcopio; revisada?: Decisi
             <thead>
               <tr className="text-left text-xs text-niebla">
                 <th className="py-1 font-normal">Plan</th>
-                <th className="py-1 text-right font-normal">Costo</th>
-                <th className="py-1 text-right font-normal">Sin atender</th>
+                <th className="py-1 pl-3 text-right font-normal">Costo</th>
+                <th className="py-1 pl-3 text-right font-normal">Sin atender</th>
               </tr>
             </thead>
             <tbody className="font-mono tabular-nums">
               {PLANES.map((p) => (
                 <tr key={p.id} className={p.id === plan ? "border-t border-linea text-ambar" : "border-t border-linea"}>
                   <td className="py-1.5 font-sans">{p.nombre}</td>
-                  <td className="py-1.5 text-right">{bs(elegido[p.id].costo_bs.total)}</td>
-                  <td className="py-1.5 text-right">{elegido[p.id].sin_atender_t ? `${num(elegido[p.id].sin_atender_t)} t` : "—"}</td>
+                  <td className="whitespace-nowrap py-1.5 pl-3 text-right">{bs(elegido[p.id].costo_bs.total)}</td>
+                  <td className="whitespace-nowrap py-1.5 pl-3 text-right">{elegido[p.id].sin_atender_t ? `${num(elegido[p.id].sin_atender_t)} t` : "—"}</td>
                 </tr>
               ))}
               <tr className="border-t border-linea text-niebla">
                 <td className="py-1.5 font-sans">Promedio de las {decision.n_campanas}, programa semanal</td>
-                <td className="py-1.5 text-right">{bs(red.esperado_bs.robusto)}</td>
-                <td className="py-1.5 text-right">
+                <td className="whitespace-nowrap py-1.5 pl-3 text-right">{bs(red.esperado_bs.robusto)}</td>
+                <td className="whitespace-nowrap py-1.5 pl-3 text-right">
                   {red.sin_atender_esperado_t.robusto ? `${num(red.sin_atender_esperado_t.robusto)} t` : "—"}
                 </td>
               </tr>

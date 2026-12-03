@@ -198,6 +198,9 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     if (SHOTS) {
       await page.waitForTimeout(1500)
       await page.screenshot({ path: `${SHOTS}/${label}${path.replaceAll("/", "-") || "-inicio"}.png`, fullPage: true })
+      for (const id of GRAFICAS[path] ?? []) {
+        await page.getByTestId(id).screenshot({ path: `${SHOTS}/${label}-grafica-${id}.png` }).catch(() => undefined)
+      }
     }
     if (path === "/") await empresasDelInicio(page, label)
     if (path === "/proyectos/geomodelo/" && existsSync(join(OUT, "demos", "geomodelo.json"))) await fichasDelCenso(page, label)

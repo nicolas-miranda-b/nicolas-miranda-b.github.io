@@ -69,6 +69,17 @@ export function marcas(min: number, max: number, cuantas = 5) {
   return lista
 }
 
+/**
+ * Dónde anclar la etiqueta de una marca del eje X: al medio, salvo que se salga de la gráfica
+ * por la izquierda (entonces desde su inicio) o por la derecha (entonces hasta su final).
+ */
+export function anclaX(x: number, texto: string, ancho: number, tamano = 11): "start" | "middle" | "end" {
+  const mitad = texto.length * tamano * 0.3
+  if (x - mitad < 0) return "start"
+  if (x + mitad > ancho) return "end"
+  return "middle"
+}
+
 /** El tooltip de una gráfica propia: se pone al lado del punto, del lado donde hay lugar. */
 export function Punta({ x, y, ancho, children }: { x: number; y: number; ancho: number; children: ReactNode }) {
   const aLaIzquierda = x > ancho / 2

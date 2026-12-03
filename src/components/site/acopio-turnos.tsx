@@ -3,7 +3,7 @@
 import { useState } from "react"
 
 import { diasCola } from "@/components/site/acopio-red"
-import { COLOR, Clave, Punta, Selector, TablaDatos, escala, marcas, useAncho } from "@/components/site/graficas"
+import { COLOR, Clave, Punta, Selector, TablaDatos, anclaX, escala, marcas, useAncho } from "@/components/site/graficas"
 import { bs, dec, decimales, num } from "@/lib/site/format"
 import type { ColaHoraria, DecisionRevisada, FilaSensibilidadHoraria, RedAcopio } from "@/lib/site/types"
 
@@ -98,7 +98,7 @@ export function AcopioTurnos({ costo, cola, revisada }: { costo: CostoPorTurnos;
               </g>
             ))}
             {ticksX.map((t) => (
-              <text key={t} x={x(t)} y={alto - m.abajo + 16} textAnchor="middle" fontSize={11} fill={COLOR.niebla}>
+              <text key={t} x={x(t)} y={alto - m.abajo + 16} textAnchor={anclaX(x(t), num(t), ancho)} fontSize={11} fill={COLOR.niebla}>
                 {num(t)}
               </text>
             ))}
@@ -238,7 +238,7 @@ export function AcopioSensibilidad({ revisada }: { revisada: DecisionRevisada })
             {ticks.map((t) => (
               <g key={t}>
                 <line x1={x(t)} x2={x(t)} y1={0} y2={alto - 22} stroke={t === 0 ? COLOR.niebla : COLOR.linea} />
-                <text x={x(t)} y={alto - 6} textAnchor="middle" fontSize={11} fill={COLOR.niebla}>
+                <text x={x(t)} y={alto - 6} textAnchor={anclaX(x(t), milesEje(t), ancho)} fontSize={11} fill={COLOR.niebla}>
                   {milesEje(t)}
                 </text>
               </g>

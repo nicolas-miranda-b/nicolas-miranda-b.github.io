@@ -2,15 +2,15 @@
 
 import { useState } from "react"
 
-import { COLOR, Clave, Punta, TablaDatos, escala, marcas, useAncho } from "@/components/site/graficas"
-import { num } from "@/lib/site/format"
+import { COLOR, Clave, Punta, TablaDatos, anclaX, escala, marcas, useAncho } from "@/components/site/graficas"
+import { eje, num } from "@/lib/site/format"
 import type { Incertidumbre, Replicas, Verdad } from "@/lib/site/types"
 
 const bs = (valor: number) => `${valor < 0 ? "−" : ""}Bs ${num(Math.abs(valor))}`
 const pct = (fraccion: number) => `${num(fraccion * 100)} %`
 /** 1,2 M · 800 mil · 0, para los ejes en Bs al mes. */
 const ejeBs = (valor: number) =>
-  valor === 0 ? "0" : valor >= 1e6 ? `${(valor / 1e6).toLocaleString("es-BO", { maximumFractionDigits: 2 })} M` : `${num(valor / 1000)} mil`
+  valor === 0 ? "0" : valor >= 1e6 ? `${eje(valor / 1e6)} M` : `${num(valor / 1000)} mil`
 
 /**
  * El ranking con su incertidumbre: el margen de cada sitio en las simulaciones (del 5 al 95 % y
@@ -73,7 +73,7 @@ export function GeomodeloIncertidumbre({
               {ticks.map((t) => (
                 <g key={t}>
                   <line x1={x(t)} x2={x(t)} y1={m.arriba} y2={alto - 22} stroke={COLOR.linea} />
-                  <text x={x(t)} y={alto - 6} textAnchor="middle" fontSize={11} fill={COLOR.niebla}>
+                  <text x={x(t)} y={alto - 6} textAnchor={anclaX(x(t), ejeBs(t), ancho)} fontSize={11} fill={COLOR.niebla}>
                     {ejeBs(t)}
                   </text>
                 </g>
@@ -256,7 +256,7 @@ export function GeomodeloReplicas({ replicas }: { replicas: Replicas }) {
             {tope.map((t) => (
               <g key={t}>
                 <line x1={x(t)} x2={x(t)} y1={0} y2={alto - 22} stroke={t === 0 ? COLOR.eje : COLOR.linea} />
-                <text x={x(t)} y={alto - 6} textAnchor="middle" fontSize={11} fill={COLOR.niebla}>
+                <text x={x(t)} y={alto - 6} textAnchor={anclaX(x(t), ejeBs(t), ancho)} fontSize={11} fill={COLOR.niebla}>
                   {ejeBs(t)}
                 </text>
               </g>

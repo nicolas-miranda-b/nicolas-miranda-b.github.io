@@ -2,8 +2,10 @@
 
 import { useState } from "react"
 
-import { COLOR, Clave, Selector, TablaDatos, escala, marcas, useAncho } from "@/components/site/graficas"
-import { num } from "@/lib/site/format"
+import { COLOR, Clave, Selector, TablaDatos, anclaX, escala, marcas, useAncho } from "@/components/site/graficas"
+import { eje, num } from "@/lib/site/format"
+
+const ejeUsd = (valor: number) => (valor === 0 ? "0" : valor >= 1e6 ? `${eje(valor / 1e6)} M` : `${num(valor / 1000)} mil`)
 
 export type Escalon = { clave: "equilibrio" | "pedido" | "confianza"; precio: number; prob: number; prob_asimetrica: number }
 export type Veredicto = { conviene_caso_base: boolean; confianza_exigida: number; escalones: Escalon[] }
@@ -148,8 +150,8 @@ export function InmobiliarioRiesgo({ riesgo, veredicto, tasa }: { riesgo: Riesgo
                   </g>
                 ))}
                 {ticksX.map((t) => (
-                  <text key={t} x={x(t)} y={alto - m.abajo + 16} textAnchor="middle" fontSize={11} fill={COLOR.niebla}>
-                    {t === 0 ? "0" : `${num(t / 1000)} mil`}
+                  <text key={t} x={x(t)} y={alto - m.abajo + 16} textAnchor={anclaX(x(t), ejeUsd(t), ancho)} fontSize={11} fill={COLOR.niebla}>
+                    {ejeUsd(t)}
                   </text>
                 ))}
                 <text x={(m.izquierda + ancho - m.derecha) / 2} y={alto - 4} textAnchor="middle" fontSize={11} fill={COLOR.niebla}>

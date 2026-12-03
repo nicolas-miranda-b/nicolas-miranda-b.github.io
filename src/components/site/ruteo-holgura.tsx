@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { COLOR, Clave, Selector, TablaDatos, escala, marcas, useAncho } from "@/components/site/graficas"
+import { COLOR, Clave, Selector, TablaDatos, anclaX, escala, marcas, useAncho } from "@/components/site/graficas"
 import { dec, decimales, num } from "@/lib/site/format"
 import type { MetodosRuteo, PlanRecomendado, RobustezRuteo } from "@/lib/site/types"
 
@@ -206,7 +206,7 @@ export function RuteoMetodos({ metodos, recomendado }: { metodos: MetodosRuteo; 
             {ticks.map((t) => (
               <g key={t}>
                 <line x1={x(t)} x2={x(t)} y1={0} y2={alto - 22} stroke={t === 0 ? COLOR.eje : COLOR.linea} />
-                <text x={x(t)} y={alto - 6} textAnchor="middle" fontSize={11} fill={COLOR.niebla}>
+                <text x={x(t)} y={alto - 6} textAnchor={anclaX(x(t), `${num(t)} min`, ancho)} fontSize={11} fill={COLOR.niebla}>
                   {num(t)} min
                 </text>
               </g>
