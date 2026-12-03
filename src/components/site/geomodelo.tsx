@@ -5,10 +5,11 @@ import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
 
+import { GeomodeloIncertidumbre, GeomodeloReplicas } from "@/components/site/geomodelo-incertidumbre"
 import { Cargando, Cifra, NotaDatos } from "@/components/site/ui"
 import { lecturaCenso } from "@/lib/site/cobertura"
 import { bs, dec, num } from "@/lib/site/format"
-import type { Geomodelo, Hexagono, LineaBase, Sensibilidad, Sitio, Validacion, Via } from "@/lib/site/types"
+import type { Geomodelo, Hexagono, LineaBase, Sensibilidad, Sitio, Validacion, Verdad, Via } from "@/lib/site/types"
 import { useCarga, useJson } from "@/lib/site/use-json"
 import { cn } from "@/lib/utils"
 
@@ -85,8 +86,16 @@ export function GeomodeloDemo() {
     setElegido(porId.get(id) ?? null)
   }
 
+  const verdad = datos.verdad
+
   return (
     <div className="space-y-4">
+      {verdad && (
+        <div className="rounded-2xl border border-ambar/50 bg-panel p-5" data-testid="geomodelo-verdad">
+          {verdad.recomendacion && <p className="text-sm md:text-base">{verdad.recomendacion}</p>}
+          <p className="mt-2 text-xs text-niebla">{verdad.aviso}</p>
+        </div>
+      )}
       <div className="grid gap-3 sm:grid-cols-4">
         <Cifra valor={num(datos.resumen.hexagonos)} texto="hexágonos de 0,7 km² cubren la ciudad" />
         <Cifra valor={num(datos.resumen.poblacion)} texto="habitantes en esos hexágonos, según el Censo 2024" />
@@ -217,15 +226,29 @@ export function GeomodeloDemo() {
         </aside>
       </div>
 
+      {datos.incertidumbre && verdad && (
+        <GeomodeloIncertidumbre
+          incertidumbre={datos.incertidumbre}
+          verdad={verdad}
+          zonas={Object.fromEntries(datos.incertidumbre.sitios.map((s) => [s.h, zona(s.h, datos.centro)]))}
+          onVer={elegir}
+        />
+      )}
       {datos.comparacion && (
-        <ComparaTres sitios={datos.comparacion.sitios} porQue={datos.comparacion.por_que} datoCampo={datos.comparacion.dato_campo} onVer={elegir} />
+        <ComparaTres
+          sitios={datos.comparacion.sitios}
+          porQue={datos.comparacion.por_que}
+          datoCampo={verdad?.dato_campo ?? datos.comparacion.dato_campo}
+          onVer={elegir}
+        />
       )}
       {datos.sensibilidad && datos.comparacion && (
         <QueLaCambia sensibilidad={datos.sensibilidad} sitios={datos.comparacion.sitios} />
       )}
+      {datos.replicas && <GeomodeloReplicas replicas={datos.replicas} />}
       <div className="grid gap-4 md:grid-cols-2">
         {datos.linea_base && <ReglaSimple base={datos.linea_base} onVer={elegir} />}
-        {datos.validacion && <CuantoCreerle validacion={datos.validacion} />}
+        {datos.validacion && <CuantoCreerle validacion={datos.validacion} verdad={verdad} />}
       </div>
 
       <NotaDatos>
@@ -423,8 +446,9 @@ function ReglaSimple({ base, onVer }: { base: LineaBase; onVer: (h: string) => v
 }
 
 /** Con qué error se estima la venta de un local que el modelo no vio. */
-function CuantoCreerle({ validacion }: { validacion: Validacion }) {
+function CuantoCreerle({ validacion, verdad }: { validacion: Validacion; verdad?: Verdad }) {
   const elegido = validacion.modelos.find((m) => m.id === validacion.elegido)
+  const sinTienda = verdad?.error?.find((e) => e.id === validacion.elegido)
   return (
     <div className="rounded-2xl border border-linea bg-panel p-5">
       <p className="text-xs font-medium tracking-wide text-ambar uppercase">Cuánto creerle a la venta</p>
@@ -448,6 +472,13 @@ function CuantoCreerle({ validacion }: { validacion: Validacion }) {
           ))}
         </tbody>
       </table>
+      {sinTienda && (
+        <p className="mt-3 text-sm text-niebla">
+          Ese error se mide entre tiendas. Donde no hay tiendas, que es donde se abriría, el mismo modelo se equivoca un{" "}
+          {pct(sinTienda.mape)} contra la verdad de la simulación (con sesgo de {sinTienda.sesgo > 0 ? "+" : "−"}
+          {pct(Math.abs(sinTienda.sesgo))}).
+        </p>
+      )}
     </div>
   )
 }

@@ -71,6 +71,7 @@ const PAGES = [
 
 /** Las gráficas nuevas de cada proyecto (por su data-testid): tienen que dibujar en escritorio y en el celular. */
 const GRAFICAS = {
+  "/proyectos/geomodelo/": ["geomodelo-incertidumbre", "geomodelo-replicas"],
   "/proyectos/acopio/": ["acopio-turnos", "acopio-sensibilidad"],
   "/proyectos/inmobiliario/": ["inmobiliario-riesgo"],
   "/proyectos/obra/": ["obra-frontera", "obra-verificacion"],
@@ -210,6 +211,24 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     check(await page.getByText(/^Gana el sitio \d/).isVisible(), "geomodelo: la sensibilidad dice quién gana con +30 % de alquiler")
     check(await page.getByText("Contra la regla de siempre").isVisible(), "geomodelo: compara con la regla simple")
     check(await page.getByText("Cuánto creerle a la venta").isVisible(), "geomodelo: muestra el error del modelo de ventas")
+    {
+      // Arriba, lo que dice el README: el sitio 1 contra la verdad de la simulación y la recomendación.
+      const { verdad } = demo("geomodelo.json")
+      const arriba = page.getByTestId("geomodelo-verdad")
+      check(
+        (await arriba.getByText(verdad.recomendacion).isVisible()) && (await arriba.getByText(verdad.aviso).isVisible()),
+        "geomodelo: arriba dice la recomendación contra la verdad de la simulación, con su aviso"
+      )
+      check(await page.getByText(verdad.dato_campo).isVisible(), "geomodelo: el dato de campo se compara con el error donde no hay tiendas")
+      const sitio = page.getByTestId("geomodelo-sitio")
+      const primero = await sitio.innerText()
+      await page.getByRole("button", { name: `Elegir el sitio ${verdad.oraculo.puesto_ranking}:` }).click()
+      const mejor = await sitio.innerText()
+      check(
+        primero.startsWith("Sitio 1") && mejor.includes("Es el mejor de verdad"),
+        `geomodelo: elegir el sitio ${verdad.oraculo.puesto_ranking} en la gráfica lo muestra como el mejor de verdad`
+      )
+    }
     await ir(page, `${BASE}/proyectos/geomodelo/`)
     check(await page.getByText("según el Censo 2024").first().isVisible(), "geomodelo: dice que la población es la del censo")
     await ir(page, `${BASE}/proyectos/censo/`)

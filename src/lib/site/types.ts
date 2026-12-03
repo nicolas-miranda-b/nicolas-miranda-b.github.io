@@ -108,6 +108,57 @@ export type Geomodelo = {
   linea_base?: LineaBase | null
   validacion?: Validacion
   cobertura?: CoberturaCenso
+  /** Intervalos de margen y probabilidad de ser el mejor de cada sitio del ranking (geomodelo-retail). */
+  incertidumbre?: Incertidumbre
+  /** La decisión del modelo contra la verdad de la simulación. */
+  verdad?: Verdad
+  /** La decisión repetida en otras ciudades simuladas. */
+  replicas?: Replicas
+}
+
+export type Incertidumbre = {
+  nivel: number
+  simulaciones: number
+  cuantiles_de: number[]
+  /** Los 10 del ranking, en orden. Montos en Bs al mes. */
+  sitios: {
+    h: string
+    margen: number
+    margen_bajo: number
+    margen_alto: number
+    p_mejor: number
+    p_top3: number
+    cuantiles: number[]
+  }[]
+  arrepentimiento_esperado: number
+}
+
+export type Verdad = {
+  aviso: string
+  mape_loo: number
+  /** Venta nueva estimada contra la verdadera, en hexágonos libres (sin tienda). */
+  error?: { id: string; nombre: string; mape: number; sesgo: number }[]
+  sitio_1: {
+    h: string
+    margen: number
+    margen_verdad: number
+    venta: number
+    venta_verdad: number
+    puesto_verdad: number
+    venta_en_intervalo?: boolean
+    margen_en_intervalo?: boolean
+  }
+  oraculo: { h: string; margen_verdad: number; puesto_ranking?: number | null }
+  /** El titular del README: cómo le va al sitio 1 contra la verdad y qué hacer. */
+  recomendacion?: string
+  /** El dato de campo que cambiaría la decisión, comparado con el error donde no hay tiendas. */
+  dato_campo?: string
+}
+
+export type Replicas = {
+  ciudades: number
+  metodos: { id: string; nombre: string; media: number; mediana: number; p90: number; mejor: number; top3: number; valores: number[] }[]
+  lista_corta?: { sitios: number; mejor_dentro: number; puesto_mejor: (number | null)[]; valores: number[] }
 }
 
 /** Cuántos hexágonos de la grilla hay en cada estado del censo, y la cota de lo que el INE no publica. */
