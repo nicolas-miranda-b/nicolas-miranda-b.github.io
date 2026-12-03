@@ -14,14 +14,12 @@ import {
   YAxis,
 } from "recharts"
 
+import { CAJA, EJE } from "@/components/site/graficas"
 import { Cargando, Cifra, NotaDatos } from "@/components/site/ui"
 import { dec, num } from "@/lib/site/format"
 import { flujos, precioMaximoTerreno, type Parametros } from "@/lib/site/inmobiliario"
 import { useCarga } from "@/lib/site/use-json"
 import { cn } from "@/lib/utils"
-
-const EJE = { fill: "#93a0b1", fontSize: 11 }
-const CAJA = { background: "#0f141b", border: "1px solid #232c38", borderRadius: 8, fontSize: 12 }
 
 type Datos = {
   aviso: string

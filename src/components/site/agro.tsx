@@ -17,13 +17,12 @@ import {
 } from "recharts"
 
 import { AcopioRed } from "@/components/site/acopio-red"
+import { CAJA, EJE } from "@/components/site/graficas"
 import { Cargando, Cifra, NotaDatos } from "@/components/site/ui"
 import { dec, decimales, eje, num } from "@/lib/site/format"
 import type { Agro } from "@/lib/site/types"
 import { useCarga } from "@/lib/site/use-json"
 
-const EJE = { fill: "#93a0b1", fontSize: 11 }
-const CAJA = { background: "#0f141b", border: "1px solid #232c38", borderRadius: 8, fontSize: 12 }
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
 export function AgroDemo() {
