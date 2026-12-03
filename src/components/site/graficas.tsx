@@ -53,7 +53,10 @@ export function escala(dominio: [number, number], rango: [number, number]) {
   return (valor: number) => r0 + (valor - d0) * k
 }
 
-/** Marcas «redondas» (1, 2, 2,5 o 5 por potencia de 10) entre `min` y `max`. */
+/**
+ * Marcas «redondas» (1, 2, 2,5 o 5 por potencia de 10) que cubren de `min` a `max`: la primera es
+ * menor o igual que `min` y la última, mayor o igual que `max`. Sirven de dominio del eje.
+ */
 export function marcas(min: number, max: number, cuantas = 5) {
   if (!(max > min)) return [min]
   const bruto = (max - min) / Math.max(1, cuantas)
@@ -61,7 +64,8 @@ export function marcas(min: number, max: number, cuantas = 5) {
   const r = bruto / potencia
   const paso = (r <= 1 ? 1 : r <= 2 ? 2 : r <= 2.5 ? 2.5 : r <= 5 ? 5 : 10) * potencia
   const lista: number[] = []
-  for (let v = Math.ceil(min / paso) * paso; v <= max + paso * 1e-9; v += paso) lista.push(Number(v.toFixed(10)))
+  const ultimo = Math.ceil(max / paso - 1e-9) * paso
+  for (let v = Math.floor(min / paso + 1e-9) * paso; v <= ultimo + paso * 1e-9; v += paso) lista.push(Number(v.toFixed(10)))
   return lista
 }
 

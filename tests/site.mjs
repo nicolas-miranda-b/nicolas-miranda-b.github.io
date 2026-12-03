@@ -69,6 +69,15 @@ const PAGES = [
   ["/contacto/", "Cuéntame la decisión", null],
 ]
 
+/** Las gráficas nuevas de cada proyecto (por su data-testid): tienen que dibujar en escritorio y en el celular. */
+const GRAFICAS = {
+  "/proyectos/acopio/": ["acopio-turnos", "acopio-sensibilidad"],
+}
+const DIBUJO = "svg[data-grafica], .recharts-surface"
+
+/** Lee un JSON de la exportación, el mismo que sirve la página. */
+const demo = (nombre) => JSON.parse(readFileSync(join(OUT, "demos", nombre), "utf8"))
+
 const browser = await chromium.launch({
   executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined,
   args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
@@ -171,6 +180,12 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
       await page.waitForSelector(drawn, { timeout: 15000 }).catch(() => undefined)
       check((await page.locator(drawn).count()) > 0, `${path}: dibuja ${drawn}`)
     }
+    for (const id of GRAFICAS[path] ?? []) {
+      const grafica = page.getByTestId(id).locator(DIBUJO).first()
+      await grafica.waitFor({ timeout: 10000 }).catch(() => undefined)
+      const caja = await grafica.boundingBox().catch(() => null)
+      check(Boolean(caja && caja.width > 100 && caja.height > 100), `${path}: la gráfica «${id}» dibuja (${caja ? `${Math.round(caja.width)}×${Math.round(caja.height)}` : "nada"})`)
+    }
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     check(overflow <= 0, `${path}: sin desborde horizontal`)
     check(errors.length === 0, `${path}: sin errores${errors.length ? ` (${errors[0].slice(0, 120)})` : ""}`)
@@ -237,6 +252,31 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     check(await page.getByText("¿Qué contrato antes de la cosecha?").isVisible(), "acopio: dice qué contratar antes de la cosecha")
     await page.getByRole("button", { name: "Habitual" }).click()
     check(await page.getByText("Todo a la planta propia, sin contratar nada").isVisible(), "acopio: cambia al plan habitual")
+    {
+      // La decisión publicada es la revisada hora por hora (12 turnos), no el programa semanal (9).
+      const agro = demo("agro.json")
+      const turnos = agro.decision_revisada.turnos_total
+      const semanal = agro.red.decision.turnos_total
+      check(turnos === 12 && semanal === 9, `acopio: el JSON recomienda ${turnos} turnos; el programa semanal pedía ${semanal}`)
+      const decision = page.getByTestId("acopio-decision")
+      check(await decision.getByText(`${turnos} turnos`, { exact: true }).isVisible(), `acopio: la cifra de la decisión dice ${turnos} turnos`)
+      check(
+        (await page.getByText(`${semanal} turnos`, { exact: true }).count()) === 0 && (await page.getByText("es lo que conviene reservar").count()) === 0,
+        `acopio: ${semanal} turnos no aparece como la recomendación`
+      )
+      check(
+        await decision.getByText(`los ${turnos} turnos dejan de ganarle a los ${semanal}`).isVisible(),
+        "acopio: dice con qué paciencia en la fila los turnos recomendados dejan de ganar"
+      )
+      const regla = page.getByTestId("acopio-regla")
+      const antes = await regla.innerText()
+      await page.getByRole("button", { name: /programa semanal\)$/ }).click()
+      const despues = await regla.innerText()
+      check(
+        antes.startsWith(`${turnos} turnos`) && despues.startsWith(`${semanal} turnos`),
+        `acopio: elegir la cola del programa semanal cambia la regla mostrada (${antes.split(" con ")[0]} → ${despues.split(" con ")[0]})`
+      )
+    }
     await ir(page, `${BASE}/proyectos/inmobiliario/`)
     const maximo = await page.getByText(/^USD [0-9.]+$/).first().innerText()
     await page.getByLabel("Costo de obra").fill("600")

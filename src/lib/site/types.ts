@@ -260,6 +260,95 @@ export type Agro = {
   modelo_tramos?: ModeloTramos
   /** La red de acopio y lo que conviene contratar antes de la cosecha (acopio-soya). */
   red?: RedAcopio
+  /** La fila en la balanza hora por hora: las reglas del programa revisadas con camiones (acopio-soya). */
+  cola_horaria?: ColaHoraria
+  /** Lo que se recomienda contratar: el programa con la cola tolerada que eligió la fila hora por hora. */
+  decision_revisada?: DecisionRevisada
+}
+
+/** Un plan del acopio evaluado en la cuenta semanal y en la fila hora por hora (promedios por campaña). */
+export type EvaluacionHoraria = {
+  costo_semanal_bs: number
+  costo_revisado_bs: number
+  sin_atender_semanal_t: number
+  sin_atender_t: number
+  espera_media_h: number
+  parte_espera_12h_o_mas: number
+  campanas_mas_de_500_t: number
+}
+
+export type ReglaCola = { dias_cola: number; silo_t: number; turnos: number[]; turnos_total: number } & EvaluacionHoraria
+
+export type ColaHoraria = {
+  aviso: string
+  margen_bs_t: number
+  /** Cola tolerada del programa semanal (`red.decision`). */
+  dias_cola_caso: number
+  /** La que eligió la simulación hora por hora. */
+  dias_cola_elegida: number
+  habitual: EvaluacionHoraria
+  /** Cola tolerada 0, 0,5, 1 (el caso) y 2 días, evaluadas dentro de muestra. */
+  reglas: ReglaCola[]
+  ahorro_revisado_bs: number
+}
+
+export type ComparacionHoraria = {
+  criterio: string
+  n_campanas: number
+  replicas: number
+  ahorro_frente_a_semanal_bs: number
+  ahorro_frente_a_habitual_bs: number
+  revisada: EvaluacionHoraria
+  semanal: EvaluacionHoraria
+  habitual: EvaluacionHoraria
+}
+
+export type FilaSensibilidadHoraria = {
+  clave: string
+  supuesto: string
+  valor: string
+  cambio: string
+  frase: string
+  perfil: "tarde" | "parejo_recepcion" | "parejo_24h"
+  variacion_diaria: number
+  paciencia_h: number
+  dias_cola_elegida: number
+  turnos_elegidos: number
+  silo_elegido_t: number
+  /** La recomendada menos el programa semanal; negativo: la recomendada cuesta más. */
+  ahorro_frente_a_semanal_bs: { dentro: number; fuera: number }
+  sin_atender_t: { semanal: number; revisada: number }
+  espera_media_h: { semanal: number; revisada: number }
+  gana: boolean
+}
+
+export type DecisionRevisada = {
+  aviso: string
+  criterio: string
+  dias_cola: number
+  silo_t: Record<string, number>
+  silo_total_t: number
+  turnos: number[]
+  turnos_total: number
+  semanas_con_turnos: { semana: string; turnos: number }[]
+  costo_contratado_bs: number
+  /** Lo mismo que `red.decision`: el paso intermedio. */
+  programa_semanal: { dias_cola: number; turnos: number[]; turnos_total: number; silo_total_t: number }
+  reglas_comparadas: number[]
+  dentro_de_muestra: ComparacionHoraria
+  fuera_de_muestra: ComparacionHoraria & {
+    costo_semanal_extra_bs: number
+    margen_indiferencia_bs_t: number | null
+    turnos: { min: number; max: number } | null
+  }
+  sensibilidad_horaria?: {
+    criterio: string
+    replicas: number
+    /** `true`: la recomendada gana fuera de muestra con todos los supuestos probados. */
+    se_sostiene: boolean
+    no_gana: string[]
+    filas: FilaSensibilidadHoraria[]
+  }
 }
 
 export type PlanAcopio = {
@@ -341,6 +430,8 @@ export type RedAcopio = {
     turnos: { min: number; max: number }
     silo_t: { min: number; max: number }
   }
+  /** La mejor decisión entera con 0, 1, …, 16 turnos: costo medio por campaña en la cuenta semanal. */
+  costo_por_turnos?: { turnos: number[]; costo_bs: number[]; minimo: number; turnos_decididos: number; turno_bs: number; criterio: string }
 }
 
 /** t/ha relativas = nivel + pendiente_seca·min(x − quiebre_seco, 0) + pendiente_humeda·max(x − quiebre_humedo, 0), x = mm/1000. */

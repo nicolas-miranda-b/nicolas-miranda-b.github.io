@@ -15,8 +15,9 @@ import {
 
 import { CAJA, EJE } from "@/components/site/graficas"
 import { Cifra } from "@/components/site/ui"
-import { bs, num } from "@/lib/site/format"
-import type { EscenarioAcopio, NombrePlan, RedAcopio } from "@/lib/site/types"
+import { bs, dec, eje, num } from "@/lib/site/format"
+import type { DecisionRevisada, EscenarioAcopio, FilaSensibilidadHoraria, NombrePlan, RedAcopio } from "@/lib/site/types"
+import { cn } from "@/lib/utils"
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
@@ -25,10 +26,10 @@ const ESCENARIOS: { id: EscenarioAcopio; nombre: string }[] = [
   { id: "normal", nombre: "Normal" },
   { id: "lluvioso", nombre: "Lluviosa" },
 ]
-const PLANES: { id: NombrePlan; nombre: string; ayuda: string }[] = [
-  { id: "habitual", nombre: "Habitual", ayuda: "Todo a la planta propia, sin contratar nada: lo que no entra hace cola." },
-  { id: "robusto", nombre: "Recomendado", ayuda: "Lo que conviene contratar antes de saber cómo viene el año." },
-  { id: "perfecto", nombre: "Sabiendo el año", ayuda: "El mejor plan si se supiera la cosecha de antemano: un límite, no una opción." },
+const PLANES: { id: NombrePlan; nombre: string }[] = [
+  { id: "habitual", nombre: "Habitual" },
+  { id: "robusto", nombre: "Programa semanal" },
+  { id: "perfecto", nombre: "Sabiendo el año" },
 ]
 
 /** "14 abr": la semana, a partir del lunes en que empieza. */
@@ -37,8 +38,26 @@ function semana(iso: string) {
   return `${dia.getUTCDate()} ${MESES[dia.getUTCMonth()]}`
 }
 
-/** Qué conviene contratar antes de la cosecha: el plan habitual contra el recomendado, por campaña. */
-export function AcopioRed({ red }: { red: RedAcopio }) {
+/** 0,5 → «medio día»; 1 → «1 día»; 2 → «2 días». */
+export function diasCola(dias: number) {
+  if (dias === 0.5) return "medio día"
+  return `${eje(dias)} ${dias === 1 ? "día" : "días"}`
+}
+
+/** «3 la semana del 14 abr, 6 la del 21 abr y 3 la del 28 abr» */
+function porSemana(semanas: { semana: string; turnos: number }[]) {
+  const partes = semanas.map((s, i) => `${s.turnos} ${i === 0 ? "la semana" : "la"} del ${semana(s.semana)}`)
+  return partes.length > 1 ? `${partes.slice(0, -1).join(", ")} y ${partes[partes.length - 1]}` : partes.join("")
+}
+
+const mayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1)
+
+/**
+ * Qué conviene contratar antes de la cosecha. La decisión es `decision_revisada` (el programa con la
+ * cola tolerada que eligió la fila hora por hora); `red.decision`, el programa semanal, es el paso
+ * anterior. Si el JSON no trae la revisada, se muestra el programa semanal.
+ */
+export function AcopioRed({ red, revisada }: { red: RedAcopio; revisada?: DecisionRevisada }) {
   const [escenario, setEscenario] = useState<EscenarioAcopio>("normal")
   const [plan, setPlan] = useState<NombrePlan>("robusto")
   const { decision, fuera_de_muestra: fuera } = red
@@ -57,12 +76,19 @@ export function AcopioRed({ red }: { red: RedAcopio }) {
       cola: activo.uso.cola_t[i],
     }
   })
-  const turnos = decision.semanas_con_turnos.map((s) => `${s.turnos} la semana del ${semana(s.semana)}`)
+  const recomendada = revisada ?? decision
   const contratar =
-    decision.turnos_total > 0
-      ? `${decision.turnos_total} turnos extra de recepción (${turnos.join(", ")})`
+    recomendada.turnos_total > 0
+      ? `${recomendada.turnos_total} turnos extra de recepción (${porSemana(recomendada.semanas_con_turnos)})`
       : "ningún turno extra"
-  const silo = decision.silo_total_t > 0 ? `${num(decision.silo_total_t)} t de silo bolsa` : "ningún silo bolsa"
+  const silo = recomendada.silo_total_t > 0 ? `${num(recomendada.silo_total_t)} t de silo bolsa` : "ningún silo bolsa"
+  const ayuda: Record<NombrePlan, string> = {
+    habitual: "Todo a la planta propia, sin contratar nada: lo que no entra hace cola.",
+    robusto: `Los ${decision.turnos_total} turnos del programa semanal, en la cuenta semanal: no ve la fila dentro de la semana.${
+      revisada ? ` La recomendación revisada hora por hora reserva ${revisada.turnos_total}.` : ""
+    }`,
+    perfecto: "El mejor plan si se supiera la cosecha de antemano: un límite, no una opción.",
+  }
 
   return (
     <div className="rounded-2xl border border-linea bg-panel p-5">
@@ -75,22 +101,29 @@ export function AcopioRed({ red }: { red: RedAcopio }) {
         mirando las {decision.n_campanas} campañas de la historia a la vez.
       </p>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        <Cifra valor={`${decision.turnos_total} turnos`} texto={`y ${silo}: es lo que conviene reservar`} tono="ambar" />
-        <Cifra
-          valor={`${bs(fuera.ahorro_robusto_bs)}`}
-          texto={`de ahorro por campaña frente al plan habitual, con cada una de las ${fuera.n_campanas} decidida sin sus propios datos (con ellos, ${bs(red.ahorro_robusto_bs)})`}
-          tono="turquesa"
-        />
-        <Cifra
-          valor={`${fuera.campanas_con_sin_atender.habitual.length} de ${fuera.n_campanas}`}
-          texto={`campañas dejan soya sin atender con el plan habitual; con el recomendado, ${cortas.length}${cortas.length ? ` (${cortas.join(", ")})` : ""}, decidiendo cada una sin sus propios datos`}
-          tono={fuera.campanas_con_sin_atender.habitual.length ? "coral" : "turquesa"}
-        />
-      </div>
-      <p className="mt-3 text-sm">
-        Recomendación: reservar {contratar} y {silo}. Saber de antemano cómo viene el año valdría{" "}
-        {bs(red.valor_informacion_bs)} más por campaña: es lo máximo que convendría pagar por un mejor pronóstico.
+      {revisada ? (
+        <DecisionRevisadaBloque revisada={revisada} contratar={contratar} silo={silo} />
+      ) : (
+        <>
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <Cifra valor={`${decision.turnos_total} turnos`} texto={`y ${silo}: es lo que conviene reservar`} tono="ambar" />
+            <Cifra
+              valor={`${bs(fuera.ahorro_robusto_bs)}`}
+              texto={`de ahorro por campaña frente al plan habitual, con cada una de las ${fuera.n_campanas} decidida sin sus propios datos (con ellos, ${bs(red.ahorro_robusto_bs)})`}
+              tono="turquesa"
+            />
+            <Cifra
+              valor={`${fuera.campanas_con_sin_atender.habitual.length} de ${fuera.n_campanas}`}
+              texto={`campañas dejan soya sin atender con el plan habitual; con el recomendado, ${cortas.length}${cortas.length ? ` (${cortas.join(", ")})` : ""}, decidiendo cada una sin sus propios datos`}
+              tono={fuera.campanas_con_sin_atender.habitual.length ? "coral" : "turquesa"}
+            />
+          </div>
+          <p className="mt-3 text-sm">Recomendación: reservar {contratar} y {silo}.</p>
+        </>
+      )}
+      <p className="mt-3 text-sm text-niebla">
+        En la cuenta semanal, saber de antemano cómo viene el año valdría {bs(red.valor_informacion_bs)} más por campaña: es lo
+        máximo que convendría pagar por un mejor pronóstico.
       </p>
 
       <div className="mt-5 flex flex-wrap items-center gap-2">
@@ -118,7 +151,7 @@ export function AcopioRed({ red }: { red: RedAcopio }) {
           </button>
         ))}
       </div>
-      <p className="mt-2 text-xs text-niebla">{PLANES.find((p) => p.id === plan)!.ayuda}</p>
+      <p className="mt-2 text-xs text-niebla">{ayuda[plan]}</p>
 
       <div className="mt-3 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
         <div>
@@ -170,7 +203,7 @@ export function AcopioRed({ red }: { red: RedAcopio }) {
                 </tr>
               ))}
               <tr className="border-t border-linea text-niebla">
-                <td className="py-1.5 font-sans">Promedio de las {decision.n_campanas}, recomendado</td>
+                <td className="py-1.5 font-sans">Promedio de las {decision.n_campanas}, programa semanal</td>
                 <td className="py-1.5 text-right">{bs(red.esperado_bs.robusto)}</td>
                 <td className="py-1.5 text-right">
                   {red.sin_atender_esperado_t.robusto ? `${num(red.sin_atender_esperado_t.robusto)} t` : "—"}
@@ -184,6 +217,71 @@ export function AcopioRed({ red }: { red: RedAcopio }) {
           </p>
         </div>
       </div>
+    </div>
+  )
+}
+
+/**
+ * La decisión revisada: los turnos que se recomiendan, de dónde salen, lo que valen fuera de muestra
+ * y, con la misma claridad, con qué supuesto de llegada dejan de ganarle al programa semanal.
+ */
+function DecisionRevisadaBloque({ revisada, contratar, silo }: { revisada: DecisionRevisada; contratar: string; silo: string }) {
+  const fuera = revisada.fuera_de_muestra
+  const semanal = revisada.programa_semanal
+  const sens = revisada.sensibilidad_horaria
+  const caso = sens?.filas.find((f) => f.clave === "caso")
+  const pierden = sens ? sens.filas.filter((f) => !f.gana) : []
+  const ganan = sens ? sens.filas.filter((f) => f.gana && f.clave !== "caso") : []
+  const menor = ganan.reduce<FilaSensibilidadHoraria | null>((m, f) => (!m || f.ahorro_frente_a_semanal_bs.fuera < m.ahorro_frente_a_semanal_bs.fuera ? f : m), null)
+  const mayor = ganan.reduce<FilaSensibilidadHoraria | null>((m, f) => (!m || f.ahorro_frente_a_semanal_bs.fuera > m.ahorro_frente_a_semanal_bs.fuera ? f : m), null)
+  const colas = revisada.reglas_comparadas.map((d) => (d === 0.5 ? "medio" : eje(d)))
+  const listaColas = `${colas.slice(0, -1).join(", ")} y ${colas[colas.length - 1]} días`
+  return (
+    <div data-testid="acopio-decision">
+      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <Cifra
+          valor={`${revisada.turnos_total} turnos`}
+          texto={`extra de recepción y ${silo}: es lo que se recomienda reservar (el programa semanal pedía ${semanal.turnos_total})`}
+          tono="ambar"
+        />
+        <Cifra
+          valor={bs(fuera.ahorro_frente_a_habitual_bs)}
+          texto={`de ahorro por campaña frente a lo de siempre, y ${bs(fuera.ahorro_frente_a_semanal_bs)} frente a los ${semanal.turnos_total} turnos del programa semanal: cada una de las ${fuera.n_campanas} campañas decidida sin ella y revisada hora por hora`}
+          tono="turquesa"
+        />
+        <Cifra
+          valor={`${num(fuera.revisada.sin_atender_t)} t`}
+          texto={`de soya se siguen yendo de la fila por campaña (con ${semanal.turnos_total} turnos, ${num(fuera.semanal.sin_atender_t)} t; con lo de siempre, ${num(fuera.habitual.sin_atender_t)} t). Más de 500 t en ${fuera.revisada.campanas_mas_de_500_t} de las ${fuera.n_campanas} campañas`}
+          tono="coral"
+        />
+      </div>
+      <p className="mt-3 text-sm">
+        <span className="font-medium">Recomendación: reservar {contratar} y {silo}.</span> Sale del mismo programa entero que,
+        tolerando {diasCola(semanal.dias_cola)} de cola al cierre de cada semana, pedía {semanal.turnos_total} turnos: una
+        simulación de los camiones hora por hora mostró que con esos se va soya de la fila y, entre {colas.length} colas toleradas
+        ({listaColas}), eligió {diasCola(revisada.dias_cola)}, que son {revisada.turnos_total} turnos. Espera media de un camión:{" "}
+        {dec(fuera.revisada.espera_media_h)} h, contra {dec(fuera.semanal.espera_media_h)} h con {semanal.turnos_total} turnos.
+      </p>
+      {sens && (
+        <div className={cn("mt-3 rounded-xl border p-4 text-sm", pierden.length ? "border-coral/60" : "border-linea")}>
+          <p>
+            <span className="font-medium">
+              El paso de {semanal.turnos_total} a {revisada.turnos_total} turnos descansa en supuestos de llegada horaria simulados, no
+              medidos
+            </span>
+            {caso ? ` (${caso.valor})` : ""}.{" "}
+            {pierden.map((f) => (
+              <span key={f.clave} className="font-medium text-papel">
+                {mayuscula(f.frase)}, los {revisada.turnos_total} turnos dejan de ganarle a los {semanal.turnos_total}: cuestan{" "}
+                {bs(-f.ahorro_frente_a_semanal_bs.fuera)} más por campaña.{" "}
+              </span>
+            ))}
+            {menor && mayor
+              ? `Con los otros ${ganan.length} supuestos probados ${pierden.length ? "siguen ganando" : "ganan"}: entre ${bs(menor.ahorro_frente_a_semanal_bs.fuera)} por campaña (${menor.frase}) y ${bs(mayor.ahorro_frente_a_semanal_bs.fuera)} (${mayor.frase}).`
+              : ""}
+          </p>
+        </div>
+      )}
     </div>
   )
 }
