@@ -16,13 +16,12 @@ import {
   YAxis,
 } from "recharts"
 
+import { CAJA, EJE } from "@/components/site/graficas"
 import { Cargando, Cifra, NotaDatos } from "@/components/site/ui"
 import { dec, decimales, num } from "@/lib/site/format"
 import type { Operacion } from "@/lib/site/types"
 import { useCarga } from "@/lib/site/use-json"
 
-const EJE = { fill: "#93a0b1", fontSize: 11 }
-const CAJA = { background: "#0f141b", border: "1px solid #232c38", borderRadius: 8, fontSize: 12 }
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 const fecha = (iso: string) => `${Number(iso.slice(8))} ${MESES[Number(iso.slice(5, 7)) - 1]}`
 

@@ -17,13 +17,13 @@ import {
 } from "recharts"
 
 import { AcopioRed } from "@/components/site/acopio-red"
+import { AcopioSensibilidad, AcopioTurnos } from "@/components/site/acopio-turnos"
+import { CAJA, EJE } from "@/components/site/graficas"
 import { Cargando, Cifra, NotaDatos } from "@/components/site/ui"
 import { dec, decimales, eje, num } from "@/lib/site/format"
 import type { Agro } from "@/lib/site/types"
 import { useCarga } from "@/lib/site/use-json"
 
-const EJE = { fill: "#93a0b1", fontSize: 11 }
-const CAJA = { background: "#0f141b", border: "1px solid #232c38", borderRadius: 8, fontSize: 12 }
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
 export function AgroDemo() {
@@ -274,7 +274,11 @@ export function AgroDemo() {
         </div>
       </div>
 
-      {datos.red && <AcopioRed red={datos.red} />}
+      {datos.red && <AcopioRed red={datos.red} revisada={datos.decision_revisada} />}
+      {datos.red?.costo_por_turnos && datos.cola_horaria && datos.decision_revisada && (
+        <AcopioTurnos costo={datos.red.costo_por_turnos} cola={datos.cola_horaria} revisada={datos.decision_revisada} />
+      )}
+      {datos.decision_revisada?.sensibilidad_horaria && <AcopioSensibilidad revisada={datos.decision_revisada} />}
 
       <NotaDatos>
         la lluvia es real: estimación satelital mensual de NASA POWER para cada zona, de 2001 a 2024. Las superficies, los
@@ -282,6 +286,9 @@ export function AgroDemo() {
         responder a esa lluvia, así que el ajuste del modelo muestra el método, no un hallazgo.
         {datos.red
           ? " La red de acopio (ubicaciones, flete, tarifas, turnos, silo bolsa y lo que se pierde por tonelada) también es un supuesto: el ahorro es de escenario, no medido."
+          : ""}
+        {datos.cola_horaria
+          ? " La llegada de los camiones hora por hora (el perfil del día, la variación entre días y cuánto espera un camión antes de irse) también es simulada, no medida."
           : ""}
       </NotaDatos>
     </div>

@@ -69,6 +69,20 @@ const PAGES = [
   ["/contacto/", "Cuéntame la decisión", null],
 ]
 
+/** Las gráficas nuevas de cada proyecto (por su data-testid): tienen que dibujar en escritorio y en el celular. */
+const GRAFICAS = {
+  "/proyectos/geomodelo/": ["geomodelo-incertidumbre", "geomodelo-replicas"],
+  "/proyectos/acopio/": ["acopio-turnos", "acopio-sensibilidad"],
+  "/proyectos/inmobiliario/": ["inmobiliario-riesgo"],
+  "/proyectos/obra/": ["obra-frontera", "obra-verificacion"],
+  "/proyectos/ruteo/": ["ruteo-holgura", "ruteo-metodos"],
+}
+const DIBUJO = "svg[data-grafica], .recharts-surface"
+const NL = String.fromCharCode(10)
+
+/** Lee un JSON de la exportación, el mismo que sirve la página. */
+const demo = (nombre) => JSON.parse(readFileSync(join(OUT, "demos", nombre), "utf8"))
+
 const browser = await chromium.launch({
   executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined,
   args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
@@ -171,6 +185,12 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
       await page.waitForSelector(drawn, { timeout: 15000 }).catch(() => undefined)
       check((await page.locator(drawn).count()) > 0, `${path}: dibuja ${drawn}`)
     }
+    for (const id of GRAFICAS[path] ?? []) {
+      const grafica = page.getByTestId(id).locator(DIBUJO).first()
+      await grafica.waitFor({ timeout: 10000 }).catch(() => undefined)
+      const caja = await grafica.boundingBox().catch(() => null)
+      check(Boolean(caja && caja.width > 100 && caja.height > 100), `${path}: la gráfica «${id}» dibuja (${caja ? `${Math.round(caja.width)}×${Math.round(caja.height)}` : "nada"})`)
+    }
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     check(overflow <= 0, `${path}: sin desborde horizontal`)
     check(errors.length === 0, `${path}: sin errores${errors.length ? ` (${errors[0].slice(0, 120)})` : ""}`)
@@ -178,6 +198,9 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     if (SHOTS) {
       await page.waitForTimeout(1500)
       await page.screenshot({ path: `${SHOTS}/${label}${path.replaceAll("/", "-") || "-inicio"}.png`, fullPage: true })
+      for (const id of GRAFICAS[path] ?? []) {
+        await page.getByTestId(id).screenshot({ path: `${SHOTS}/${label}-grafica-${id}.png` }).catch(() => undefined)
+      }
     }
     if (path === "/") await empresasDelInicio(page, label)
     if (path === "/proyectos/geomodelo/" && existsSync(join(OUT, "demos", "geomodelo.json"))) await fichasDelCenso(page, label)
@@ -193,6 +216,24 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     check(await page.getByText(/^Gana el sitio \d/).isVisible(), "geomodelo: la sensibilidad dice quién gana con +30 % de alquiler")
     check(await page.getByText("Contra la regla de siempre").isVisible(), "geomodelo: compara con la regla simple")
     check(await page.getByText("Cuánto creerle a la venta").isVisible(), "geomodelo: muestra el error del modelo de ventas")
+    {
+      // Arriba, lo que dice el README: el sitio 1 contra la verdad de la simulación y la recomendación.
+      const { verdad } = demo("geomodelo.json")
+      const arriba = page.getByTestId("geomodelo-verdad")
+      check(
+        (await arriba.getByText(verdad.recomendacion).isVisible()) && (await arriba.getByText(verdad.aviso).isVisible()),
+        "geomodelo: arriba dice la recomendación contra la verdad de la simulación, con su aviso"
+      )
+      check(await page.getByText(verdad.dato_campo).isVisible(), "geomodelo: el dato de campo se compara con el error donde no hay tiendas")
+      const sitio = page.getByTestId("geomodelo-sitio")
+      const primero = await sitio.innerText()
+      await page.getByRole("button", { name: `Elegir el sitio ${verdad.oraculo.puesto_ranking}:` }).click()
+      const mejor = await sitio.innerText()
+      check(
+        primero.startsWith("Sitio 1") && mejor.includes("Es el mejor de verdad"),
+        `geomodelo: elegir el sitio ${verdad.oraculo.puesto_ranking} en la gráfica lo muestra como el mejor de verdad`
+      )
+    }
     await ir(page, `${BASE}/proyectos/geomodelo/`)
     check(await page.getByText("según el Censo 2024").first().isVisible(), "geomodelo: dice que la población es la del censo")
     await ir(page, `${BASE}/proyectos/censo/`)
@@ -237,19 +278,108 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     check(await page.getByText("¿Qué contrato antes de la cosecha?").isVisible(), "acopio: dice qué contratar antes de la cosecha")
     await page.getByRole("button", { name: "Habitual" }).click()
     check(await page.getByText("Todo a la planta propia, sin contratar nada").isVisible(), "acopio: cambia al plan habitual")
+    {
+      // La decisión publicada es la revisada hora por hora (12 turnos), no el programa semanal (9).
+      const agro = demo("agro.json")
+      const turnos = agro.decision_revisada.turnos_total
+      const semanal = agro.red.decision.turnos_total
+      check(turnos === 12 && semanal === 9, `acopio: el JSON recomienda ${turnos} turnos; el programa semanal pedía ${semanal}`)
+      const decision = page.getByTestId("acopio-decision")
+      check(await decision.getByText(`${turnos} turnos`, { exact: true }).isVisible(), `acopio: la cifra de la decisión dice ${turnos} turnos`)
+      check(
+        (await page.getByText(`${semanal} turnos`, { exact: true }).filter({ visible: true }).count()) === 0 && (await page.getByText("es lo que conviene reservar").count()) === 0,
+        `acopio: ${semanal} turnos no aparece como la recomendación`
+      )
+      check(
+        await decision.getByText(`los ${turnos} turnos dejan de ganarle a los ${semanal}`).isVisible(),
+        "acopio: dice con qué paciencia en la fila los turnos recomendados dejan de ganar"
+      )
+      const regla = page.getByTestId("acopio-regla")
+      const antes = await regla.innerText()
+      await page.getByRole("button", { name: /programa semanal\)$/ }).click()
+      const despues = await regla.innerText()
+      check(
+        antes.startsWith(`${turnos} turnos`) && despues.startsWith(`${semanal} turnos`),
+        `acopio: elegir la cola del programa semanal cambia la regla mostrada (${antes.split(" con ")[0]} → ${despues.split(" con ")[0]})`
+      )
+    }
     await ir(page, `${BASE}/proyectos/inmobiliario/`)
     const maximo = await page.getByText(/^USD [0-9.]+$/).first().innerText()
     await page.getByLabel("Costo de obra").fill("600")
     const caro = await page.getByText(/^USD [0-9.]+$/).first().innerText()
     check(maximo !== caro, `inmobiliario: el precio máximo cambia con el costo de obra (${maximo} → ${caro})`)
     check(await page.getByText("¿Qué haría rechazar el proyecto?").isVisible(), "inmobiliario: dice qué haría rechazar el proyecto")
+    {
+      // El veredicto en tres escalones y la probabilidad según lo que se pague por el lote.
+      const { veredicto } = demo("inmobiliario.json")
+      const pedido = veredicto.escalones.find((e) => e.clave === "pedido")
+      check(
+        await page.getByTestId("inmobiliario-veredicto").getByText(/conviene en el caso base, no con 80 % de confianza/).isVisible(),
+        "inmobiliario: el veredicto dice que conviene en el caso base, no con 80 % de confianza"
+      )
+      const prob = page.getByTestId("inmobiliario-probabilidad")
+      const alPedido = await prob.innerText()
+      check(alPedido === `${Math.round(pedido.prob * 100)} %`, `inmobiliario: al precio pedido, ${alPedido} de llegar a la tasa exigida`)
+      await page.getByRole("slider", { name: "Precio del lote" }).fill("900000")
+      const caro = await prob.innerText()
+      check(caro !== alPedido, `inmobiliario: mover el precio del lote cambia la probabilidad (${alPedido} → ${caro})`)
+      await page.getByRole("button", { name: "Rangos asimétricos" }).click()
+      const asimetrica = await prob.innerText()
+      check(asimetrica !== caro, `inmobiliario: la variante asimétrica cambia la probabilidad (${caro} → ${asimetrica})`)
+      if (SHOTS) await page.getByTestId("inmobiliario-riesgo").screenshot({ path: `${SHOTS}/escritorio-inmobiliario-riesgo.png` })
+    }
     await ir(page, `${BASE}/proyectos/obra/`)
     check(await page.getByText("Las 30 partidas en el tiempo").isVisible(), "obra: dibuja las partidas en el tiempo")
     await page.getByRole("button", { name: /^No hacer nada/ }).click()
     check(await page.getByText(/^No hacer nada: termina la semana \d+/).isVisible(), "obra: muestra la decisión elegida")
+    {
+      // El ahorro que se muestra primero es el simulado; el del Monte Carlo, como lo que prometía.
+      const { titular } = demo("obra.json")
+      const bs = (v) => `Bs ${new Intl.NumberFormat("es-BO", { maximumFractionDigits: 0 }).format(v)}`
+      const cabecera = page.getByTestId("obra-titular")
+      const primera = await cabecera.locator("p.font-mono").first().innerText()
+      check(primera === bs(titular.ahorro_simulado), `obra: la primera cifra es el ahorro simulado (${primera})`)
+      check(
+        await cabecera.getByText(`${bs(titular.ahorro_montecarlo)}`, { exact: true }).isVisible() &&
+          (await cabecera.getByText("es lo que prometía el Monte Carlo").isVisible()),
+        `obra: ${bs(titular.ahorro_montecarlo)} aparece como lo que prometía el Monte Carlo`
+      )
+      const punto = page.getByTestId("obra-frontera-punto")
+      const recomendado = await punto.innerText()
+      await page.getByRole("slider", { name: "Punto de la frontera" }).fill("0")
+      const nada = await punto.innerText()
+      check(
+        recomendado.includes("Es la recomendada") && nada !== recomendado,
+        `obra: recorrer la frontera cambia el punto mostrado (${recomendado.split(":")[0]} → ${nada.split(":")[0]})`
+      )
+    }
     await ir(page, `${BASE}/proyectos/ruteo/`)
-    await page.getByRole("button", { name: "Plan optimizado" }).click()
-    check(await page.getByText("Un optimizador reparte los clientes").isVisible(), "ruteo: cambia al plan optimizado")
+    {
+      // El plan que se muestra es el recomendado (30 min de holgura); el sin holgura es el paso anterior.
+      const { recomendado: rec } = demo("ruteo.json")
+      const dos = (v) => v.toFixed(2).replace(".", ",")
+      check(
+        (await page.getByRole("button", { name: "Recomendado", exact: true }).getAttribute("aria-pressed")) === "true" &&
+          (await page.getByText(`Plan recomendado: optimizado con ${rec.holgura_min} minutos de holgura`).isVisible()),
+        "ruteo: al cargar, el mapa muestra el plan recomendado"
+      )
+      const cifras = await page.getByTestId("ruteo-cifras").innerText()
+      check(
+        cifras.includes(`− Bs ${rec.ahorro.costo_bs}`) && cifras.includes(dos(rec.tardias_media)) && cifras.includes(dos(rec.sin_holgura.tardias_media)),
+        `ruteo: las cifras son las del recomendado (− Bs ${rec.ahorro.costo_bs} por día; ${dos(rec.tardias_media)} contra ${dos(rec.sin_holgura.tardias_media)} tarde por día)`
+      )
+      check(await page.getByText("Un optimizador reparte los clientes").isVisible(), "ruteo: explica el plan recomendado")
+      await page.getByRole("button", { name: "Sin holgura", exact: true }).click()
+      check(await page.getByText("Sin holgura: el paso anterior").isVisible(), "ruteo: el plan sin holgura aparece como el paso anterior")
+      const dato = page.getByTestId("ruteo-holgura-dato")
+      const conHolgura = (await dato.innerText()).split(NL)[0]
+      await page.getByRole("button", { name: /^0 min/ }).click()
+      const sinHolgura = (await dato.innerText()).split(NL)[0]
+      check(
+        conHolgura === dos(rec.tardias_media) && sinHolgura === dos(rec.sin_holgura.tardias_media),
+        `ruteo: el selector de holgura cambia las entregas tarde (${conHolgura} → ${sinHolgura})`
+      )
+    }
     check(await page.getByText("¿Y el día que llegan más pedidos?").isVisible(), "ruteo: compara tres días de reparto")
     await page.getByRole("button", { name: "Con una sola vuelta" }).click()
     check(await page.getByText(/Faltan \d+ cajas de lugar/).isVisible(), "ruteo: el día sin solución dice cuántas cajas faltan")

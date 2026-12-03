@@ -108,6 +108,57 @@ export type Geomodelo = {
   linea_base?: LineaBase | null
   validacion?: Validacion
   cobertura?: CoberturaCenso
+  /** Intervalos de margen y probabilidad de ser el mejor de cada sitio del ranking (geomodelo-retail). */
+  incertidumbre?: Incertidumbre
+  /** La decisión del modelo contra la verdad de la simulación. */
+  verdad?: Verdad
+  /** La decisión repetida en otras ciudades simuladas. */
+  replicas?: Replicas
+}
+
+export type Incertidumbre = {
+  nivel: number
+  simulaciones: number
+  cuantiles_de: number[]
+  /** Los 10 del ranking, en orden. Montos en Bs al mes. */
+  sitios: {
+    h: string
+    margen: number
+    margen_bajo: number
+    margen_alto: number
+    p_mejor: number
+    p_top3: number
+    cuantiles: number[]
+  }[]
+  arrepentimiento_esperado: number
+}
+
+export type Verdad = {
+  aviso: string
+  mape_loo: number
+  /** Venta nueva estimada contra la verdadera, en hexágonos libres (sin tienda). */
+  error?: { id: string; nombre: string; mape: number; sesgo: number }[]
+  sitio_1: {
+    h: string
+    margen: number
+    margen_verdad: number
+    venta: number
+    venta_verdad: number
+    puesto_verdad: number
+    venta_en_intervalo?: boolean
+    margen_en_intervalo?: boolean
+  }
+  oraculo: { h: string; margen_verdad: number; puesto_ranking?: number | null }
+  /** El titular del README: cómo le va al sitio 1 contra la verdad y qué hacer. */
+  recomendacion?: string
+  /** El dato de campo que cambiaría la decisión, comparado con el error donde no hay tiendas. */
+  dato_campo?: string
+}
+
+export type Replicas = {
+  ciudades: number
+  metodos: { id: string; nombre: string; media: number; mediana: number; p90: number; mejor: number; top3: number; valores: number[] }[]
+  lista_corta?: { sitios: number; mejor_dentro: number; puesto_mejor: (number | null)[]; valores: number[] }
 }
 
 /** Cuántos hexágonos de la grilla hay en cada estado del censo, y la cota de lo que el INE no publica. */
@@ -150,7 +201,59 @@ export type Ruteo = {
   escenarios?: Record<"normal" | "demanda_alta" | "sin_solucion", DiaReparto>
   /** Qué recupera el día sin solución (ruteo-reparto). */
   recuperacion?: Recuperacion
+  /** Siete métodos contra una cota inferior del manejo del día normal (ruteo-reparto). */
+  metodos?: MetodosRuteo
+  /** Los planes sin holgura y con 15 y 30 minutos, en días simulados con tráfico y atención variables. */
+  robustez?: RobustezRuteo
+  /** El plan que se recomienda: el optimizado con ventanas, resuelto con holgura. `despues` es el paso anterior. */
+  recomendado?: PlanRecomendado
 }
+
+export type MetodosRuteo = {
+  cota_manejo_min: number
+  planes: {
+    clave: string
+    nombre: string
+    mira_capacidad: boolean
+    mira_ventanas: boolean
+    km: number
+    manejo_min: number
+    camiones: number
+    cajas_de_mas: number
+    ventanas_incumplidas: number
+    a_tiempo: number
+    pedidos: number
+    costo_bs: number
+    /** % por encima de la cota: el plan está como mucho eso por encima del óptimo. `null` si pasa la capacidad. */
+    sobre_cota_pct: number | null
+  }[]
+}
+
+export type TardanzasSimuladas = {
+  tardias_media: number
+  p_alguna_tarde_pct: number
+  tardias_p90: number
+}
+
+export type RobustezRuteo = {
+  dias_simulados: number
+  holguras_min: number[]
+  planes: ({ holgura_min: number; km: number; camiones: number; costo_bs: number; histograma_tardias: number[] } & TardanzasSimuladas)[]
+}
+
+export type PlanRecomendado = Plan &
+  TardanzasSimuladas & {
+    holgura_min: number
+    costo_bs: number
+    a_tiempo: number
+    pedidos: number
+    manejo_min: number
+    sobre_cota_pct: number
+    ahorro: { km: number; km_pct: number; horas: number; horas_pct: number; costo_bs: number; costo_pct: number }
+    dias_simulados: number
+    histograma_tardias: number[]
+    sin_holgura: { km: number; horas: number; costo_bs: number } & TardanzasSimuladas
+  }
 
 /** Un plan de un día, medido: costo en Bs por día, km, horas en ruta y entregas a tiempo. */
 export type PlanDia = {
@@ -260,6 +363,95 @@ export type Agro = {
   modelo_tramos?: ModeloTramos
   /** La red de acopio y lo que conviene contratar antes de la cosecha (acopio-soya). */
   red?: RedAcopio
+  /** La fila en la balanza hora por hora: las reglas del programa revisadas con camiones (acopio-soya). */
+  cola_horaria?: ColaHoraria
+  /** Lo que se recomienda contratar: el programa con la cola tolerada que eligió la fila hora por hora. */
+  decision_revisada?: DecisionRevisada
+}
+
+/** Un plan del acopio evaluado en la cuenta semanal y en la fila hora por hora (promedios por campaña). */
+export type EvaluacionHoraria = {
+  costo_semanal_bs: number
+  costo_revisado_bs: number
+  sin_atender_semanal_t: number
+  sin_atender_t: number
+  espera_media_h: number
+  parte_espera_12h_o_mas: number
+  campanas_mas_de_500_t: number
+}
+
+export type ReglaCola = { dias_cola: number; silo_t: number; turnos: number[]; turnos_total: number } & EvaluacionHoraria
+
+export type ColaHoraria = {
+  aviso: string
+  margen_bs_t: number
+  /** Cola tolerada del programa semanal (`red.decision`). */
+  dias_cola_caso: number
+  /** La que eligió la simulación hora por hora. */
+  dias_cola_elegida: number
+  habitual: EvaluacionHoraria
+  /** Cola tolerada 0, 0,5, 1 (el caso) y 2 días, evaluadas dentro de muestra. */
+  reglas: ReglaCola[]
+  ahorro_revisado_bs: number
+}
+
+export type ComparacionHoraria = {
+  criterio: string
+  n_campanas: number
+  replicas: number
+  ahorro_frente_a_semanal_bs: number
+  ahorro_frente_a_habitual_bs: number
+  revisada: EvaluacionHoraria
+  semanal: EvaluacionHoraria
+  habitual: EvaluacionHoraria
+}
+
+export type FilaSensibilidadHoraria = {
+  clave: string
+  supuesto: string
+  valor: string
+  cambio: string
+  frase: string
+  perfil: "tarde" | "parejo_recepcion" | "parejo_24h"
+  variacion_diaria: number
+  paciencia_h: number
+  dias_cola_elegida: number
+  turnos_elegidos: number
+  silo_elegido_t: number
+  /** La recomendada menos el programa semanal; negativo: la recomendada cuesta más. */
+  ahorro_frente_a_semanal_bs: { dentro: number; fuera: number }
+  sin_atender_t: { semanal: number; revisada: number }
+  espera_media_h: { semanal: number; revisada: number }
+  gana: boolean
+}
+
+export type DecisionRevisada = {
+  aviso: string
+  criterio: string
+  dias_cola: number
+  silo_t: Record<string, number>
+  silo_total_t: number
+  turnos: number[]
+  turnos_total: number
+  semanas_con_turnos: { semana: string; turnos: number }[]
+  costo_contratado_bs: number
+  /** Lo mismo que `red.decision`: el paso intermedio. */
+  programa_semanal: { dias_cola: number; turnos: number[]; turnos_total: number; silo_total_t: number }
+  reglas_comparadas: number[]
+  dentro_de_muestra: ComparacionHoraria
+  fuera_de_muestra: ComparacionHoraria & {
+    costo_semanal_extra_bs: number
+    margen_indiferencia_bs_t: number | null
+    turnos: { min: number; max: number } | null
+  }
+  sensibilidad_horaria?: {
+    criterio: string
+    replicas: number
+    /** `true`: la recomendada gana fuera de muestra con todos los supuestos probados. */
+    se_sostiene: boolean
+    no_gana: string[]
+    filas: FilaSensibilidadHoraria[]
+  }
 }
 
 export type PlanAcopio = {
@@ -341,6 +533,8 @@ export type RedAcopio = {
     turnos: { min: number; max: number }
     silo_t: { min: number; max: number }
   }
+  /** La mejor decisión entera con 0, 1, …, 16 turnos: costo medio por campaña en la cuenta semanal. */
+  costo_por_turnos?: { turnos: number[]; costo_bs: number[]; minimo: number; turnos_decididos: number; turno_bs: number; criterio: string }
 }
 
 /** t/ha relativas = nivel + pendiente_seca·min(x − quiebre_seco, 0) + pendiente_humeda·max(x − quiebre_humedo, 0), x = mm/1000. */

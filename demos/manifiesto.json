@@ -1,0 +1,88 @@
+{
+  "_": "sha256 y blob de git de cada JSON de public/demos/, con su origen. Lo comprueba tests/demos.test.mjs; cómo se actualiza: demos/README.md.",
+  "como": {
+    "copiado": "git show <commit>:<ruta> del repo de origen; el blob de git es el mismo que en el origen",
+    "generado": "la ruta no se versiona en el origen: se genera con su CLI (python -m ruteo export-web) en un checkout de <commit>",
+    "local": "lo genera <ruta> de este repo"
+  },
+  "archivos": {
+    "agro.json": {
+      "sha256": "5f03b59e41224379b35528ba6ff5ee85144fff1829567aaba17db84bd617ecb8",
+      "blob": "0ceb132fce9b70a9868c0eecab36ae01b482fbc5",
+      "repo": "nicolas-miranda-b/acopio-soya",
+      "commit": "66a6128ddf6d1a23e433a01be7bfbfed75dd6e1c",
+      "ruta": "outputs/web/agro.json",
+      "como": "copiado"
+    },
+    "censo.json": {
+      "sha256": "61898110d108f3e6e5fabd61e3f4d468caab8731d628dca1eacc36847526a70b",
+      "blob": "8a1e54f793fba45f15c4a50a7c9ccb41f093c033",
+      "repo": "nicolas-miranda-b/censo-h3-bolivia",
+      "commit": "c6e71860d5fe4bee7a442e1217543ff339917028",
+      "ruta": "outputs/web/censo.json",
+      "como": "copiado"
+    },
+    "combustible.json": {
+      "sha256": "e54d32b66e28e0aab94a2977896318f40bf6bb64e638b3520c3326deac8b40e4",
+      "blob": "70085d432efce1ba011f3c754d37c809d7b4b2b9",
+      "repo": "nicolas-miranda-b/ruteo-reparto",
+      "commit": "fff4c7fa8812a5a0df294a4d8e0c801ab29cd2f6",
+      "ruta": "outputs/web/combustible.json",
+      "como": "generado"
+    },
+    "geomodelo.json": {
+      "sha256": "798d02777ddb0189b35271b86e90d4034c994e666823da4d0292a6c88dd83a71",
+      "blob": "5eaef2041dd1c1c90a6bcb6b83a3d79ef3c0f496",
+      "repo": "nicolas-miranda-b/geomodelo-retail",
+      "commit": "65e2096f19ac25b694b4ca168890cdd0a3c5c275",
+      "ruta": "outputs/web/geomodelo.json",
+      "como": "copiado"
+    },
+    "inmobiliario.json": {
+      "sha256": "e781b5fc91b2d4516b1f1ab8b186a6eeb7c6d964560dbfed3fb55468a96da642",
+      "blob": "803ea3eef8f95030b46670cd838b3108e268f268",
+      "repo": "nicolas-miranda-b/factibilidad-inmobiliaria",
+      "commit": "9d064d152ee295819571c6983da84d2c4ad292a0",
+      "ruta": "outputs/web/inmobiliario.json",
+      "como": "copiado"
+    },
+    "obra.json": {
+      "sha256": "0f5f6881e2b25f984386bfcdb8693bf24bf95ec0a4493fe26ff6245017ec4f49",
+      "blob": "93d9e6af82aaad22bec73d7aef80cf88ddc6679d",
+      "repo": "nicolas-miranda-b/control-obra",
+      "commit": "4d1ccfdf755ed40dd776f83ea372656e4a8cb071",
+      "ruta": "outputs/web/obra.json",
+      "como": "copiado"
+    },
+    "operacion.json": {
+      "sha256": "01b8b5fde7eb0fbfdef2c5120dd79aa6e77e5a17a69fa4cf0216a1ec74cd9e48",
+      "blob": "c0f347acce18bb4d9e00f2bf782d68bb47539972",
+      "repo": "nicolas-miranda-b/nicolas-miranda-b.github.io",
+      "ruta": "demos/build.py",
+      "como": "local"
+    },
+    "ruteo.json": {
+      "sha256": "806f1c89f8a8ce3efd5b8359fc6072462e2d3e7f7961a726a906665713485b1c",
+      "blob": "d8bcb856bbb8ecb6546457a90d283eb4895783e6",
+      "repo": "nicolas-miranda-b/ruteo-reparto",
+      "commit": "fff4c7fa8812a5a0df294a4d8e0c801ab29cd2f6",
+      "ruta": "outputs/web/ruteo.json",
+      "como": "generado"
+    },
+    "tienda.json": {
+      "sha256": "f7aee3a90c16908c941a672bce15b38aca8aa10e72f65608d28a6056b467eddb",
+      "blob": "52b49cc8533ad6753c0a08227bd2d0bbdc9abccf",
+      "repo": "nicolas-miranda-b/nicolas-miranda-b.github.io",
+      "ruta": "demos/build.py",
+      "como": "local"
+    },
+    "vias.json": {
+      "sha256": "b8bb8586ac6cac71c4326650ceff76142c2438837c70a4b7dbdda9a7388babeb",
+      "blob": "c6e434eb2993bd51516853544ed82abc210b1f16",
+      "repo": "nicolas-miranda-b/geomodelo-retail",
+      "commit": "65e2096f19ac25b694b4ca168890cdd0a3c5c275",
+      "ruta": "outputs/web/vias.json",
+      "como": "copiado"
+    }
+  }
+}
