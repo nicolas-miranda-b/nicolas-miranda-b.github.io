@@ -75,8 +75,10 @@ const GRAFICAS = {
   "/proyectos/acopio/": ["acopio-turnos", "acopio-sensibilidad"],
   "/proyectos/inmobiliario/": ["inmobiliario-riesgo"],
   "/proyectos/obra/": ["obra-frontera", "obra-verificacion"],
+  "/proyectos/ruteo/": ["ruteo-holgura", "ruteo-metodos"],
 }
 const DIBUJO = "svg[data-grafica], .recharts-surface"
+const NL = String.fromCharCode(10)
 
 /** Lee un JSON de la exportación, el mismo que sirve la página. */
 const demo = (nombre) => JSON.parse(readFileSync(join(OUT, "demos", nombre), "utf8"))
@@ -349,8 +351,32 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
       )
     }
     await ir(page, `${BASE}/proyectos/ruteo/`)
-    await page.getByRole("button", { name: "Plan optimizado" }).click()
-    check(await page.getByText("Un optimizador reparte los clientes").isVisible(), "ruteo: cambia al plan optimizado")
+    {
+      // El plan que se muestra es el recomendado (30 min de holgura); el sin holgura es el paso anterior.
+      const { recomendado: rec } = demo("ruteo.json")
+      const dos = (v) => v.toFixed(2).replace(".", ",")
+      check(
+        (await page.getByRole("button", { name: "Recomendado", exact: true }).getAttribute("aria-pressed")) === "true" &&
+          (await page.getByText(`Plan recomendado: optimizado con ${rec.holgura_min} minutos de holgura`).isVisible()),
+        "ruteo: al cargar, el mapa muestra el plan recomendado"
+      )
+      const cifras = await page.getByTestId("ruteo-cifras").innerText()
+      check(
+        cifras.includes(`− Bs ${rec.ahorro.costo_bs}`) && cifras.includes(dos(rec.tardias_media)) && cifras.includes(dos(rec.sin_holgura.tardias_media)),
+        `ruteo: las cifras son las del recomendado (− Bs ${rec.ahorro.costo_bs} por día; ${dos(rec.tardias_media)} contra ${dos(rec.sin_holgura.tardias_media)} tarde por día)`
+      )
+      check(await page.getByText("Un optimizador reparte los clientes").isVisible(), "ruteo: explica el plan recomendado")
+      await page.getByRole("button", { name: "Sin holgura", exact: true }).click()
+      check(await page.getByText("Sin holgura: el paso anterior").isVisible(), "ruteo: el plan sin holgura aparece como el paso anterior")
+      const dato = page.getByTestId("ruteo-holgura-dato")
+      const conHolgura = (await dato.innerText()).split(NL)[0]
+      await page.getByRole("button", { name: /^0 min/ }).click()
+      const sinHolgura = (await dato.innerText()).split(NL)[0]
+      check(
+        conHolgura === dos(rec.tardias_media) && sinHolgura === dos(rec.sin_holgura.tardias_media),
+        `ruteo: el selector de holgura cambia las entregas tarde (${conHolgura} → ${sinHolgura})`
+      )
+    }
     check(await page.getByText("¿Y el día que llegan más pedidos?").isVisible(), "ruteo: compara tres días de reparto")
     await page.getByRole("button", { name: "Con una sola vuelta" }).click()
     check(await page.getByText(/Faltan \d+ cajas de lugar/).isVisible(), "ruteo: el día sin solución dice cuántas cajas faltan")

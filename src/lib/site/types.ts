@@ -201,7 +201,59 @@ export type Ruteo = {
   escenarios?: Record<"normal" | "demanda_alta" | "sin_solucion", DiaReparto>
   /** Qué recupera el día sin solución (ruteo-reparto). */
   recuperacion?: Recuperacion
+  /** Siete métodos contra una cota inferior del manejo del día normal (ruteo-reparto). */
+  metodos?: MetodosRuteo
+  /** Los planes sin holgura y con 15 y 30 minutos, en días simulados con tráfico y atención variables. */
+  robustez?: RobustezRuteo
+  /** El plan que se recomienda: el optimizado con ventanas, resuelto con holgura. `despues` es el paso anterior. */
+  recomendado?: PlanRecomendado
 }
+
+export type MetodosRuteo = {
+  cota_manejo_min: number
+  planes: {
+    clave: string
+    nombre: string
+    mira_capacidad: boolean
+    mira_ventanas: boolean
+    km: number
+    manejo_min: number
+    camiones: number
+    cajas_de_mas: number
+    ventanas_incumplidas: number
+    a_tiempo: number
+    pedidos: number
+    costo_bs: number
+    /** % por encima de la cota: el plan está como mucho eso por encima del óptimo. `null` si pasa la capacidad. */
+    sobre_cota_pct: number | null
+  }[]
+}
+
+export type TardanzasSimuladas = {
+  tardias_media: number
+  p_alguna_tarde_pct: number
+  tardias_p90: number
+}
+
+export type RobustezRuteo = {
+  dias_simulados: number
+  holguras_min: number[]
+  planes: ({ holgura_min: number; km: number; camiones: number; costo_bs: number; histograma_tardias: number[] } & TardanzasSimuladas)[]
+}
+
+export type PlanRecomendado = Plan &
+  TardanzasSimuladas & {
+    holgura_min: number
+    costo_bs: number
+    a_tiempo: number
+    pedidos: number
+    manejo_min: number
+    sobre_cota_pct: number
+    ahorro: { km: number; km_pct: number; horas: number; horas_pct: number; costo_bs: number; costo_pct: number }
+    dias_simulados: number
+    histograma_tardias: number[]
+    sin_holgura: { km: number; horas: number; costo_bs: number } & TardanzasSimuladas
+  }
 
 /** Un plan de un día, medido: costo en Bs por día, km, horas en ruta y entregas a tiempo. */
 export type PlanDia = {

@@ -15,54 +15,101 @@ import {
 } from "recharts"
 
 import { Cargando, Cifra, NotaDatos } from "@/components/site/ui"
-import { dec, num } from "@/lib/site/format"
+import { dec, decimales, num } from "@/lib/site/format"
 import type { Combustible, Ruteo, Via } from "@/lib/site/types"
 import { useCarga, useJson } from "@/lib/site/use-json"
 import { cn } from "@/lib/utils"
 
 import { COLORES } from "./route-map"
 import { RuteoDias } from "./ruteo-dias"
+import { RuteoHolgura, RuteoMetodos } from "./ruteo-holgura"
+
+type Momento = "antes" | "recomendado" | "despues"
 
 const RouteMap = dynamic(() => import("./route-map").then((m) => m.RouteMap), { ssr: false })
 
 export function RuteoDemo() {
   const { datos, fallo } = useCarga<Ruteo>("/demos/ruteo.json")
   const vias = useJson<Via[]>("/demos/vias.json")
-  const [momento, setMomento] = useState<"antes" | "despues">("antes")
+  const [momento, setMomento] = useState<Momento>("recomendado")
   const [resaltada, setResaltada] = useState<number | null>(null)
 
   if (!datos) return <Cargando fallo={fallo} />
-  const plan = datos[momento]
+  const rec = datos.recomendado
+  // Sin la clave `recomendado` (un JSON viejo), el plan optimizado es `despues`, como antes.
+  const vista: Momento = momento === "recomendado" && !rec ? "despues" : momento
+  const plan = vista === "antes" ? datos.antes : vista === "recomendado" && rec ? rec : datos.despues
   const sobrecarga = datos.antes.rutas.filter((ruta) => ruta.carga > datos.capacidad).length
+  const momentos: { id: Momento; nombre: string }[] = rec
+    ? [
+        { id: "antes", nombre: "Por zonas" },
+        { id: "recomendado", nombre: "Recomendado" },
+        { id: "despues", nombre: "Sin holgura" },
+      ]
+    : [
+        { id: "antes", nombre: "Plan por zonas" },
+        { id: "despues", nombre: "Plan optimizado" },
+      ]
+  const sinHolgura = rec?.sin_holgura
+  const titulo =
+    vista === "antes"
+      ? "Plan por zonas fijas"
+      : vista === "recomendado" && rec
+        ? `Plan recomendado: optimizado con ${rec.holgura_min} minutos de holgura`
+        : rec
+          ? "Sin holgura: el paso anterior"
+          : "Plan optimizado"
+  const explicacion =
+    vista === "antes"
+      ? "La ciudad se parte en seis zonas y cada chofer va siempre al cliente más cercano. Es como se planifica a mano."
+      : vista === "recomendado" && rec
+        ? `Un optimizador reparte los clientes y ordena las paradas respetando la capacidad de cada camión y el horario de entrega de cada cliente, con cada ventana cerrada ${rec.holgura_min} minutos antes para absorber el tráfico y las demoras. Simulando ${num(rec.dias_simulados)} días, llega tarde ${decimales(rec.tardias_media, 2)} veces por día (alguna en el ${dec(rec.p_alguna_tarde_pct)} % de los días).`
+        : rec && sinHolgura
+          ? `El mismo optimizador con las ventanas justas. En el papel cumple los ${rec.pedidos} horarios, pero simulando ${num(rec.dias_simulados)} días con tráfico y atención variables llega tarde ${decimales(sinHolgura.tardias_media, 2)} veces por día (alguna en el ${num(sinHolgura.p_alguna_tarde_pct)} % de los días), por los mismos Bs ${num(sinHolgura.costo_bs)} por día.`
+          : "Un optimizador reparte los clientes y ordena las paradas respetando la capacidad de cada camión y el horario de entrega de cada cliente."
+  const tarde = vista === "recomendado" && rec ? rec.tardias_media : vista === "despues" && sinHolgura ? sinHolgura.tardias_media : null
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-4">
-        <Cifra valor={`${datos.clientes.length} entregas`} texto="en un día, desde un depósito" />
-        <Cifra valor={`− ${dec(datos.ahorro.km_pct)} %`} texto={`de kilómetros: ${dec(datos.ahorro.km)} km menos por día`} tono="ambar" />
-        <Cifra valor={`− ${dec(datos.ahorro.horas)} h`} texto="de trabajo en ruta por día" tono="turquesa" />
-        <Cifra
-          valor={`${datos.despues.vehiculos} camiones`}
-          texto={`para el mismo reparto, en vez de ${datos.antes.vehiculos}`}
-        />
-      </div>
+      {rec && sinHolgura ? (
+        <div className="grid gap-3 sm:grid-cols-4" data-testid="ruteo-cifras">
+          <Cifra valor={`${rec.vehiculos} camiones`} texto={`para los ${rec.pedidos} pedidos del día, en vez de ${datos.antes.vehiculos}`} />
+          <Cifra valor={`− ${dec(rec.ahorro.km_pct)} %`} texto={`de kilómetros: ${dec(rec.ahorro.km)} km menos por día`} tono="ambar" />
+          <Cifra
+            valor={`− Bs ${num(rec.ahorro.costo_bs)}`}
+            texto={`por día (${num(rec.ahorro.costo_pct)} % menos) que el plan por zonas fijas`}
+            tono="turquesa"
+          />
+          <Cifra
+            valor={decimales(rec.tardias_media, 2)}
+            texto={`entregas tarde por día, en ${num(rec.dias_simulados)} días simulados; sin holgura, ${decimales(sinHolgura.tardias_media, 2)}`}
+          />
+        </div>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-4">
+          <Cifra valor={`${datos.clientes.length} entregas`} texto="en un día, desde un depósito" />
+          <Cifra valor={`− ${dec(datos.ahorro.km_pct)} %`} texto={`de kilómetros: ${dec(datos.ahorro.km)} km menos por día`} tono="ambar" />
+          <Cifra valor={`− ${dec(datos.ahorro.horas)} h`} texto="de trabajo en ruta por día" tono="turquesa" />
+          <Cifra valor={`${datos.despues.vehiculos} camiones`} texto={`para el mismo reparto, en vez de ${datos.antes.vehiculos}`} />
+        </div>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
         <div className="relative overflow-hidden rounded-2xl border border-linea bg-panel">
           <RouteMap datos={datos} plan={plan} vias={vias} resaltada={resaltada} className="h-[62svh] min-h-[420px]" />
           <div className="absolute top-3 left-3 flex rounded-full border border-linea bg-tinta/85 p-0.5 text-sm">
-            {(["antes", "despues"] as const).map((opcion) => (
+            {momentos.map((opcion) => (
               <button
-                key={opcion}
+                key={opcion.id}
                 type="button"
-                onClick={() => setMomento(opcion)}
-                aria-pressed={momento === opcion}
+                onClick={() => setMomento(opcion.id)}
+                aria-pressed={vista === opcion.id}
                 className={cn(
-                  "rounded-full px-4 py-1.5 transition-colors",
-                  momento === opcion ? "bg-ambar font-medium text-tinta" : "text-niebla hover:text-papel"
+                  "rounded-full px-3 py-1.5 transition-colors sm:px-4",
+                  vista === opcion.id ? "bg-ambar font-medium text-tinta" : "text-niebla hover:text-papel"
                 )}
               >
-                {opcion === "antes" ? "Plan por zonas" : "Plan optimizado"}
+                {opcion.nombre}
               </button>
             ))}
           </div>
@@ -73,19 +120,15 @@ export function RuteoDemo() {
         </div>
 
         <aside className="rounded-2xl border border-linea bg-panel p-4">
-          <p className="text-sm font-medium">
-            {momento === "antes" ? "Plan por zonas fijas" : "Plan optimizado"}
-          </p>
-          <p className="mt-1 text-xs text-niebla">
-            {momento === "antes"
-              ? "La ciudad se parte en seis zonas y cada chofer va siempre al cliente más cercano. Es como se planifica a mano."
-              : "Un optimizador reparte los clientes y ordena las paradas respetando la capacidad de cada camión y el horario de entrega de cada cliente."}
-          </p>
+          <p className="text-sm font-medium">{titulo}</p>
+          <p className="mt-1 text-xs text-niebla">{explicacion}</p>
           <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
             <Dato nombre="Kilómetros" valor={dec(plan.km)} />
             <Dato nombre="Horas en ruta" valor={dec(plan.horas)} />
             <Dato nombre="Camiones" valor={String(plan.vehiculos)} />
             <Dato nombre="Ruta más larga" valor={`${Math.floor(plan.ruta_mas_larga_min / 60)} h ${plan.ruta_mas_larga_min % 60} min`} />
+            {tarde !== null && <Dato nombre="Tarde por día (simulado)" valor={decimales(tarde, 2)} />}
+            {vista === "recomendado" && rec && <Dato nombre="Sobre la cota" valor={`como mucho +${dec(rec.sobre_cota_pct)} %`} />}
           </div>
           <p className="mt-4 text-xs text-niebla">Toca un camión, o pasa sobre él, para resaltar su ruta en el mapa.</p>
           <ul className="mt-1 space-y-1 text-sm" onMouseLeave={() => setResaltada(null)}>
@@ -117,7 +160,7 @@ export function RuteoDemo() {
               )
             })}
           </ul>
-          {momento === "antes" && sobrecarga > 0 && (
+          {vista === "antes" && sobrecarga > 0 && (
             <p className="mt-3 text-xs text-coral">
               {sobrecarga} {sobrecarga === 1 ? "camión sale" : "camiones salen"} con más carga de la que admite: las zonas fijas
               no miran la capacidad.
@@ -125,6 +168,9 @@ export function RuteoDemo() {
           )}
         </aside>
       </div>
+
+      {datos.robustez && rec && <RuteoHolgura robustez={datos.robustez} recomendado={rec} />}
+      {datos.metodos && rec && <RuteoMetodos metodos={datos.metodos} recomendado={rec} />}
 
       {datos.escenarios && (
         <RuteoDias escenarios={datos.escenarios} recuperacion={datos.recuperacion} flota={datos.antes.vehiculos} />
