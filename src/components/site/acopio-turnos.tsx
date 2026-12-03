@@ -212,8 +212,12 @@ export function AcopioSensibilidad({ revisada }: { revisada: DecisionRevisada })
   const m = { izquierda: 8, derecha: 16 }
   const x = escala([ticks[0], ticks[ticks.length - 1]], [m.izquierda, Math.max(m.izquierda + 1, ancho - m.derecha)])
   const fila = 46
-  const alto = filas.length * fila + 26
   const titulo = (f: FilaSensibilidadHoraria) => (f.clave === "caso" ? "Supuestos del caso" : `${f.supuesto}: ${f.valor}`)
+  // En el celular, el rótulo largo va en dos renglones (el supuesto y su valor) y la fila crece.
+  const partido = (f: FilaSensibilidadHoraria) => f.clave !== "caso" && titulo(f).length * 6.4 > ancho - m.izquierda - 4
+  const ys: number[] = []
+  filas.forEach((f, i) => ys.push((i ? ys[i - 1] + fila : 30) + (partido(f) ? 14 : 0)))
+  const alto = (ys[ys.length - 1] ?? 0) + 42
   const enfocada = filas.find((f) => f.clave === activa)
 
   return (
@@ -244,8 +248,13 @@ export function AcopioSensibilidad({ revisada }: { revisada: DecisionRevisada })
               </g>
             ))}
             {filas.map((f, i) => {
-              const cy = i * fila + 30
+              const cy = ys[i]
               const cx = x(f.ahorro_frente_a_semanal_bs.fuera)
+              const valor = conSigno(f.ahorro_frente_a_semanal_bs.fuera)
+              // El valor va del lado de afuera del punto; si no cabe, del otro lado del cero.
+              const cabe = f.gana ? cx + 10 + valor.length * 6.2 <= ancho : cx - 10 - valor.length * 6.2 >= 0
+              const xValor = cabe ? cx + (f.gana ? 10 : -10) : x(0) + (f.gana ? -10 : 10)
+              const anclaValor = (f.gana ? cabe : !cabe) ? "start" : "end"
               const destacada = !f.gana || f.clave === "caso"
               const descripcion = `${titulo(f)}: ${f.gana ? "ahorran" : "cuestan"} ${bs(Math.abs(f.ahorro_frente_a_semanal_bs.fuera))} por campaña${f.gana ? "" : " más"}`
               return (
@@ -258,22 +267,30 @@ export function AcopioSensibilidad({ revisada }: { revisada: DecisionRevisada })
                   onFocus={() => setActiva(f.clave)}
                   onBlur={() => setActiva(null)}
                 >
-                  <rect x={0} y={cy - 26} width={ancho} height={fila} fill={activa === f.clave ? "#151c26" : "transparent"} />
-                  <text x={m.izquierda} y={cy - 12} fontSize={11.5} fill={destacada ? COLOR.papel : COLOR.niebla} fontWeight={destacada ? 600 : 400}>
-                    {titulo(f)}
-                  </text>
+                  <rect
+                    x={0}
+                    y={cy - 26 - (partido(f) ? 14 : 0)}
+                    width={ancho}
+                    height={fila + (partido(f) ? 14 : 0)}
+                    fill={activa === f.clave ? "#151c26" : "transparent"}
+                  />
+                  {partido(f) ? (
+                    <text x={m.izquierda} y={cy - 26} fontSize={11.5} fill={destacada ? COLOR.papel : COLOR.niebla} fontWeight={destacada ? 600 : 400}>
+                      <tspan x={m.izquierda}>{f.supuesto}:</tspan>
+                      <tspan x={m.izquierda} dy={14}>
+                        {f.valor}
+                      </tspan>
+                    </text>
+                  ) : (
+                    <text x={m.izquierda} y={cy - 12} fontSize={11.5} fill={destacada ? COLOR.papel : COLOR.niebla} fontWeight={destacada ? 600 : 400}>
+                      {titulo(f)}
+                    </text>
+                  )}
                   <line x1={x(0)} x2={cx} y1={cy} y2={cy} stroke={f.gana ? COLOR.petroleo : COLOR.coral} strokeWidth={2} />
                   <circle cx={cx} cy={cy} r={destacada ? 6 : 5} fill={f.gana ? COLOR.turquesa : COLOR.coral} stroke={COLOR.fondo} strokeWidth={2} />
                   {destacada && (
-                    <text
-                      x={cx + (f.gana ? 10 : -10)}
-                      y={cy}
-                      dy="0.32em"
-                      textAnchor={f.gana ? "start" : "end"}
-                      fontSize={11}
-                      fill={COLOR.papel}
-                    >
-                      {conSigno(f.ahorro_frente_a_semanal_bs.fuera)}
+                    <text x={xValor} y={cy} dy="0.32em" textAnchor={anclaValor} fontSize={11} fill={COLOR.papel}>
+                      {valor}
                     </text>
                   )}
                 </g>
@@ -284,7 +301,7 @@ export function AcopioSensibilidad({ revisada }: { revisada: DecisionRevisada })
         {enfocada && (
           <Punta
             x={x(enfocada.ahorro_frente_a_semanal_bs.fuera)}
-            y={filas.indexOf(enfocada) * fila + 30}
+            y={ys[filas.indexOf(enfocada)]}
             ancho={ancho}
           >
             <p className="font-mono text-sm text-papel tabular-nums">{conSigno(enfocada.ahorro_frente_a_semanal_bs.fuera)} por campaña</p>

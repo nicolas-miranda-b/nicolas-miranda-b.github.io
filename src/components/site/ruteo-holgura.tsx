@@ -105,7 +105,8 @@ export function RuteoHolgura({ robustez, recomendado }: { robustez: RobustezRute
           <p className="text-3xl font-medium">{decimales(plan.tardias_media, 2)}</p>
           <p className="text-niebla">
             entregas tarde por día en promedio, {holguraTexto(plan.holgura_min)}; alguna en el {dec(plan.p_alguna_tarde_pct)} % de los
-            días y {num(plan.tardias_p90)} o menos en 9 de cada 10.
+            días y{" "}
+            {plan.tardias_p90 === 0 ? "ninguna en 9 de cada 10" : `${num(plan.tardias_p90)} o menos en 9 de cada 10`}.
           </p>
           <p className="text-niebla">
             {num(plan.camiones)} camiones, {dec(plan.km)} km y Bs {num(plan.costo_bs)} por día.
@@ -219,10 +220,6 @@ export function RuteoMetodos({ metodos, recomendado }: { metodos: MetodosRuteo; 
               const nota = f.sobre === null ? "pasa la capacidad" : `como mucho +${dec(f.sobre)} %`
               return (
                 <g key={f.clave}>
-                  <text x={m.izquierda} y={y0 - 4} fontSize={11} fill={f.recomendado ? COLOR.papel : COLOR.niebla} fontWeight={f.recomendado ? 600 : 400}>
-                    {f.nombre}
-                    {f.incumple > 0 ? ` · ${f.incumple} fuera de horario` : ""}
-                  </text>
                   <path
                     d={`M${x(0)},${y0 + 2}H${x(0) + ancho_ - 4}Q${x(0) + ancho_},${y0 + 2} ${x(0) + ancho_},${y0 + 6}V${y0 + 14}Q${x(0) + ancho_},${y0 + 18} ${x(0) + ancho_ - 4},${y0 + 18}H${x(0)}Z`}
                     fill={color}
@@ -242,6 +239,23 @@ export function RuteoMetodos({ metodos, recomendado }: { metodos: MetodosRuteo; 
               strokeWidth={1.5}
               strokeDasharray="4 3"
             />
+            {/* Los rótulos van encima de la línea de la cota, con un borde del color del fondo para que se lean. */}
+            {filas.map((f, i) => (
+              <text
+                key={f.clave}
+                x={m.izquierda}
+                y={i * fila + 16}
+                fontSize={11}
+                fill={f.recomendado ? COLOR.papel : COLOR.niebla}
+                fontWeight={f.recomendado ? 600 : 400}
+                stroke={COLOR.fondo}
+                strokeWidth={3}
+                paintOrder="stroke"
+              >
+                {f.nombre}
+                {f.incumple > 0 ? ` · ${f.incumple} fuera de horario` : ""}
+              </text>
+            ))}
           </svg>
         )}
       </div>
