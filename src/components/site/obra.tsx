@@ -16,6 +16,7 @@ import {
 } from "recharts"
 
 import { CAJA, EJE } from "@/components/site/graficas"
+import { ObraFrontera, ObraTitular, ObraVerificacion, type Frontera, type Titular, type Verificacion } from "@/components/site/obra-decision"
 import { Cargando, Cifra, NotaDatos } from "@/components/site/ui"
 import { dec, num } from "@/lib/site/format"
 import { useCarga } from "@/lib/site/use-json"
@@ -81,6 +82,12 @@ type Obra = {
     formula_elegida?: string
     fecha_elegida?: string
   }
+  /** La decisión aplicada a la obra simulada en otros futuros (control-obra). */
+  verificacion?: Verificacion
+  /** Costo de cada decisión contra las semanas esperadas de término. */
+  frontera?: Frontera
+  /** Las cifras de apertura de la recomendada: el ahorro simulado primero, el del Monte Carlo al lado. */
+  titular?: Titular
 }
 
 /**
@@ -129,9 +136,21 @@ export function ObraDemo() {
   const replicas = enLasReplicas(datos)
   const lb = datos.linea_base.costo
   const reglaMasCerca = Math.abs(lb.valor - lb.real) < Math.abs(lb.eac - lb.real)
+  const verificada = (id: string) => datos.verificacion?.opciones.find((o) => o.id === id)
+  const recomendada = decisiones.opciones.find((o) => o.id === decisiones.recomendada)
+  const simulada = verificada(elegida.id)
 
   return (
     <div className="space-y-4">
+      {datos.titular && datos.verificacion && recomendada && (
+        <ObraTitular
+          titular={datos.titular}
+          nombre={recomendada.nombre}
+          cambios={recomendada.cambios}
+          futuros={datos.verificacion.futuros}
+          corte={corte.semana}
+        />
+      )}
       <div className="grid gap-3 sm:grid-cols-4">
         <Cifra valor={dos(ind.spi)} texto={`índice de plazo: por cada semana planificada se avanzan ${dec(ind.spi * 7)} días`} tono="coral" />
         <Cifra valor={dos(ind.cpi)} texto="índice de costo: cada boliviano gastado rinde menos de lo presupuestado" tono="coral" />
@@ -177,7 +196,7 @@ export function ObraDemo() {
           Cada semana de más cuesta {bs(decisiones.valor_semana.gastos_generales)} de gastos generales y, pasado el contrato,{" "}
           {bs(decisiones.valor_semana.multa)} de multa. El costo final suma lo que falta (al ritmo de costo de hoy), lo que cuesta la
           decisión, los gastos generales y la multa. Cada opción se compara por su costo esperado en {num(datos.montecarlo.corridas)}{" "}
-          obras simuladas, que cuenta también las semanas de atraso que pueden venir.
+          corridas de Monte Carlo con duraciones PERT, que cuentan también las semanas de atraso que pueden venir.
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {decisiones.opciones.map((o) => (
@@ -200,7 +219,11 @@ export function ObraDemo() {
               </p>
               <p className="font-mono text-sm tabular-nums">{bsM(o.costo_esperado)} esperado</p>
               <p className="mt-1 text-xs text-niebla">
-                {o.ahorro_esperado > 0 ? `ahorra ${bs(o.ahorro_esperado)} en promedio` : "la línea base de la comparación"}
+                {o.id === "nada"
+                  ? "la línea base de la comparación"
+                  : verificada(o.id)
+                    ? `ahorra ${bs(verificada(o.id)!.ahorro_simulado)} en la obra simulada (el Monte Carlo prometía ${bs(o.ahorro_esperado)})`
+                    : `ahorra ${bs(o.ahorro_esperado)} en promedio`}
               </p>
             </button>
           ))}
@@ -210,9 +233,12 @@ export function ObraDemo() {
           <div className="space-y-2 text-sm">
             <p>
               <span className="font-medium">{elegida.nombre}:</span> termina la semana {elegida.semana_fin} ({fecha(elegida.fecha_fin)})
-              si se cumple el cronograma, y en ese caso cuesta {bs(elegida.costo_final)} en total. Con los atrasos posibles, el costo
-              esperado es {bs(elegida.costo_esperado)}
-              {elegida.id !== "nada" ? `, ${bs(nada.costo_esperado - elegida.costo_esperado)} menos que no hacer nada` : ""}.
+              si se cumple el cronograma, y en ese caso cuesta {bs(elegida.costo_final)} en total. Con los atrasos posibles, el Monte
+              Carlo con que se elige le da un costo esperado de {bs(elegida.costo_esperado)}
+              {elegida.id !== "nada" ? ` (${bs(nada.costo_esperado - elegida.costo_esperado)} menos que no hacer nada)` : ""}.
+              {simulada && elegida.id !== "nada"
+                ? ` Aplicada a la obra simulada en ${num(datos.verificacion!.futuros)} futuros, ahorra ${bs(simulada.ahorro_simulado)} (IC 95 %: ${bs(simulada.ahorro_ic95[0])} a ${bs(simulada.ahorro_ic95[1])}).`
+                : ""}
             </p>
             {elegida.cambios.length > 0 && (
               <ul className="space-y-1 text-niebla">
@@ -225,22 +251,23 @@ export function ObraDemo() {
               </ul>
             )}
             <p className="text-niebla">
-              Con riesgo ({num(datos.montecarlo.corridas)} obras simuladas con duraciones PERT), termina a tiempo en el{" "}
+              Con riesgo ({num(datos.montecarlo.corridas)} corridas de Monte Carlo con duraciones PERT), termina a tiempo en el{" "}
               <span className={cn("font-mono", elegida.p_a_tiempo < 0.5 ? "text-coral" : "text-turquesa")}>
                 {dec(elegida.p_a_tiempo * 100)} %
               </span>{" "}
               de los casos; la mitad de las veces, antes de la semana {dec(elegida.p50)}, y 8 de cada 10, antes de la {dec(elegida.p80)}.
+              {simulada ? ` En la obra simulada, a tiempo en el ${dec(simulada.p_a_tiempo_simulado * 100)} % de los futuros.` : ""}
             </p>
           </div>
           <div>
-            <p className="text-sm font-medium">Semana de término en las obras simuladas</p>
+            <p className="text-sm font-medium">Semana de término en las corridas del Monte Carlo</p>
             <div className="mt-2 h-52">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={histograma} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
                   <CartesianGrid stroke="#232c38" vertical={false} />
                   <XAxis dataKey="semana" tick={EJE} tickLine={false} axisLine={{ stroke: "#232c38" }} />
                   <YAxis tick={EJE} tickLine={false} axisLine={false} />
-                  <Tooltip contentStyle={CAJA} labelFormatter={(s) => `Semana ${s}`} formatter={(v) => [`${num(Number(v))} obras`, "Terminan"]} />
+                  <Tooltip contentStyle={CAJA} labelFormatter={(s) => `Semana ${s}`} formatter={(v) => [`${num(Number(v))} corridas`, "Terminan"]} />
                   <ReferenceLine x={contrato} stroke="#ff6b5a" strokeDasharray="4 4" />
                   <Bar dataKey="corridas" isAnimationActive={false} fill="#2a6f73" />
                 </BarChart>
@@ -249,6 +276,14 @@ export function ObraDemo() {
           </div>
         </div>
       </div>
+
+      {datos.frontera && datos.titular && <ObraFrontera frontera={datos.frontera} titular={datos.titular} />}
+      {datos.verificacion && (
+        <ObraVerificacion
+          verificacion={datos.verificacion}
+          nombres={Object.fromEntries(decisiones.opciones.map((o) => [o.id, o.nombre]))}
+        />
+      )}
 
       <div className="rounded-2xl border border-linea bg-panel p-5">
         <p className="text-xs font-medium tracking-wide text-ambar uppercase">Contra las reglas de la obra</p>

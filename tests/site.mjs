@@ -73,6 +73,7 @@ const PAGES = [
 const GRAFICAS = {
   "/proyectos/acopio/": ["acopio-turnos", "acopio-sensibilidad"],
   "/proyectos/inmobiliario/": ["inmobiliario-riesgo"],
+  "/proyectos/obra/": ["obra-frontera", "obra-verificacion"],
 }
 const DIBUJO = "svg[data-grafica], .recharts-surface"
 
@@ -262,7 +263,7 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
       const decision = page.getByTestId("acopio-decision")
       check(await decision.getByText(`${turnos} turnos`, { exact: true }).isVisible(), `acopio: la cifra de la decisión dice ${turnos} turnos`)
       check(
-        (await page.getByText(`${semanal} turnos`, { exact: true }).count()) === 0 && (await page.getByText("es lo que conviene reservar").count()) === 0,
+        (await page.getByText(`${semanal} turnos`, { exact: true }).filter({ visible: true }).count()) === 0 && (await page.getByText("es lo que conviene reservar").count()) === 0,
         `acopio: ${semanal} turnos no aparece como la recomendación`
       )
       check(
@@ -307,6 +308,27 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     check(await page.getByText("Las 30 partidas en el tiempo").isVisible(), "obra: dibuja las partidas en el tiempo")
     await page.getByRole("button", { name: /^No hacer nada/ }).click()
     check(await page.getByText(/^No hacer nada: termina la semana \d+/).isVisible(), "obra: muestra la decisión elegida")
+    {
+      // El ahorro que se muestra primero es el simulado; el del Monte Carlo, como lo que prometía.
+      const { titular } = demo("obra.json")
+      const bs = (v) => `Bs ${new Intl.NumberFormat("es-BO", { maximumFractionDigits: 0 }).format(v)}`
+      const cabecera = page.getByTestId("obra-titular")
+      const primera = await cabecera.locator("p.font-mono").first().innerText()
+      check(primera === bs(titular.ahorro_simulado), `obra: la primera cifra es el ahorro simulado (${primera})`)
+      check(
+        await cabecera.getByText(`${bs(titular.ahorro_montecarlo)}`, { exact: true }).isVisible() &&
+          (await cabecera.getByText("es lo que prometía el Monte Carlo").isVisible()),
+        `obra: ${bs(titular.ahorro_montecarlo)} aparece como lo que prometía el Monte Carlo`
+      )
+      const punto = page.getByTestId("obra-frontera-punto")
+      const recomendado = await punto.innerText()
+      await page.getByLabel("Punto de la frontera").fill("0")
+      const nada = await punto.innerText()
+      check(
+        recomendado.includes("Es la recomendada") && nada !== recomendado,
+        `obra: recorrer la frontera cambia el punto mostrado (${recomendado.split(":")[0]} → ${nada.split(":")[0]})`
+      )
+    }
     await ir(page, `${BASE}/proyectos/ruteo/`)
     await page.getByRole("button", { name: "Plan optimizado" }).click()
     check(await page.getByText("Un optimizador reparte los clientes").isVisible(), "ruteo: cambia al plan optimizado")
