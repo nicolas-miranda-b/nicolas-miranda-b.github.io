@@ -196,7 +196,7 @@ export function RuteoMetodos({ metodos, recomendado }: { metodos: MetodosRuteo; 
       </p>
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-niebla">
         <Clave forma="barra" color={COLOR.ambar}>El recomendado</Clave>
-        <Clave forma="barra" color={COLOR.petroleo}>Cumple capacidad y horarios</Clave>
+        <Clave forma="barra" color={COLOR.turquesa}>Cumple capacidad y horarios</Clave>
         <Clave forma="barra" color={COLOR.gris}>Deja pedidos fuera de horario o pasa la capacidad</Clave>
         <Clave forma="linea" color={COLOR.papel}>Cota inferior</Clave>
       </div>
@@ -214,7 +214,7 @@ export function RuteoMetodos({ metodos, recomendado }: { metodos: MetodosRuteo; 
             {filas.map((f, i) => {
               const y0 = i * fila + 20
               const cumple = f.incumple === 0 && f.cajas === 0
-              const color = f.recomendado ? COLOR.ambar : cumple ? COLOR.petroleo : COLOR.gris
+              const color = f.recomendado ? COLOR.ambar : cumple ? COLOR.turquesa : COLOR.gris
               const ancho_ = Math.max(0, x(f.manejo) - x(0))
               const nota = f.sobre === null ? "pasa la capacidad" : `como mucho +${dec(f.sobre)} %`
               return (

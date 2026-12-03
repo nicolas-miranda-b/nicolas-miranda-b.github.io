@@ -317,7 +317,7 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
       const prob = page.getByTestId("inmobiliario-probabilidad")
       const alPedido = await prob.innerText()
       check(alPedido === `${Math.round(pedido.prob * 100)} %`, `inmobiliario: al precio pedido, ${alPedido} de llegar a la tasa exigida`)
-      await page.getByLabel("Precio del lote").fill("900000")
+      await page.getByRole("slider", { name: "Precio del lote" }).fill("900000")
       const caro = await prob.innerText()
       check(caro !== alPedido, `inmobiliario: mover el precio del lote cambia la probabilidad (${alPedido} → ${caro})`)
       await page.getByRole("button", { name: "Rangos asimétricos" }).click()
@@ -343,7 +343,7 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
       )
       const punto = page.getByTestId("obra-frontera-punto")
       const recomendado = await punto.innerText()
-      await page.getByLabel("Punto de la frontera").fill("0")
+      await page.getByRole("slider", { name: "Punto de la frontera" }).fill("0")
       const nada = await punto.innerText()
       check(
         recomendado.includes("Es la recomendada") && nada !== recomendado,
