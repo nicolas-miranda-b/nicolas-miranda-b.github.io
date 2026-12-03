@@ -72,6 +72,7 @@ const PAGES = [
 /** Las gráficas nuevas de cada proyecto (por su data-testid): tienen que dibujar en escritorio y en el celular. */
 const GRAFICAS = {
   "/proyectos/acopio/": ["acopio-turnos", "acopio-sensibilidad"],
+  "/proyectos/inmobiliario/": ["inmobiliario-riesgo"],
 }
 const DIBUJO = "svg[data-grafica], .recharts-surface"
 
@@ -283,6 +284,25 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     const caro = await page.getByText(/^USD [0-9.]+$/).first().innerText()
     check(maximo !== caro, `inmobiliario: el precio máximo cambia con el costo de obra (${maximo} → ${caro})`)
     check(await page.getByText("¿Qué haría rechazar el proyecto?").isVisible(), "inmobiliario: dice qué haría rechazar el proyecto")
+    {
+      // El veredicto en tres escalones y la probabilidad según lo que se pague por el lote.
+      const { veredicto } = demo("inmobiliario.json")
+      const pedido = veredicto.escalones.find((e) => e.clave === "pedido")
+      check(
+        await page.getByTestId("inmobiliario-veredicto").getByText(/conviene en el caso base, no con 80 % de confianza/).isVisible(),
+        "inmobiliario: el veredicto dice que conviene en el caso base, no con 80 % de confianza"
+      )
+      const prob = page.getByTestId("inmobiliario-probabilidad")
+      const alPedido = await prob.innerText()
+      check(alPedido === `${Math.round(pedido.prob * 100)} %`, `inmobiliario: al precio pedido, ${alPedido} de llegar a la tasa exigida`)
+      await page.getByLabel("Precio del lote").fill("900000")
+      const caro = await prob.innerText()
+      check(caro !== alPedido, `inmobiliario: mover el precio del lote cambia la probabilidad (${alPedido} → ${caro})`)
+      await page.getByRole("button", { name: "Rangos asimétricos" }).click()
+      const asimetrica = await prob.innerText()
+      check(asimetrica !== caro, `inmobiliario: la variante asimétrica cambia la probabilidad (${caro} → ${asimetrica})`)
+      if (SHOTS) await page.getByTestId("inmobiliario-riesgo").screenshot({ path: `${SHOTS}/escritorio-inmobiliario-riesgo.png` })
+    }
     await ir(page, `${BASE}/proyectos/obra/`)
     check(await page.getByText("Las 30 partidas en el tiempo").isVisible(), "obra: dibuja las partidas en el tiempo")
     await page.getByRole("button", { name: /^No hacer nada/ }).click()

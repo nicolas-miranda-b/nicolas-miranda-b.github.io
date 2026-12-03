@@ -15,6 +15,7 @@ import {
 } from "recharts"
 
 import { CAJA, EJE } from "@/components/site/graficas"
+import { InmobiliarioRiesgo, type Riesgo, type Veredicto } from "@/components/site/inmobiliario-riesgo"
 import { Cargando, Cifra, NotaDatos } from "@/components/site/ui"
 import { dec, num } from "@/lib/site/format"
 import { flujos, precioMaximoTerreno, type Parametros } from "@/lib/site/inmobiliario"
@@ -41,6 +42,10 @@ type Datos = {
     tir_capital_regla: number
     cadena: { clave: string; nombre: string; precio: number; cambio: number }[]
   }
+  /** Monte Carlo al precio pedido (factibilidad-inmobiliaria). */
+  riesgo?: Riesgo
+  /** La recomendación en tres escalones: equilibrio, precio pedido y el precio con la confianza exigida. */
+  veredicto?: Veredicto
 }
 
 type Quiebre = {
@@ -121,14 +126,45 @@ export function InmobiliarioDemo() {
   const holgura = maximo.precio - pedido
   const conviene = holgura >= 0
   const tocado = Object.keys(cambios).length > 0
+  const veredicto = datos.veredicto
+  const escalon = (clave: "equilibrio" | "pedido" | "confianza") => veredicto?.escalones.find((e) => e.clave === clave)
+  const equilibrio = escalon("equilibrio")
+  const alPedido = escalon("pedido")
+  const conConfianza = escalon("confianza")
+  const textoMaximo = tocado
+    ? "precio máximo con estos supuestos: pagándolo, tu capital rinde justo lo que exiges"
+    : `precio máximo del caso base: pagándolo, tu capital rinde justo lo que exiges${equilibrio ? `, con ${num(equilibrio.prob * 100)} % de probabilidad` : ""}`
+  const textoPedido = !conviene
+    ? "a ese precio no conviene"
+    : tocado
+      ? "con estos supuestos conviene, sin decir con qué probabilidad"
+      : alPedido && veredicto && alPedido.prob < veredicto.confianza_exigida
+        ? `conviene en el caso base, con ${num(alPedido.prob * 100)} % de probabilidad`
+        : "conviene en el caso base"
 
   return (
     <div className="space-y-4">
+      {veredicto && equilibrio && alPedido && conConfianza && datos.riesgo && (
+        <div className="rounded-2xl border border-ambar/50 bg-panel p-5 text-sm md:text-base" data-testid="inmobiliario-veredicto">
+          <p>
+            <span className="font-medium">
+              Veredicto: al precio pedido {veredicto.conviene_caso_base ? "conviene en el caso base" : "no conviene ni en el caso base"}
+              {alPedido.prob < veredicto.confianza_exigida ? `, no con ${num(veredicto.confianza_exigida * 100)} % de confianza` : ""}.
+            </span>{" "}
+            <span className="text-niebla">
+              Pagando el precio máximo del caso base ({usd(equilibrio.precio)}), la probabilidad de que tu capital rinda lo que exiges es{" "}
+              {num(equilibrio.prob * 100)} %; al precio pedido ({usd(alPedido.precio)}), {num(alPedido.prob * 100)} % (
+              {num(alPedido.prob_asimetrica * 100)} % con rangos asimétricos); para llegar a {num(conConfianza.prob * 100)} % habría que
+              pagar {usd(conConfianza.precio)}. Son {num(datos.riesgo.simulaciones)} simulaciones con todos los supuestos del caso.
+            </span>
+          </p>
+        </div>
+      )}
       <div className="grid gap-3 sm:grid-cols-4">
-        <Cifra valor={usd(maximo.precio)} texto="es lo máximo que conviene pagar por el lote" tono={conviene ? "ambar" : "coral"} />
+        <Cifra valor={usd(maximo.precio)} texto={textoMaximo} tono={conviene ? "ambar" : "coral"} />
         <Cifra
           valor={`${holgura >= 0 ? "+" : "−"}${usd(Math.abs(holgura))}`}
-          texto={`frente a los ${usd(pedido)} que pide el vendedor: ${conviene ? "conviene comprar" : "a ese precio no conviene"}`}
+          texto={`frente a los ${usd(pedido)} que pide el vendedor: ${textoPedido}`}
           tono={conviene ? "turquesa" : "coral"}
         />
         <Cifra valor={pct(resultado.tir_capital)} texto={`de retorno de tu capital al precio pedido (exiges ${num(parametros.tasa_exigida * 100)} %)`} />
@@ -205,6 +241,10 @@ export function InmobiliarioDemo() {
           </p>
         </div>
       </div>
+
+      {datos.riesgo && veredicto && (
+        <InmobiliarioRiesgo riesgo={datos.riesgo} veredicto={veredicto} tasa={datos.parametros.tasa_exigida} />
+      )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border border-linea bg-panel p-5">
