@@ -483,7 +483,7 @@ function Quintiles({ datos }: { datos: Censo }) {
         una fila propia, arriba (solo a la vista; el lector de pantalla lee el encabezado de la fila).
       */}
       <div className="mt-3 overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full text-sm max-sm:table-fixed">
           <caption className="sr-only">
             Indicadores por quintil de nivel socioeconómico, cada uno sobre su propio denominador
           </caption>
