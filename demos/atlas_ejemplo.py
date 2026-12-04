@@ -163,11 +163,12 @@ def main() -> None:
                 um2_final = round(usd / m2)
                 plausible = rnd.random() > 0.015
                 # El aviso a veces no dice la etapa ni los dormitorios: el contrato los deja en null.
+                # `url` va en null: el ejemplo no enlaza avisos reales.
                 etapa_aviso = etapa if rnd.random() > 0.08 else None
                 unidades.append({
                     "p": pid, "c": cid, "d": d if rnd.random() > 0.05 else None, "m2": m2, "usd": usd,
                     "um2": um2_final if plausible else None, "e": etapa_aviso,
-                    "fa": dia(primera, FECHA).isoformat(), "url": f"https://ejemplo.invalid/aviso/{aviso:04d}",
+                    "fa": dia(primera, FECHA).isoformat(), "url": None,
                 })
                 if plausible:
                     precios.append(um2_final)
@@ -195,7 +196,7 @@ def main() -> None:
             usd = round(um2 * m2 / 500) * 500
             unidades.append({
                 "p": None, "c": cid, "d": d, "m2": m2, "usd": usd, "um2": round(usd / m2), "e": etapa,
-                "fa": dia(PRIMERA, FECHA).isoformat(), "url": f"https://ejemplo.invalid/aviso/{aviso:04d}",
+                "fa": dia(PRIMERA, FECHA).isoformat(), "url": None,
             })
 
     oferta = []
@@ -264,6 +265,8 @@ def main() -> None:
             "unidades_sin_etapa": sum(u["e"] is None for u in unidades),
             "proyectos_con_entrega": sum(p["entrega"] is not None for p in proyectos),
             "coordenadas_sospechosas_excluidas": 37,
+            "unidades_con_ficha": sum(u["p"] is not None for u in unidades) // 3,
+            "saltos_absurdos_excluidos": 1,
         },
     }
     texto = json.dumps(datos, ensure_ascii=False, separators=(",", ":"))

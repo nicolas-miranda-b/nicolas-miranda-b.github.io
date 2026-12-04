@@ -52,7 +52,8 @@ export type UnidadAtlas = {
   um2: number | null
   e: Etapa | null
   fa: string
-  url: string
+  /** Ficha original del aviso; `null` en el JSON de ejemplo, para no enlazar avisos reales. */
+  url: string | null
 }
 
 export type OfertaCorredor = {
@@ -92,6 +93,8 @@ export type Atlas = {
     unidades_sin_etapa: number
     proyectos_con_entrega: number
     coordenadas_sospechosas_excluidas: number
+    unidades_con_ficha?: number
+    saltos_absurdos_excluidos?: number
   }
 }
 
@@ -122,6 +125,14 @@ export const NOMBRE_CAMBIO: Record<Cambio["tipo"], string> = {
   cambio_precio: "Cambio de precio",
   entrega_reprogramada: "Entrega reprogramada",
   deja_de_verse: "Deja de verse",
+}
+
+/** De dónde sale la entrega anunciada, en palabras. */
+export const FUENTE_ENTREGA: Record<string, string> = {
+  titulo: "el título del aviso",
+  ficha: "la ficha del aviso",
+  registro: "el registro curado",
+  modelo: "la lectura del aviso",
 }
 
 export const etapaDe = (e: Etapa | null): EtapaClave => e ?? "sd"

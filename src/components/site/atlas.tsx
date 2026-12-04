@@ -694,7 +694,7 @@ function Cambios({ datos }: { datos: Atlas }) {
                         <p className="text-xs text-niebla">
                           <span className="font-mono tabular-nums">{fechaTexto(x.fecha)}</span> · {NOMBRE_CAMBIO[x.tipo]}
                         </p>
-                        <p className="mt-0.5">{p ? nombreProyecto(p) : "Avisos sin proyecto asignado"}</p>
+                        <p className="mt-0.5">{p ? nombreProyecto(p) : "Sin proyecto asignado"}</p>
                         <p className="text-xs text-niebla">{x.detalle}</p>
                       </li>
                     )

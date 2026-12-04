@@ -7,6 +7,7 @@ import {
   type Atlas,
   type Caso,
   type Estadistica,
+  FUENTE_ENTREGA,
   NOMBRE_ETAPA,
   type ProyectoAtlas,
   enVentana,
@@ -201,7 +202,7 @@ export function LineaTiempo({ datos, caso }: { datos: Atlas; caso: Caso }) {
           <p className="font-medium text-papel">{nombreProyecto(sobre.p)}</p>
           <p className="text-niebla">
             {NOMBRE_ETAPA[etapaDe(sobre.p.etapa)]} · entrega {entregaTexto(sobre.p.entrega)}
-            {sobre.p.entrega?.fuente ? ` (según ${sobre.p.entrega.fuente === "titulo" ? "el título del aviso" : `la ${sobre.p.entrega.fuente}`})` : ""}
+            {sobre.p.entrega?.fuente ? ` (según ${FUENTE_ENTREGA[sobre.p.entrega.fuente] ?? sobre.p.entrega.fuente})` : ""}
           </p>
           <p className="text-niebla">
             {sobre.p.unidades_disponibles} disponibles de {sobre.p.unidades_anunciadas} anunciadas

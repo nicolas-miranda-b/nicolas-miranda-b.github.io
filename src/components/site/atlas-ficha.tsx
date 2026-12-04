@@ -23,6 +23,8 @@ import { num } from "@/lib/site/format"
 
 import { MiniMapa } from "./atlas-graficas"
 
+/** De dónde sale la entrega, en una palabra, para la tabla de competidores. */
+const FUENTE_CORTA: Record<string, string> = { titulo: "título", ficha: "ficha", registro: "registro", modelo: "lectura" }
 const usd = (v: number) => `USD ${num(Math.round(v))}`
 const miles = (v: number) => (v >= 1e6 ? `${(v / 1e6).toLocaleString("es-BO", { maximumFractionDigits: 2 })} M` : `${num(Math.round(v / 1000))} mil`)
 const pct = (parte: number, total: number) => (total ? `${Math.round((parte / total) * 100)} %` : "—")
@@ -289,7 +291,7 @@ export function AtlasFicha({
                     <td className="py-0.5">{NOMBRE_ETAPA[etapaDe(p.etapa)]}</td>
                     <td className="py-0.5">
                       {entregaTexto(p.entrega)}
-                      {p.entrega?.fuente ? ` (${p.entrega.fuente === "titulo" ? "título" : p.entrega.fuente})` : ""}
+                      {p.entrega?.fuente ? ` (${FUENTE_CORTA[p.entrega.fuente] ?? p.entrega.fuente})` : ""}
                     </td>
                     <td className="py-0.5 text-right">
                       {p.unidades_disponibles} / {p.unidades_anunciadas}

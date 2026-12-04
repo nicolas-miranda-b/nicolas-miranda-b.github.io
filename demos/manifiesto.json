@@ -7,8 +7,8 @@
   },
   "archivos": {
     "atlas.json": {
-      "sha256": "e932d98e6161657e01d6e17ad8ada3cf39a68dfb0262505657386655c30ecd7d",
-      "blob": "369ab5e0152b35b7bd1bd5f012da9874b90faa1f",
+      "sha256": "0c251cb5eadd67556016f08536d479855fa648192748f9cdd40a71b64fdf91c0",
+      "blob": "3d8cc349dee12eeb82d2ace6fa612352ecd0fa72",
       "repo": "nicolas-miranda-b/nicolas-miranda-b.github.io",
       "ruta": "demos/atlas_ejemplo.py",
       "como": "local"
