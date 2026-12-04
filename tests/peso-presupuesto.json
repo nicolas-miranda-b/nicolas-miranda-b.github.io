@@ -1,8 +1,8 @@
 {
-  "_": "Presupuesto de la portada en el celular emulado de tests/peso.mjs: medianas de 3 corridas. bytes y js en bytes transferidos (gzip), lcp_ms en milisegundos. Puesto el 2026-12-04 sobre la corrida 47410720509 (293.550 B, JS 185.832 B, LCP 1.156 ms): +15 % a los bytes y +25 % al LCP, que varía más entre corridas. Cómo se ajusta: README, «Peso de la portada».",
+  "_": "Presupuesto de la portada en el celular emulado de tests/peso.mjs: medianas de 3 corridas. bytes y js en bytes transferidos (gzip), lcp_ms en milisegundos. Puesto el 2026-12-04 sobre las corridas 47410720509 (293.550 B, JS 185.832 B, LCP 1.156 ms) y 47411972810 (mismos bytes, LCP 1.288 ms en un runner más lento): +15 % a los bytes y unos +25 % al LCP más lento visto (1.600 ms), porque el LCP cambia de un runner a otro y los bytes no. Cómo se ajusta: README, «Peso de la portada».",
   "celular": {
     "bytes": 337600,
     "js": 213800,
-    "lcp_ms": 1450
+    "lcp_ms": 1600
   }
 }

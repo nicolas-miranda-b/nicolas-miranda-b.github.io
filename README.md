@@ -72,7 +72,8 @@ tocan). Los dos se generan en `npm run build` y no se versionan.
 
 **Presupuesto.** `tests/peso-presupuesto.json` fija el máximo de las medianas del celular: `bytes`
 (total transferido), `js` y `lcp_ms`. Si alguna se pasa, el paso falla. Se puso con +15 % sobre lo
-medido para los bytes (que no varían entre corridas) y +25 % para el LCP (que sí). Para ajustarlo: mira
+medido para los bytes (que no varían entre corridas) y unos +25 % sobre el LCP más lento visto, porque el
+LCP sí cambia de un runner a otro (de 1.156 a 1.288 ms con los mismos bytes). Para ajustarlo: mira
 las medianas en el *Summary* de la última corrida, súbelo solo si el aumento se justifica (una sección
 nueva, por ejemplo) y dilo en el pull request con el enlace a la corrida; si algo baja de peso, bájalo
 también, con el mismo margen. Se corre a mano con `npm run build && node tests/peso.mjs`
