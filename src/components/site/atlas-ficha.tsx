@@ -98,7 +98,9 @@ export function AtlasFicha({
     corredor.estado === "borrador" ? `Polígono de ${corredor.nombre} en borrador: falta revisarlo a mano.` : null,
     "Cobertura: solo Century 21. La preventa que se vende fuera de portales no aparece; falta medirla contra los permisos del INE.",
     res.sinProyecto ? `${res.sinProyecto} comparables sin proyecto asignado.` : null,
-    enRevision ? `${enRevision} proyectos del corredor con marca de revisión (nombre repetido cerca u otra duda).` : null,
+    enRevision
+      ? `${enRevision} ${enRevision === 1 ? "proyecto del corredor con marca" : "proyectos del corredor con marca"} de revisión (nombre repetido cerca u otra duda).`
+      : null,
     insuficientes.length ? `Muestra insuficiente (n < 5) en: ${insuficientes.join(", ")}.` : null,
     datos.ejemplo ? "Datos de ejemplo: nada de esta ficha describe proyectos reales." : null,
   ].filter(Boolean) as string[]
@@ -172,18 +174,18 @@ export function AtlasFicha({
               <table className="mt-0.5 w-full border-collapse">
                 <tbody>
                   <tr className="border-t border-[#ddd]">
-                    <td className="py-0.5 pr-2">Unidades anunciadas</td>
+                    <td className="py-0.5 pr-2 whitespace-nowrap">Unidades anunciadas</td>
                     <td className="py-0.5 text-right tabular-nums">{num(res.anunciadas)}</td>
                     <td className="py-0.5 pl-2 text-[#555]">avisos únicos vistos alguna vez en los {res.proyectos.length} proyectos con comparables</td>
                   </tr>
                   <tr className="border-t border-[#ddd]">
-                    <td className="py-0.5 pr-2">Disponibilidad verificada</td>
+                    <td className="py-0.5 pr-2 whitespace-nowrap">Disponibilidad verificada</td>
                     <td className="py-0.5 text-right tabular-nums">{num(res.unidades.length)}</td>
                     <td className="py-0.5 pl-2 text-[#555]">comparables vistos en la corrida completa del {corte}</td>
                   </tr>
                   <tr className="border-t border-b border-[#ddd]">
-                    <td className="py-0.5 pr-2">Ventas confirmadas</td>
-                    <td className="py-0.5 text-right">sin evidencia</td>
+                    <td className="py-0.5 pr-2 whitespace-nowrap">Ventas confirmadas</td>
+                    <td className="py-0.5 text-right whitespace-nowrap">sin evidencia</td>
                     <td className="py-0.5 pl-2 text-[#555]">ninguna fuente pública citada</td>
                   </tr>
                 </tbody>
@@ -191,7 +193,7 @@ export function AtlasFicha({
             </section>
           </div>
           <figure>
-            <MiniMapa datos={datos} caso={caso} />
+            <MiniMapa datos={datos} caso={caso} className="mx-auto max-w-[260px] sm:max-w-none" />
             <figcaption className="mt-0.5 text-[9px] text-[#555]">
               Azul: preventa; naranja: en obra; verde azulado: a estrenar; gris: usado; contorno sin relleno: etapa sin dato.
               Borde negro: entrega en la ventana. Tamaño: unidades disponibles.
@@ -203,7 +205,8 @@ export function AtlasFicha({
           <h3 className="font-semibold uppercase tracking-wide text-[#555]">
             Comparables por tipología · precio pedido, n y percentiles
           </h3>
-          <table className="mt-0.5 w-full border-collapse tabular-nums">
+          <div className="overflow-x-auto">
+          <table className="mt-0.5 w-full min-w-[600px] border-collapse tabular-nums">
             <thead>
               <tr className="border-b border-[#999] text-left text-[#555]">
                 <th className="py-0.5 font-normal">Tipología</th>
@@ -251,6 +254,7 @@ export function AtlasFicha({
               </tr>
             </tbody>
           </table>
+          </div>
           <p className="mt-0.5 text-[9.5px] text-[#555]">
             Comparables: departamentos disponibles el {corte} en {corredor.nombre}, de las tipologías de la mezcla, de {caso.m2[0]} a{" "}
             {caso.m2[1]} m², en etapa {etapas}, de proyectos que entregan en la ventana
@@ -266,7 +270,8 @@ export function AtlasFicha({
           {res.competidores.length === 0 ? (
             <p className="mt-0.5">Ningún proyecto del corredor anuncia una entrega dentro de la ventana.</p>
           ) : (
-            <table className="mt-0.5 w-full border-collapse tabular-nums">
+            <div className="overflow-x-auto">
+            <table className="mt-0.5 w-full min-w-[600px] border-collapse tabular-nums">
               <thead>
                 <tr className="border-b border-[#999] text-left text-[#555]">
                   <th className="py-0.5 font-normal">Proyecto</th>
@@ -295,6 +300,7 @@ export function AtlasFicha({
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </section>
 

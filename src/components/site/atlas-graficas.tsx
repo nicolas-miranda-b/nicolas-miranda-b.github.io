@@ -43,23 +43,28 @@ export function LineaTiempo({ datos, caso }: { datos: Atlas; caso: Caso }) {
   const corte = mesDeFecha(datos.fecha_datos)
   const desde = Math.min(corte, caso.entrega - caso.ventana) - 2
   const hasta = Math.max(caso.entrega + caso.ventana, ...fechados.map((p) => rangoEntrega(p.entrega)![1])) + 3
-  const angosta = ancho < 560
-  const izquierda = angosta ? 112 : 176
+  // En pantallas angostas el nombre va arriba de su barra y la gráfica usa todo el ancho.
+  const angosta = ancho < 520
+  const izquierda = angosta ? 8 : Math.min(210, Math.max(150, Math.round(ancho * 0.3)))
   const derecha = 14
-  const fila = 30
+  const fila = angosta ? 42 : 32
   const arriba = 40
-  const alto = arriba + Math.max(1, fechados.length) * fila + 64
+  const columnas = Math.max(1, Math.floor((ancho - izquierda - derecha - 8) / 15))
+  const filasPuntos = Math.max(1, Math.ceil(sinFecha.length / columnas))
+  const finFilas = arriba + Math.max(1, fechados.length) * fila + 10
+  const baseSinFecha = finFilas + (angosta ? 36 : 22)
+  const alto = baseSinFecha + (filasPuntos - 1) * 15 + 30
   const x = escala([desde, hasta], [izquierda, Math.max(izquierda + 40, ancho - derecha)])
   const anios: number[] = []
   for (let a = Math.ceil(desde / 12); a * 12 <= hasta; a += 1) anios.push(a)
   const inicioVentana = caso.entrega - caso.ventana
   const finVentana = caso.entrega + caso.ventana + 1
-  const ySinFecha = arriba + Math.max(1, fechados.length) * fila + 22
   const etiqueta = (p: ProyectoAtlas) => {
     const nombre = nombreProyecto(p)
-    const cabe = Math.floor((izquierda - 12) / 6.4)
+    const cabe = Math.floor(((angosta ? ancho : izquierda) - 14) / 6.2)
     return nombre.length > cabe ? `${nombre.slice(0, cabe - 1)}…` : nombre
   }
+  const separacion = x(caso.entrega + 0.5) - x(corte + 0.5)
   const compiten = fechados.filter((p) => enVentana(p, caso))
 
   return (
@@ -74,17 +79,17 @@ export function LineaTiempo({ datos, caso }: { datos: Atlas; caso: Caso }) {
           className="block"
         >
           {/* La ventana y la entrega propia. */}
-          <rect x={x(inicioVentana)} y={arriba - 8} width={x(finVentana) - x(inicioVentana)} height={alto - arriba - 46} fill={COLOR.ambar} opacity={0.1} />
+          <rect x={x(inicioVentana)} y={arriba - 8} width={x(finVentana) - x(inicioVentana)} height={finFilas - arriba + 8} fill={COLOR.ambar} opacity={0.1} />
           {anios.map((a) => (
             <g key={a}>
-              <line x1={x(a * 12)} x2={x(a * 12)} y1={arriba - 8} y2={ySinFecha - 12} stroke={COLOR.linea} strokeWidth={1} />
+              <line x1={x(a * 12)} x2={x(a * 12)} y1={arriba - 8} y2={finFilas} stroke={COLOR.linea} strokeWidth={1} />
               <text x={x(a * 12) + 3} y={arriba - 14} fill={COLOR.niebla} fontSize={11} className="tabular-nums">
                 {a}
               </text>
             </g>
           ))}
-          <line x1={x(corte + 0.5)} x2={x(corte + 0.5)} y1={arriba - 8} y2={ySinFecha - 12} stroke={COLOR.niebla} strokeWidth={1} />
-          <line x1={x(caso.entrega + 0.5)} x2={x(caso.entrega + 0.5)} y1={arriba - 8} y2={ySinFecha - 12} stroke={COLOR.ambar} strokeWidth={2} />
+          <line x1={x(corte + 0.5)} x2={x(corte + 0.5)} y1={arriba - 8} y2={finFilas} stroke={COLOR.niebla} strokeWidth={1} />
+          <line x1={x(caso.entrega + 0.5)} x2={x(caso.entrega + 0.5)} y1={arriba - 8} y2={finFilas} stroke={COLOR.ambar} strokeWidth={2} />
           <text
             x={x(caso.entrega + 0.5)}
             y={12}
@@ -94,9 +99,11 @@ export function LineaTiempo({ datos, caso }: { datos: Atlas; caso: Caso }) {
           >
             Tu entrega · {mesTexto(caso.entrega)}
           </text>
-          <text x={izquierda - 8} y={12} fill={COLOR.niebla} fontSize={11} textAnchor="end">
-            Corte {mesTexto(corte)}
-          </text>
+          {separacion > 150 && (
+            <text x={x(corte + 0.5)} y={12} fill={COLOR.niebla} fontSize={11} textAnchor={anclaX(x(corte + 0.5), `Corte ${mesTexto(corte)}`, ancho)}>
+              Corte {mesTexto(corte)}
+            </text>
+          )}
 
           {fechados.length === 0 && (
             <text x={izquierda} y={arriba + 18} fill={COLOR.niebla} fontSize={12}>
@@ -105,7 +112,7 @@ export function LineaTiempo({ datos, caso }: { datos: Atlas; caso: Caso }) {
           )}
           {fechados.map((p, i) => {
             const [r0, r1] = rangoEntrega(p.entrega)!
-            const y = arriba + i * fila + fila / 2
+            const y = arriba + i * fila + (angosta ? 28 : fila / 2)
             const dentro = enVentana(p, caso) === true
             const color = COLOR_ETAPA[etapaDe(p.etapa)]
             const inicio = Math.max(desde, mesDeFecha(p.primera_vez))
@@ -128,8 +135,14 @@ export function LineaTiempo({ datos, caso }: { datos: Atlas; caso: Caso }) {
                 onBlur={() => setSobre(null)}
                 className="outline-none focus-visible:[&>rect:first-child]:stroke-ambar"
               >
-                <rect x={0} y={y - fila / 2} width={ancho} height={fila} fill="transparent" stroke="transparent" />
-                <text x={izquierda - 8} y={y + 4} textAnchor="end" fill={dentro ? COLOR.papel : COLOR.niebla} fontSize={12}>
+                <rect x={0} y={arriba + i * fila} width={ancho} height={fila} fill="transparent" stroke="transparent" />
+                <text
+                  x={angosta ? izquierda : izquierda - 8}
+                  y={angosta ? y - 11 : y + 4}
+                  textAnchor={angosta ? "start" : "end"}
+                  fill={dentro ? COLOR.papel : COLOR.niebla}
+                  fontSize={12}
+                >
                   {etiqueta(p)}
                 </text>
                 <line x1={x(inicio)} x2={fin} y1={y} y2={y} stroke={color} strokeWidth={4} strokeLinecap="round" opacity={0.55} />
@@ -150,14 +163,19 @@ export function LineaTiempo({ datos, caso }: { datos: Atlas; caso: Caso }) {
           })}
 
           {/* Carril de los que no anuncian fecha. */}
-          <line x1={0} x2={ancho} y1={ySinFecha - 12} y2={ySinFecha - 12} stroke={COLOR.linea} />
-          <text x={izquierda - 8} y={ySinFecha + 14} textAnchor="end" fill={COLOR.papel} fontSize={12}>
+          <line x1={0} x2={ancho} y1={finFilas} y2={finFilas} stroke={COLOR.linea} />
+          <text
+            x={angosta ? izquierda : izquierda - 8}
+            y={angosta ? finFilas + 20 : baseSinFecha + 4}
+            textAnchor={angosta ? "start" : "end"}
+            fill={COLOR.papel}
+            fontSize={12}
+          >
             Sin fecha anunciada
           </text>
           {sinFecha.map((p, i) => {
-            const columnas = Math.max(1, Math.floor((ancho - izquierda - derecha) / 15))
             const cx = izquierda + 8 + (i % columnas) * 15
-            const cy = ySinFecha + 10 + Math.floor(i / columnas) * 15
+            const cy = baseSinFecha + Math.floor(i / columnas) * 15
             const color = COLOR_ETAPA[etapaDe(p.etapa)]
             return (
               <circle
@@ -173,8 +191,8 @@ export function LineaTiempo({ datos, caso }: { datos: Atlas; caso: Caso }) {
               </circle>
             )
           })}
-          <text x={izquierda} y={ySinFecha + 38} fill={COLOR.niebla} fontSize={11}>
-            {sinFecha.length} proyectos; no se estima su entrega.
+          <text x={izquierda} y={baseSinFecha + (filasPuntos - 1) * 15 + 24} fill={COLOR.niebla} fontSize={11}>
+            {sinFecha.length} {sinFecha.length === 1 ? "proyecto" : "proyectos"}; no se estima su entrega.
           </text>
         </svg>
       )}

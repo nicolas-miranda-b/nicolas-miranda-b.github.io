@@ -186,7 +186,8 @@ async function atlasDelSuelo(page, label) {
   await page.getByLabel("Monoambiente", { exact: true }).fill("0")
   await page.getByLabel("3 dormitorios", { exact: true }).fill("40")
   const despues = await comparables.innerText()
-  const cifra = (texto) => texto.split(NL).slice(0, 3).join(" ")
+  // La segunda cifra: cuántos departamentos son comparables.
+  const cifra = (texto) => texto.split(NL).filter(Boolean)[2]
   check(antes !== despues, `atlas: cambiar la mezcla cambia los comparables (${cifra(antes)} → ${cifra(despues)})`)
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${label}-atlas-mezcla.png`, fullPage: true })
   await page.getByRole("button", { name: "Ficha para comité" }).click()
