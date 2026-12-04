@@ -604,6 +604,82 @@ export type HexCenso = {
   auto: number | null
   /** Personas que pone la mejor regla de reparto (solo en los `h`). */
   est: number | null
+  /**
+   * Intervalo de Wilson al 95 %, en % entero: [sup_bajo, sup_alto, seg_bajo, seg_alto, int_bajo,
+   * int_alto, auto_bajo, auto_alto]. `null` en los sin dato; en los `g`, el del grupo.
+   */
+  ic: [number, number, number, number, number, number, number, number] | null
+  /** 1 si alguno de los cuatro intervalos mide más que `resumen.ruido.umbral_pp`. */
+  r: 0 | 1 | null
+  /** Clúster LISA del error de `regla_mapa`; `null` fuera del análisis (sin ficha propia o sin vecinos). */
+  cl: ClusterCenso | null
+}
+
+/** AA: la regla pone gente de más en el hexágono y en sus vecinos; BB: de menos; AB y BA: mixtos; ns: no significativo. */
+export type ClusterCenso = "AA" | "BB" | "AB" | "BA" | "ns"
+
+/** Una columna de la tabla por quintil: qué se cuenta y sobre qué. */
+export type IndicadorQuintil = {
+  clave: string
+  nombre: string
+  descripcion: string
+  numerador: string[]
+  denominador: string
+  definicion_denominador: string
+}
+
+/** La tabla por quintil de NSE del README: `pct` = 100 × `num` / `den`, con las sumas del quintil. */
+export type QuintilesCenso = {
+  nota: string
+  indicadores: IndicadorQuintil[]
+  filas: {
+    nse: number
+    hexagonos: number
+    personas: number
+    valores: Record<string, { pct: number; num: number; den: number }>
+  }[]
+}
+
+/** Un clúster LISA del error de la regla del mapa. */
+export type ClusterResumen = {
+  hexagonos: number
+  personas_censo: number
+  personas_regla: number
+  distancia_mediana_km: number
+}
+
+/** I de Moran global y clústeres LISA del error de `regla_mapa`. */
+export type AutocorrelacionCenso = {
+  regla: string
+  error: string
+  vecinos: string
+  permutaciones: number
+  semilla: number
+  alfa: number
+  hexagonos: number
+  islas: number
+  moran_i: number
+  esperado: number
+  p: number
+  z: number
+  clusteres: Record<"AA" | "BB" | "AB" | "BA", ClusterResumen>
+  no_significativos: number
+  clusteres_azar: Record<"AA" | "BB" | "AB" | "BA", number>
+}
+
+/** Hexágonos con algún porcentaje ruidoso: intervalo de Wilson al 95 % más ancho que `umbral_pp`. */
+export type RuidoCenso = {
+  metodo: string
+  umbral_pp: number
+  hexagonos: number
+  personas: number
+  hexagonos_ruidosos: number
+  personas_ruidosos: number
+  grupo_r7_ruidosos: number
+  grupo_r7: number
+  salto_max_quintiles_pp: number
+  por_indicador: Record<"sup" | "seg" | "int" | "auto", { ruidosos: number; ancho_mediano_pp: number; ancho_p90_pp: number }>
+  sensibilidad_quintiles: { max_cambio_pp: number; indicador: string; quintil: number; celdas_que_cambian_al_entero: number; celdas: number }
 }
 
 /** Cuánto se equivoca una regla de reparto a una resolución H3. */
@@ -635,8 +711,13 @@ export type Censo = {
     coherencia: { hexagonos: number; personas_coinciden: number; hogares_coinciden: number; seguro_faltante: number }
     nse: { componentes: string[]; alfa_cronbach: number; correlacion_min: number; estabilidad_min: number }
     linea_base: { n_mas_poblados: number; mejor_regla: string; reglas: ReglaCenso[] }
+    autocorrelacion: AutocorrelacionCenso
+    ruido: RuidoCenso
   }
   reglas: { clave: string; nombre: string; descripcion: string }[]
   regla_mapa: string
   hexagonos: HexCenso[]
+  quintiles: QuintilesCenso
+  /** Qué quiere decir cada código de `cl`. */
+  clusteres: Record<ClusterCenso, string>
 }
