@@ -60,6 +60,8 @@ export function HeroMap({ className }: { className?: string }) {
           alt=""
           aria-hidden
           decoding="async"
+          // Es lo más grande de la pantalla del celular (su LCP): que se pida junto con el CSS, no después.
+          fetchPriority="high"
           className="h-full w-full object-cover"
           elementtiming="heroe-primer-cuadro"
         />
