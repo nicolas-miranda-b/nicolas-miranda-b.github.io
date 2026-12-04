@@ -52,6 +52,7 @@ export function HexMap({
   interactivo = true,
   girar = false,
   vistaInicial,
+  marca,
   className,
 }: {
   datos: Geomodelo
@@ -62,6 +63,8 @@ export function HexMap({
   interactivo?: boolean
   girar?: boolean
   vistaInicial?: Partial<MapViewState>
+  /** Nombre de un `performance.mark` que se pone al dibujar el primer cuadro (lo lee tests/peso.mjs). */
+  marca?: string
   className?: string
 }) {
   // En pantallas angostas la ciudad entera tiene que caber: se aleja la cámara.
@@ -71,6 +74,7 @@ export function HexMap({
     return angosta ? { ...base, zoom: base.zoom - 0.95 } : base
   })
   const tocado = useRef(false)
+  const marcado = useRef(false)
   const quieto = useMenosMovimiento()
 
   // Giro lento mientras nadie toca el mapa: deja ver el relieve. No gira si el sistema pide menos movimiento.
@@ -169,6 +173,12 @@ export function HexMap({
         touchAction={interactivo ? "pan-y" : "manipulation"}
         layers={capas}
         getCursor={({ isHovering }) => (isHovering ? "pointer" : "grab")}
+        onAfterRender={() => {
+          if (marca && !marcado.current) {
+            marcado.current = true
+            performance.mark(marca)
+          }
+        }}
         style={{ position: "relative", width: "100%", height: "100%" }}
       />
     </div>

@@ -18,6 +18,7 @@ export function HeroMap({ className }: { className?: string }) {
       vias={vias}
       interactivo={false}
       girar
+      marca="heroe-primer-cuadro"
       vistaInicial={{ zoom: 11.15, pitch: 56, latitude: -17.795 }}
       className={className}
     />
