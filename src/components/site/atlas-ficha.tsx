@@ -214,8 +214,8 @@ export function AtlasFicha({
             <thead>
               <tr className="border-b border-[#999] text-left text-[#555]">
                 <th className="w-[15%] py-0.5 font-normal">Tipología</th>
-                <th className="py-0.5 text-right font-normal">Tus deptos</th>
-                <th className="py-0.5 text-right font-normal">n</th>
+                <th className="w-[10%] py-0.5 text-right font-normal">Tus deptos</th>
+                <th className="w-[7%] py-0.5 text-right font-normal">n</th>
                 <th className="py-0.5 text-right font-normal">USD/m² mediana</th>
                 <th className="py-0.5 text-right font-normal">p10–p90</th>
                 <th className="py-0.5 text-right font-normal">Precio total mediana</th>
