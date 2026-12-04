@@ -232,7 +232,7 @@ function MercadoYTiempo({
       <div className="grid gap-4 lg:grid-cols-[1.05fr_1fr]">
         <div className="relative overflow-hidden rounded-2xl border border-linea bg-panel">
           <AtlasMap datos={datos} vias={vias} caso={caso} className="h-[380px] lg:h-[460px]" />
-          <p className="pointer-events-none absolute bottom-2 left-2 rounded-lg bg-tinta/80 px-2.5 py-1 text-xs text-niebla">
+          <p className="pointer-events-none absolute top-2 left-2 max-w-[calc(100%-1rem)] rounded-lg bg-tinta/80 px-2.5 py-1 text-xs text-niebla">
             Cada punto, en el centro de su hexágono de ~0,1 km², no en la dirección exacta
           </p>
         </div>

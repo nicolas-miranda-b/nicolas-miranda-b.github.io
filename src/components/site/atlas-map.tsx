@@ -23,7 +23,7 @@ import { COLOR_ETAPA_RGB } from "./atlas-colores"
 type Color = [number, number, number, number]
 
 // Equipetrol, la Zona Norte y el Urubó, al otro lado del Piraí, en el mismo cuadro.
-const VISTA: MapViewState = { longitude: -63.2095, latitude: -17.7405, zoom: 11.8, pitch: 0, bearing: 0 }
+const VISTA: MapViewState = { longitude: -63.2095, latitude: -17.7445, zoom: 11.8, pitch: 0, bearing: 0 }
 
 /** Radio en píxeles: crece con la raíz de las unidades disponibles, para que el área sea proporcional. */
 export const radioDe = (p: ProyectoAtlas) => 3.5 + 1.6 * Math.sqrt(p.unidades_disponibles)
