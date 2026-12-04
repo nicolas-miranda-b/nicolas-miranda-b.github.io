@@ -311,6 +311,90 @@ async function atlasDelSuelo(page, label) {
   check((await page.getByTestId("atlas-ficha").count()) === 0, "atlas: Escape cierra la ficha")
 }
 
+/**
+ * El panel de lote del Atlas: se abre con el teclado desde la lista, muestra las reglas «por verificar»,
+ * la capacidad del JSON, el precio máximo precalculado y, si se cambia el lote, pide `atlas lote` en vez
+ * de estimarlo. La hoja del lote se imprime en una sola A4. Corre con la página ya abierta.
+ */
+async function atlasLote(page, label) {
+  const atlas = demo("atlas.json")
+  const lote = atlas.lotes_ejemplo?.[0]
+  if (!lote) return check(false, "atlas: el JSON no trae lotes de ejemplo")
+  const entero = new Intl.NumberFormat("es-BO", { maximumFractionDigits: 0 })
+  const lista = page.locator("#atlas-lote-elegir")
+  await lista.scrollIntoViewIfNeeded()
+  await lista.focus()
+  await page.keyboard.press("ArrowDown")
+  const panel = page.getByTestId("atlas-lote-panel")
+  await panel.waitFor({ timeout: 5000 }).catch(() => undefined)
+  check(
+    (await panel.isVisible()) && (await lista.inputValue()) === lote.id,
+    `atlas: el panel del lote se abre con el teclado desde la lista (${await lista.inputValue()})`
+  )
+
+  const zona = atlas.normativa.find((z) => z.zona === lote.zona)
+  const porVerificar = zona.reglas.filter((r) => r.estado === "por_verificar")
+  const caja = page.getByTestId("atlas-lote-por-verificar")
+  let visibles = 0
+  for (const r of porVerificar) if (await caja.getByText(r.nombre, { exact: true }).first().isVisible().catch(() => false)) visibles += 1
+  check(
+    porVerificar.length > 0 && visibles === porVerificar.length,
+    `atlas: las reglas «por verificar» de la zona están a la vista (${visibles} de ${porVerificar.length})`
+  )
+
+  // Sin cambios, la capacidad es la del JSON y el precio máximo, el precalculado.
+  const config = lote.configuraciones.find((c) => c.nombre.startsWith("Mixta")) ?? lote.configuraciones[0]
+  const capacidad = page.getByTestId("atlas-lote-capacidad")
+  const textoCapacidad = (await capacidad.innerText()).replace(/\s+/g, " ")
+  check(
+    [config.capacidad.huella_m2, config.capacidad.m2_construidos, config.capacidad.m2_vendibles_usados].every((v) =>
+      textoCapacidad.includes(`${entero.format(Math.round(v))} m²`)
+    ) && textoCapacidad.includes(`${config.capacidad.pisos} pisos`),
+    `atlas: la capacidad en la página es la del JSON (${config.nombre}: ${config.capacidad.pisos} pisos)`
+  )
+  const precio = page.getByTestId("atlas-lote-precio")
+  const esperado = config.precio_maximo === null ? "no hay precio máximo" : `USD ${entero.format(Math.round(config.precio_maximo))}`
+  check((await precio.innerText()).includes(esperado), `atlas: el precio máximo es el precalculado del JSON (${esperado})`)
+  if (SHOTS) await panel.screenshot({ path: `${SHOTS}/${label}-atlas-lote.png`, style: SIN_CABECERA })
+
+  // Con el lote cambiado, la capacidad se recalcula y el precio pide `atlas lote`.
+  await page.getByLabel("Superficie (m²)").fill(String(lote.lote.superficie + 300))
+  const recalculada = (await capacidad.innerText()).replace(/\s+/g, " ")
+  const textoPrecio = await precio.innerText()
+  check(recalculada !== textoCapacidad, "atlas: cambiar la superficie recalcula la capacidad en el navegador")
+  check(
+    textoPrecio.includes("atlas lote --zona") && !textoPrecio.includes(esperado),
+    "atlas: con el lote cambiado, el precio máximo pide «recalcular con atlas lote» y no se estima"
+  )
+  if (SHOTS) await panel.screenshot({ path: `${SHOTS}/${label}-atlas-lote-cambiado.png`, style: SIN_CABECERA })
+  await page.getByRole("button", { name: "Volver al lote de ejemplo" }).click()
+  check((await precio.innerText()).includes(esperado), "atlas: «Volver al lote de ejemplo» trae de vuelta el precio precalculado")
+
+  await page.getByRole("button", { name: "Hoja del lote para imprimir" }).click()
+  const hoja = page.getByTestId("atlas-hoja-lote")
+  await hoja.waitFor({ timeout: 5000 }).catch(() => undefined)
+  check(
+    await hoja.getByText("No reemplaza una consulta al municipio ni un estudio de suelo").first().isVisible(),
+    "atlas: la hoja del lote se abre con el aviso"
+  )
+  if (label === "escritorio") {
+    await page.emulateMedia({ media: "print" })
+    const pdf = await page.pdf({ format: "A4", preferCSSPageSize: true, path: SHOTS ? `${SHOTS}/impresion-atlas-lote.pdf` : undefined })
+    const paginas = Number(pdf.toString("latin1").match(/\/Count\s+(\d+)/)?.[1] ?? 0)
+    check(paginas === 1, `atlas: la hoja del lote se imprime en una sola hoja A4 (${paginas})`)
+    if (SHOTS) {
+      await page.setViewportSize({ width: 794, height: 1123 })
+      await page.screenshot({ path: `${SHOTS}/impresion-atlas-lote.png`, fullPage: true })
+      await page.setViewportSize({ width: 1440, height: 900 })
+    }
+    await page.emulateMedia({ media: "screen" })
+  } else if (SHOTS) {
+    await page.screenshot({ path: `${SHOTS}/${label}-atlas-hoja-lote.png` })
+  }
+  await page.keyboard.press("Escape")
+  check((await page.getByTestId("atlas-hoja-lote").count()) === 0, "atlas: Escape cierra la hoja del lote")
+}
+
 for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390, 844]]) {
   // Con «menos movimiento», el mapa del inicio no gira solo. La prueba dibuja sin placa de video, y
   // con el mapa girando la página dejaba de responder después de una captura: la navegación siguiente
@@ -351,6 +435,7 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     if (path === "/") await empresasDelInicio(page, label)
     if (path === "/proyectos/geomodelo/" && existsSync(join(OUT, "demos", "geomodelo.json"))) await fichasDelCenso(page, label)
     if (path === "/proyectos/atlas/") await atlasDelSuelo(page, label)
+    if (path === "/proyectos/atlas/") await atlasLote(page, label)
     if (path === "/proyectos/censo/") await censoClaves(page, label)
   }
   if (label === "escritorio") {

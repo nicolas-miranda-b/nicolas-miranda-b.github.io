@@ -39,6 +39,7 @@ import { cn } from "@/lib/utils"
 
 import { COLOR_DORMITORIOS, COLOR_ETAPA } from "./atlas-colores"
 import { AtlasFicha } from "./atlas-ficha"
+import { AtlasLote, lotesDelCorredor } from "./atlas-lote"
 import { BarraPartes, LineaTiempo, RangoPorTipo } from "./atlas-graficas"
 
 const AtlasMap = dynamic(() => import("./atlas-map").then((m) => m.AtlasMap), { ssr: false })
@@ -73,6 +74,7 @@ export function AtlasDemo() {
   const vias = useJson<Via[]>("/demos/vias.json")
   const [caso, setCaso] = useState<Caso>(CASO_INICIAL)
   const [ficha, setFicha] = useState(false)
+  const [loteId, setLoteId] = useState<string | null>(null)
   const botonFicha = useRef<HTMLButtonElement>(null)
   const indice = useMemo(() => (datos ? indexar(datos) : null), [datos])
   const res = useMemo(() => (datos && indice ? resumen(datos, indice, caso) : null), [datos, indice, caso])
@@ -81,6 +83,18 @@ export function AtlasDemo() {
   const cambiar = (parcial: Partial<Caso>) => setCaso((c) => ({ ...c, ...parcial }))
   const corredor = indice.corredores.get(caso.corredor)!
   const corte = fechaTexto(datos.fecha_datos)
+  // Tocar un corredor en el mapa abre su primer lote de ejemplo y lleva el foco al panel.
+  const abrirLote = (id: string) => {
+    const lote = lotesDelCorredor(datos, id)[0]
+    if (!lote) return
+    setLoteId(lote.id)
+    requestAnimationFrame(() => {
+      const titulo = document.getElementById("atlas-lote")
+      const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      titulo?.scrollIntoView({ behavior: quieto ? "auto" : "smooth", block: "start" })
+      titulo?.focus({ preventScroll: true })
+    })
+  }
 
   return (
     <div className="space-y-6">
@@ -150,11 +164,13 @@ export function AtlasDemo() {
         />
       </div>
 
-      <MercadoYTiempo datos={datos} vias={vias} caso={caso} competidores={res.competidores.length} />
+      <MercadoYTiempo datos={datos} vias={vias} caso={caso} competidores={res.competidores.length} onCorredor={abrirLote} />
 
       <Mezcla datos={datos} caso={caso} cambiar={cambiar} res={res} corte={corte} onFicha={() => setFicha(true)} botonFicha={botonFicha} />
 
       <DosCorredores datos={datos} caso={caso} />
+
+      <AtlasLote datos={datos} loteId={loteId} setLoteId={setLoteId} />
 
       <Cambios datos={datos} />
 
@@ -199,11 +215,13 @@ function MercadoYTiempo({
   vias,
   caso,
   competidores,
+  onCorredor,
 }: {
   datos: Atlas
   vias: Via[] | null
   caso: Caso
   competidores: number
+  onCorredor: (corredor: string) => void
 }) {
   const corredor = datos.corredores.find((c) => c.id === caso.corredor)!
   const delCorredor = datos.proyectos.filter((p) => p.corredor === caso.corredor)
@@ -231,10 +249,15 @@ function MercadoYTiempo({
       <LeyendaEtapas />
       <div className="grid gap-4 lg:grid-cols-[1.05fr_1fr]">
         <div className="relative overflow-hidden rounded-2xl border border-linea bg-panel">
-          <AtlasMap datos={datos} vias={vias} caso={caso} className="h-[380px] lg:h-[460px]" />
+          <AtlasMap datos={datos} vias={vias} caso={caso} onCorredor={onCorredor} className="h-[380px] lg:h-[460px]" />
           <p className="pointer-events-none absolute top-2 left-2 max-w-[calc(100%-1rem)] rounded-lg bg-tinta/80 px-2.5 py-1 text-xs text-niebla">
             Cada punto, en el centro de su hexágono de ~0,1 km², no en la dirección exacta
           </p>
+          {(datos.lotes_ejemplo?.length ?? 0) > 0 && (
+            <p className="pointer-events-none absolute bottom-2 left-2 max-w-[calc(100%-1rem)] rounded-lg bg-tinta/80 px-2.5 py-1 text-xs text-niebla">
+              Toca un corredor para abrir un lote de ejemplo
+            </p>
+          )}
         </div>
         <div className="min-w-0 rounded-2xl border border-linea bg-panel p-4">
           <p className="text-xs font-medium tracking-wide text-ambar uppercase">Entrega anunciada · {corredor.nombre}</p>

@@ -5,6 +5,8 @@
  * datos y el caso, y devuelve cifras con su n.
  */
 
+import type { CasoParidad, LoteEjemplo, LoteSupuestos, ZonaNormativa } from "./atlas-lote"
+
 export type Etapa = "preventa" | "en_obra" | "a_estrenar" | "usado"
 /** Una etapa o «sin dato» (`null` en el JSON). */
 export type EtapaClave = Etapa | "sd"
@@ -96,6 +98,11 @@ export type Atlas = {
     unidades_con_ficha?: number
     saltos_absurdos_excluidos?: number
   }
+  /** Piloto de lote (etapa 5): aditivas; nulas si el JSON se exportó sin normativa. */
+  normativa?: ZonaNormativa[] | null
+  lote_supuestos?: LoteSupuestos | null
+  lotes_ejemplo?: LoteEjemplo[] | null
+  casos_paridad?: CasoParidad[] | null
 }
 
 /** Con menos de esto, una cifra no se muestra: «muestra insuficiente». */

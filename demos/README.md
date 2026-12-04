@@ -8,7 +8,6 @@ Todo lo que muestran sale de aquí:
 | `data/scz_vias.json` | Avenidas y calles principales de Santa Cruz de la Sierra. **Dato real**: © colaboradores de OpenStreetMap, licencia ODbL. Se baja con Overpass y se reduce con `slim_osm.py`. |
 | `data/lluvia_scz.json` | Lluvia mensual de cinco zonas productoras, 2001 a 2024. **Dato real**: estimación satelital de NASA POWER (dominio público), en una grilla de medio grado. Se baja con `lluvia.py`. |
 | `build.py` | Genera, con semilla fija, los datos **simulados** de la operación minera y de la tienda en 3D y los deja en `public/demos/`. |
-| `atlas_ejemplo.py` | Escribe `public/demos/atlas.json` **de ejemplo** para el Atlas del Suelo (`"ejemplo": true`): proyectos, precios y polígonos inventados, con semilla fija y con el contrato del `atlas exportar-web` del repo atlas-del-suelo. Se reemplaza por el JSON real cuando se publique. Necesita `h3`. |
 | `og.py` | Dibuja `public/og.png`, la imagen que se ve al compartir un enlace de la página. Solo usa matplotlib; la ciudad de fondo es inventada. |
 El geomodelo, el censo, el terreno, la obra, el acopio y el ruteo tienen su propio repositorio
 ([geomodelo-retail](https://github.com/nicolas-miranda-b/geomodelo-retail),

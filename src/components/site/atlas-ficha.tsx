@@ -46,6 +46,82 @@ const IMPRESION = `
 `
 
 /**
+ * Una hoja A4 imprimible que se abre encima de la página: botones para imprimir y cerrar, Escape
+ * cierra, el foco va al título y al imprimir solo queda la hoja. La usan la ficha para comité y la
+ * hoja del lote.
+ */
+export function HojaImprimible({
+  testId,
+  titulo,
+  subtitulo,
+  onCerrar,
+  children,
+}: {
+  testId: string
+  titulo: string
+  subtitulo: string
+  onCerrar: () => void
+  children: React.ReactNode
+}) {
+  const [montada, setMontada] = useState(false)
+  const encabezado = useRef<HTMLHeadingElement>(null)
+  const cerrar = useRef(onCerrar)
+  cerrar.current = onCerrar
+  useEffect(() => {
+    setMontada(true)
+    document.body.classList.add("atlas-imprime")
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key === "Escape") cerrar.current()
+    }
+    window.addEventListener("keydown", alTeclear)
+    return () => {
+      document.body.classList.remove("atlas-imprime")
+      window.removeEventListener("keydown", alTeclear)
+    }
+  }, [])
+  useEffect(() => {
+    if (montada) encabezado.current?.focus()
+  }, [montada])
+  if (!montada) return null
+  const idTitulo = `${testId}-titulo`
+  return createPortal(
+    <div className="atlas-ficha fixed inset-0 z-50 overflow-auto bg-black/75 p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby={idTitulo}>
+      <style>{IMPRESION}</style>
+      <div className="mx-auto mb-3 flex max-w-[210mm] flex-wrap justify-end gap-2 print:hidden">
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="h-10 rounded-lg bg-ambar px-4 text-sm font-medium text-tinta outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-white"
+        >
+          Imprimir o guardar en PDF
+        </button>
+        <button
+          type="button"
+          onClick={onCerrar}
+          className="h-10 rounded-lg border border-linea bg-panel px-4 text-sm text-papel outline-none hover:border-niebla focus-visible:ring-2 focus-visible:ring-ambar"
+        >
+          Cerrar
+        </button>
+      </div>
+      <article
+        data-testid={testId}
+        className="atlas-papel mx-auto w-full max-w-[210mm] bg-white px-5 py-5 text-[10.5px] leading-snug text-[#111] shadow-2xl sm:px-[10mm] sm:py-[9mm]"
+        style={{ colorScheme: "light" }}
+      >
+        <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#999] pb-1.5">
+          <h2 id={idTitulo} ref={encabezado} tabIndex={-1} className="text-[17px] font-semibold outline-none">
+            {titulo}
+          </h2>
+          <p className="text-[#555]">{subtitulo}</p>
+        </header>
+        {children}
+      </article>
+    </div>,
+    document.body
+  )
+}
+
+/**
  * La ficha para comité: el caso, el mapa, los comparables, los competidores en la ventana, los
  * supuestos y la evidencia que falta. Se abre encima de la página y se imprime en una hoja.
  */
@@ -62,27 +138,6 @@ export function AtlasFicha({
   corredor: Corredor
   onCerrar: () => void
 }) {
-  const [montada, setMontada] = useState(false)
-  const titulo = useRef<HTMLHeadingElement>(null)
-  const cerrar = useRef(onCerrar)
-  cerrar.current = onCerrar
-  useEffect(() => {
-    setMontada(true)
-    document.body.classList.add("atlas-imprime")
-    const alTeclear = (e: KeyboardEvent) => {
-      if (e.key === "Escape") cerrar.current()
-    }
-    window.addEventListener("keydown", alTeclear)
-    return () => {
-      document.body.classList.remove("atlas-imprime")
-      window.removeEventListener("keydown", alTeclear)
-    }
-  }, [])
-  useEffect(() => {
-    if (montada) titulo.current?.focus()
-  }, [montada])
-  if (!montada) return null
-
   const propios = reparto(caso)
   const delCorredor = datos.proyectos.filter((p) => p.corredor === caso.corredor)
   const conFecha = delCorredor.filter((p) => p.entrega).length
@@ -109,41 +164,13 @@ export function AtlasFicha({
     datos.ejemplo ? "Datos de ejemplo: nada de esta ficha describe proyectos reales." : null,
   ].filter(Boolean) as string[]
 
-  return createPortal(
-    <div
-      className="atlas-ficha fixed inset-0 z-50 overflow-auto bg-black/75 p-3 sm:p-6"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="atlas-ficha-titulo"
+  return (
+    <HojaImprimible
+      testId="atlas-ficha"
+      titulo={`Ficha para comité · ${corredor.nombre}`}
+      subtitulo={`Atlas del Suelo · corte ${corte}`}
+      onCerrar={onCerrar}
     >
-      <style>{IMPRESION}</style>
-      <div className="mx-auto mb-3 flex max-w-[210mm] flex-wrap justify-end gap-2 print:hidden">
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="h-10 rounded-lg bg-ambar px-4 text-sm font-medium text-tinta outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-white"
-        >
-          Imprimir o guardar en PDF
-        </button>
-        <button
-          type="button"
-          onClick={onCerrar}
-          className="h-10 rounded-lg border border-linea bg-panel px-4 text-sm text-papel outline-none hover:border-niebla focus-visible:ring-2 focus-visible:ring-ambar"
-        >
-          Cerrar
-        </button>
-      </div>
-      <article
-        data-testid="atlas-ficha"
-        className="atlas-papel mx-auto w-full max-w-[210mm] bg-white px-5 py-5 text-[10.5px] leading-snug text-[#111] shadow-2xl sm:px-[10mm] sm:py-[9mm]"
-        style={{ colorScheme: "light" }}
-      >
-        <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#999] pb-1.5">
-          <h2 id="atlas-ficha-titulo" ref={titulo} tabIndex={-1} className="text-[17px] font-semibold outline-none">
-            Ficha para comité · {corredor.nombre}
-          </h2>
-          <p className="text-[#555]">Atlas del Suelo · corte {corte}</p>
-        </header>
         {datos.ejemplo && (
           <p className="mt-1.5 border border-[#b07a10] bg-[#fdf3dc] px-2 py-1 font-medium">
             Datos de ejemplo: la versión con datos reales se publica cuando los portales confirmen el uso.
@@ -336,8 +363,6 @@ export function AtlasFicha({
           {res.unidades.length}; proyectos con comparables = {res.proyectos.length}; proyectos del corredor = {delCorredor.length}. Atlas del
           Suelo · github.com/nicolas-miranda-b/atlas-del-suelo
         </footer>
-      </article>
-    </div>,
-    document.body
+    </HojaImprimible>
   )
 }
