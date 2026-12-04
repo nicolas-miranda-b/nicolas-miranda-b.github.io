@@ -311,6 +311,34 @@ async function atlasDelSuelo(page, label) {
   check((await page.getByTestId("atlas-ficha").count()) === 0, "atlas: Escape cierra la ficha")
 }
 
+/**
+ * El héroe del inicio: en escritorio, el mapa con su recorte de datos; en el celular, la imagen fija
+ * generada en el build, sin deck.gl ni los JSON. Corre con el inicio ya abierto.
+ */
+async function heroeDelInicio(page, label, pedidos) {
+  if (label === "celular") {
+    const fondo = page.locator('[data-testid="heroe"] img[elementtiming="heroe-primer-cuadro"]')
+    const ancho = await fondo.evaluate((img) => (img.complete ? img.naturalWidth : 0)).catch(() => 0)
+    check(ancho > 0 && (await fondo.isVisible()), "inicio (celular): el fondo del héroe es la imagen fija del build")
+    const pesados = pedidos.filter((url) => /\/demos\/|\/portada\/heroe\.json/.test(url))
+    check(
+      (await page.locator('[data-testid="heroe"] canvas').count()) === 0 && pesados.length === 0,
+      `inicio (celular): no baja el mapa ni sus datos${pesados.length ? ` (${pesados[0]})` : ""}`
+    )
+  } else {
+    const mapa = page.locator('[data-testid="heroe-mapa"]')
+    check(
+      (await mapa.locator("canvas").count()) === 1 && (await mapa.getAttribute("data-girando")) === "0",
+      "inicio (escritorio): el mapa del héroe dibuja y, con menos movimiento, no gira"
+    )
+    check(
+      pedidos.some((url) => url.endsWith("/portada/heroe.json")) &&
+        !pedidos.some((url) => url.includes("/demos/") || url.endsWith("/portada/fondo.svg")),
+      "inicio (escritorio): baja el recorte del héroe, no los JSON completos ni el fondo del celular"
+    )
+  }
+}
+
 for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390, 844]]) {
   // Con «menos movimiento», el mapa del inicio no gira solo. La prueba dibuja sin placa de video, y
   // con el mapa girando la página dejaba de responder después de una captura: la navegación siguiente
@@ -322,8 +350,13 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
   page.on("response", (response) => {
     if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`)
   })
+  const pedidos = []
+  page.on("request", (pedido) => pedidos.push(pedido.url()))
   console.log(label)
-  for (const [path, heading, drawn] of PAGES) {
+  for (const [path, heading, paginaDibuja] of PAGES) {
+    pedidos.length = 0
+    // En el celular, la portada no dibuja el mapa: muestra su imagen fija.
+    const drawn = path === "/" && label === "celular" ? 'img[elementtiming="heroe-primer-cuadro"]' : paginaDibuja
     await ir(page, `${BASE}${path}`)
     const title = await page.getByRole("heading", { level: 1 }).first().innerText()
     check(title.includes(heading), `${path}: título «${heading}»`)
@@ -348,6 +381,7 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
         await page.getByTestId(id).screenshot({ path: `${SHOTS}/${label}-grafica-${id}.png` }).catch(() => undefined)
       }
     }
+    if (path === "/") await heroeDelInicio(page, label, pedidos)
     if (path === "/") await empresasDelInicio(page, label)
     if (path === "/proyectos/geomodelo/" && existsSync(join(OUT, "demos", "geomodelo.json"))) await fichasDelCenso(page, label)
     if (path === "/proyectos/atlas/") await atlasDelSuelo(page, label)
