@@ -31,15 +31,17 @@ const pct = (parte: number, total: number) => (total ? `${Math.round((parte / to
 
 /**
  * Estilos de impresión: con la ficha abierta, el cuerpo de la página lleva la clase `atlas-imprime`
- * y al imprimir solo queda la ficha, en A4 vertical, en una página.
+ * y al imprimir solo queda la ficha, en A4 vertical, en una página. Los márgenes van en el
+ * papel y no en @page: así la vista de impresión de la pantalla y el PDF tienen el mismo borde.
  */
 const IMPRESION = `
 @media print {
-  @page { size: A4 portrait; margin: 9mm; }
+  @page { size: A4 portrait; margin: 0; }
   body.atlas-imprime > *:not(.atlas-ficha) { display: none !important; }
   body.atlas-imprime { background: #fff !important; color: #111 !important; min-height: 0 !important; display: block !important; }
   body.atlas-imprime .atlas-ficha { position: static !important; inset: auto !important; background: #fff !important; padding: 0 !important; overflow: visible !important; }
-  body.atlas-imprime .atlas-papel { box-shadow: none !important; width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; }
+  body.atlas-imprime .atlas-papel { box-shadow: none !important; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 10mm 12mm !important; box-sizing: border-box !important; border: 0 !important; font-size: 10px !important; }
+  body.atlas-imprime .atlas-papel table { table-layout: fixed; }
 }
 `
 
