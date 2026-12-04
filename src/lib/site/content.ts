@@ -117,6 +117,20 @@ export const PROYECTOS: Proyecto[] = [
     resultado: "Un solo intercambio de dos categorías sube la venta sin agregar góndolas.",
     datos: "Tienda, categorías y compradores simulados.",
   },
+  {
+    slug: "atlas",
+    repo: "https://github.com/nicolas-miranda-b/atlas-del-suelo",
+    titulo: "Atlas del Suelo",
+    sector: "Bienes raíces · en construcción",
+    pregunta:
+      "¿En qué corredor de Santa Cruz conviene lanzar nuestro próximo proyecto, con qué mezcla de departamentos y contra qué oferta competiremos al momento de la entrega?",
+    resumen:
+      "Recolecta cada día los avisos públicos de departamentos en venta, los agrupa en proyectos y arma un radar de la competencia por corredor: qué se ofrece, a qué precio pedido y cuándo entrega cada uno.",
+    resultado:
+      "Elige corredor, mezcla y fecha de entrega, mira los comparables y contra quién competirías, y lleva la ficha impresa al comité.",
+    datos:
+      "En construcción: por ahora, datos de ejemplo inventados. La versión con avisos públicos de Century 21 Bolivia se publica cuando los portales confirmen el uso.",
+  },
 ]
 
 export const SECTORES = [
