@@ -41,7 +41,7 @@ const IMPRESION = `
   body.atlas-imprime { background: #fff !important; color: #111 !important; min-height: 0 !important; display: block !important; }
   body.atlas-imprime .atlas-ficha { position: static !important; inset: auto !important; background: #fff !important; padding: 0 !important; overflow: visible !important; }
   body.atlas-imprime .atlas-papel { box-shadow: none !important; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 10mm 12mm !important; box-sizing: border-box !important; border: 0 !important; font-size: 10px !important; }
-  body.atlas-imprime .atlas-papel table { table-layout: fixed; }
+  body.atlas-imprime .atlas-papel table.atlas-fija { table-layout: fixed; }
 }
 `
 
@@ -210,10 +210,10 @@ export function AtlasFicha({
             Comparables por tipología · precio pedido, n y percentiles
           </h3>
           <div className="overflow-x-auto">
-          <table className="mt-0.5 w-full min-w-[600px] border-collapse tabular-nums">
+          <table className="atlas-fija mt-0.5 w-full min-w-[600px] border-collapse tabular-nums">
             <thead>
               <tr className="border-b border-[#999] text-left text-[#555]">
-                <th className="py-0.5 font-normal">Tipología</th>
+                <th className="w-[15%] py-0.5 font-normal">Tipología</th>
                 <th className="py-0.5 text-right font-normal">Tus deptos</th>
                 <th className="py-0.5 text-right font-normal">n</th>
                 <th className="py-0.5 text-right font-normal">USD/m² mediana</th>
@@ -275,10 +275,10 @@ export function AtlasFicha({
             <p className="mt-0.5">Ningún proyecto del corredor anuncia una entrega dentro de la ventana.</p>
           ) : (
             <div className="overflow-x-auto">
-            <table className="mt-0.5 w-full min-w-[600px] border-collapse tabular-nums">
+            <table className="atlas-fija mt-0.5 w-full min-w-[600px] border-collapse tabular-nums">
               <thead>
                 <tr className="border-b border-[#999] text-left text-[#555]">
-                  <th className="py-0.5 font-normal">Proyecto</th>
+                  <th className="w-[26%] py-0.5 font-normal">Proyecto</th>
                   <th className="py-0.5 font-normal">Etapa</th>
                   <th className="py-0.5 font-normal">Entrega anunciada</th>
                   <th className="py-0.5 text-right font-normal">Disponibles / anunciadas</th>
