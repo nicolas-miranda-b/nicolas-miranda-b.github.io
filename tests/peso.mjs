@@ -13,7 +13,7 @@
  *
  * El servidor comprime el texto con gzip, como GitHub Pages. Con PESO_SALIDA=carpeta deja `peso.json`
  * con todas las corridas; en GitHub Actions escribe el resumen en $GITHUB_STEP_SUMMARY. Si existe
- * `tests/peso-presupuesto.json`, falla cuando una mediana del celular se pasa de su presupuesto.
+ * `tests/peso-presupuesto.json`, falla cuando una mediana del celular se pasa de su presupuesto (ver el README).
  */
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import { join, relative } from "node:path"
@@ -268,6 +268,7 @@ resultado.chunks = chunks()
 
 // Presupuesto: las medianas del celular contra tests/peso-presupuesto.json.
 const fallas = []
+const comparacion = []
 let presupuesto = null
 if (existsSync(PRESUPUESTO)) {
   presupuesto = JSON.parse(readFileSync(PRESUPUESTO, "utf8"))
@@ -275,7 +276,9 @@ if (existsSync(PRESUPUESTO)) {
   const valores = { bytes: m.bytes, js: m.por_tipo.js, lcp_ms: m.lcp_ms, pedidos: m.pedidos }
   for (const [clave, limite] of Object.entries(presupuesto.celular ?? {})) {
     const valor = valores[clave]
-    if (valor == null || valor > limite) fallas.push(`${clave}: ${valor} > ${limite}`)
+    const ok = valor != null && valor <= limite
+    comparacion.push([clave, valor, limite, ok])
+    if (!ok) fallas.push(`${clave}: ${valor} > ${limite}`)
   }
 }
 resultado.presupuesto = presupuesto && { ...presupuesto, fallas }
@@ -301,7 +304,9 @@ for (const p of cel.corridas[0].detalle) lineas.push(`| \`${p.url.slice(0, 90)}\
 lineas.push("", "### Los JS más pesados de `out/_next/static`", "", "| Archivo | Tamaño | gzip |", "|---|---:|---:|")
 for (const c of resultado.chunks.slice(0, 15)) lineas.push(`| \`${c.ruta}\` | ${kb(c.bytes)} | ${kb(c.gzip)} |`)
 if (presupuesto) {
-  lineas.push("", "### Presupuesto (celular)", "", fallas.length ? `Se pasa: ${fallas.join("; ")}` : "Dentro del presupuesto.")
+  const formato = (clave, v) => (clave.endsWith("_ms") ? ms(v) : clave === "pedidos" ? String(v) : kb(v))
+  lineas.push("", "### Presupuesto (celular, `tests/peso-presupuesto.json`)", "", "| | Mediana | Presupuesto | |", "|---|---:|---:|---|")
+  for (const [clave, valor, limite, ok] of comparacion) lineas.push(`| ${clave} | ${formato(clave, valor)} | ${formato(clave, limite)} | ${ok ? "✔" : "✖ se pasa"} |`)
 }
 const texto = lineas.join("\n")
 console.log(`\n${texto}`)
