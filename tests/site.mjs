@@ -167,6 +167,101 @@ async function fichasDelCenso(page, label) {
 }
 
 /**
+ * Las claves nuevas del censo: la tabla por quintil se lee de `quintiles`, la capa «Dónde falla la
+ * regla» pinta `cl` con su leyenda y la conclusión de `resumen.autocorrelacion`, y la ficha de un
+ * hexágono ruidoso (`r` = 1) lo marca. Corre con la página ya abierta, sin ninguna ficha elegida.
+ */
+async function censoClaves(page, label) {
+  const censo = demo("censo.json")
+  const entero = new Intl.NumberFormat("es-BO", { maximumFractionDigits: 0 })
+  const fijo = (digitos) => new Intl.NumberFormat("es-BO", { minimumFractionDigits: digitos, maximumFractionDigits: digitos })
+
+  // La tabla: una celda contra el JSON, redondeada como el README (100 × num / den, al entero).
+  const tabla = page.getByTestId("censo-quintiles")
+  const fila = censo.quintiles.filas.at(-1)
+  const indicador = censo.quintiles.indicadores[0]
+  const valor = fila.valores[indicador.clave]
+  const esperado = `${entero.format((100 * valor.num) / valor.den)} %`
+  const celda = (await tabla.locator(`[data-celda="${indicador.clave}-${fila.nse}"]`).innerText()).trim()
+  check(
+    celda === esperado && Math.abs((100 * valor.num) / valor.den - valor.pct) < 0.05,
+    `censo: la tabla por quintil sale de «quintiles» (${indicador.nombre}, nivel ${fila.nse}: ${celda}; en el JSON, ${valor.pct})`
+  )
+  check(
+    (await tabla.locator("tbody tr").count()) === censo.quintiles.indicadores.length + 2 &&
+      (await tabla.getByText(`sobre ${indicador.definicion_denominador}`).isVisible()),
+    "censo: la tabla trae todos los indicadores del JSON, cada uno con su denominador"
+  )
+  check(await tabla.getByText(censo.quintiles.nota).isVisible(), "censo: la tabla muestra la nota de cómo se calcula")
+  if (SHOTS) await tabla.screenshot({ path: `${SHOTS}/${label}-censo-quintiles.png` })
+
+  // La capa nueva: repinta el mapa, la leyenda trae los conteos y la conclusión, las cifras del JSON.
+  const vista = page.getByTestId("censo-vista")
+  const mapa = page.locator("canvas").first()
+  await page.mouse.move(0, 0)
+  await page.waitForTimeout(500)
+  const antes = await mapa.screenshot()
+  const boton = page.getByRole("button", { name: "Dónde falla la regla" })
+  await boton.click()
+  await page.mouse.move(0, 0)
+  const leyenda = page.getByTestId("censo-leyenda-lisa")
+  await leyenda.waitFor({ timeout: 5000 }).catch(() => undefined)
+  await page.waitForTimeout(1000)
+  const despues = await mapa.screenshot()
+  check(
+    (await boton.getAttribute("aria-pressed")) === "true" && !antes.equals(despues),
+    "censo: la capa «Dónde falla la regla» repinta el mapa"
+  )
+  const a = censo.resumen.autocorrelacion
+  const textoLeyenda = (await leyenda.innerText().catch(() => "")).replace(/\s+/g, " ")
+  check(
+    [
+      `Le sobra gente (${entero.format(a.clusteres.AA.hexagonos)})`,
+      `Le falta gente (${entero.format(a.clusteres.BB.hexagonos)})`,
+      `No significativo (${entero.format(a.no_significativos)})`,
+      `Fuera del análisis (${entero.format(censo.hexagonos.filter((h) => h.cl === null).length)})`,
+    ].every((texto) => textoLeyenda.includes(texto)),
+    `censo: la leyenda de la capa nueva cuenta los hexágonos de cada clúster (${textoLeyenda.slice(0, 80)}…)`
+  )
+  const conclusion = (await page.getByTestId("censo-lisa-conclusion").innerText().catch(() => "")).replace(/\s+/g, " ")
+  check(
+    [
+      `= ${fijo(2).format(a.moran_i)}`,
+      `p = ${fijo(3).format(a.p)}`,
+      `${fijo(1).format(a.clusteres.BB.distancia_mediana_km)} km`,
+      `${fijo(1).format(a.clusteres.AA.distancia_mediana_km)} km`,
+    ].every((texto) => conclusion.includes(texto)),
+    "censo: la conclusión de la capa nueva trae el I de Moran, su p y las distancias del JSON"
+  )
+  if (SHOTS) await vista.screenshot({ path: `${SHOTS}/${label}-censo-lisa.png` })
+
+  // La ficha de un hexágono ruidoso: el menos poblado, al que se llega dando la vuelta a la lista.
+  const orden = censo.hexagonos.filter((h) => h.pob !== null && h.pob > 0).sort((x, y) => (y.pob ?? 0) - (x.pob ?? 0))
+  const ultimo = orden.at(-1)
+  const atras = page.getByRole("button", { name: "← Más poblado" })
+  await atras.click()
+  await atras.click()
+  await page.mouse.move(0, 0)
+  const marca = page.getByTestId("censo-ruidoso")
+  await marca.waitFor({ timeout: 5000 }).catch(() => undefined)
+  const textoMarca = (await marca.innerText().catch(() => "")).replace(/\s+/g, " ")
+  check(
+    ultimo?.r === 1 &&
+      textoMarca.includes("Dato ruidoso") &&
+      textoMarca.includes(`más de ${entero.format(censo.resumen.ruido.umbral_pp)} puntos`),
+    `censo: la ficha de un hexágono ruidoso lo marca y dice qué significa (${ultimo?.h3})`
+  )
+  const ficha = (await vista.locator("aside").innerText()).replace(/\s+/g, " ")
+  check(
+    Boolean(ultimo?.ic) &&
+      ficha.includes(`${entero.format(ultimo.ic[0])}–${entero.format(ultimo.ic[1])}`) &&
+      (ultimo.f !== "g" || ficha.includes("es el del grupo")),
+    `censo: la ficha muestra el intervalo de cada indicador${ultimo?.f === "g" ? " y dice que es el del grupo" : ""}`
+  )
+  if (SHOTS) await vista.locator("aside").screenshot({ path: `${SHOTS}/${label}-censo-ruidoso.png` })
+}
+
+/**
  * El Atlas del Suelo: el aviso de datos de ejemplo, la mezcla que cambia los comparables y la ficha
  * para comité con su vista de impresión (A4 vertical, una página). Corre con la página ya abierta.
  */
@@ -252,6 +347,7 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     if (path === "/") await empresasDelInicio(page, label)
     if (path === "/proyectos/geomodelo/" && existsSync(join(OUT, "demos", "geomodelo.json"))) await fichasDelCenso(page, label)
     if (path === "/proyectos/atlas/") await atlasDelSuelo(page, label)
+    if (path === "/proyectos/censo/") await censoClaves(page, label)
   }
   if (label === "escritorio") {
     await ir(page, `${BASE}/proyectos/geomodelo/`)

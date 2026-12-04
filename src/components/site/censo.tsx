@@ -5,9 +5,20 @@ import dynamic from "next/dynamic"
 import { useMemo, useState } from "react"
 
 import { Cargando, Cifra, NotaDatos } from "@/components/site/ui"
-import { AZULES, type CapaCenso, type Escala, MAS, MEDIO, MENOS, type RGB, SIN_DATO, escalaDe } from "@/lib/site/censo-escala"
+import {
+  AZULES,
+  CLUSTER,
+  type CapaCenso,
+  type Escala,
+  MAS,
+  MEDIO,
+  MENOS,
+  type RGB,
+  SIN_DATO,
+  escalaDe,
+} from "@/lib/site/censo-escala"
 import { decimales, num } from "@/lib/site/format"
-import type { Censo, HexCenso, Via } from "@/lib/site/types"
+import type { Censo, ClusterCenso, HexCenso, Via } from "@/lib/site/types"
 import { useCarga, useJson } from "@/lib/site/use-json"
 import { cn } from "@/lib/utils"
 
@@ -25,6 +36,8 @@ const CAPAS: { id: CapaCenso; nombre: string; ayuda: string }[] = [
     nombre: "Regla − censo",
     ayuda: "Cuánta gente pone de más o de menos la mejor regla de reparto sin censo, hexágono por hexágono.",
   },
+  // Su ayuda es la conclusión, con las cifras del JSON: la escribe `DondeFalla`.
+  { id: "lisa", nombre: "Dónde falla la regla", ayuda: "" },
   { id: "int", nombre: "Internet", ayuda: "Hogares con internet, en porcentaje." },
   {
     id: "auto",
@@ -50,6 +63,8 @@ const pct = (fraccion: number) => `${num(fraccion * 100)} %`
 /** 62 %: un porcentaje que ya viene en puntos; raya si falta. */
 const puntos = (valor: number | null) => (valor === null ? "—" : `${num(valor)} %`)
 const conSigno = (valor: number) => `${valor < 0 ? "− " : "+ "}${num(Math.abs(valor))}`
+/** El intervalo de Wilson del indicador `i` (0 sup, 1 seg, 2 int, 3 auto) de un hexágono, de `ic`. */
+const intervalo = (h: HexCenso, i: number): [number, number] | null => (h.ic ? [h.ic[2 * i], h.ic[2 * i + 1]] : null)
 
 /** "Sureste, a 8,2 km del centro": dónde queda un hexágono. `centro` viene como [lat, lon]. */
 function zona(hexagono: string, centro: [number, number]) {
@@ -97,7 +112,7 @@ export function CensoDemo() {
         />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+      <div data-testid="censo-vista" className="grid gap-4 lg:grid-cols-[1fr_340px]">
         <div className="relative overflow-hidden rounded-2xl border border-linea bg-panel">
           <CensoMap
             datos={datos}
@@ -125,7 +140,7 @@ export function CensoDemo() {
             ))}
           </div>
           <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 text-xs text-niebla">
-            <Leyenda capa={capa} escala={escala} />
+            <Leyenda datos={datos} capa={capa} escala={escala} />
             <span className="flex items-center gap-x-3 rounded-lg bg-tinta/80 px-2.5 py-1.5">
               <span className="flex items-center gap-1.5">
                 <i className="size-2.5 rounded-full border border-tinta bg-white" /> Plaza 24 de Septiembre
@@ -136,7 +151,7 @@ export function CensoDemo() {
         </div>
 
         <aside className="rounded-2xl border border-linea bg-panel p-4">
-          <p className="text-xs text-niebla">{activa.ayuda}</p>
+          {capa === "lisa" ? <DondeFalla datos={datos} /> : <p className="text-xs text-niebla">{activa.ayuda}</p>}
           <ElegirHexagono datos={datos} elegido={elegido} onElegir={setElegido} />
           {visto ? (
             <div aria-live="polite" className="mt-3 space-y-3">
@@ -150,15 +165,25 @@ export function CensoDemo() {
                   <Fila nombre="Habitantes por km²" valor={visto.dens === null ? "—" : num(visto.dens)} />
                   <Fila nombre="Nivel socioeconómico" valor={visto.nse === null ? "—" : `${num(visto.nse)} de 5`} fuerte />
                   <div className="my-2 border-t border-linea" />
-                  <Fila nombre="Con educación superior" valor={puntos(visto.sup)} />
-                  <Fila nombre="Con caja o seguro privado" valor={puntos(visto.seg)} />
-                  <Fila nombre="Hogares con internet" valor={puntos(visto.int)} />
-                  <Fila nombre="Se automedica" valor={puntos(visto.auto)} />
+                  {visto.r === 1 && <Ruidoso umbral={resumen.ruido.umbral_pp} />}
+                  <Fila nombre="Con educación superior" valor={puntos(visto.sup)} rango={intervalo(visto, 0)} />
+                  <Fila nombre="Con caja o seguro privado" valor={puntos(visto.seg)} rango={intervalo(visto, 1)} />
+                  <Fila nombre="Hogares con internet" valor={puntos(visto.int)} rango={intervalo(visto, 2)} />
+                  <Fila nombre="Se automedica" valor={puntos(visto.auto)} rango={intervalo(visto, 3)} />
+                  {visto.ic && (
+                    <div className="text-xs text-niebla">
+                      En gris, el intervalo de Wilson de 95 % de cada porcentaje
+                      {visto.f === "g"
+                        ? ": es el del grupo de hexágonos vecinos de cuya ficha sale la estimación, no el de este solo."
+                        : "."}
+                    </div>
+                  )}
                   {visto.est !== null && visto.pob !== null && (
                     <>
                       <div className="my-2 border-t border-linea" />
                       <Fila nombre="La mejor regla pondría" valor={num(visto.est)} />
                       <Fila nombre="Diferencia con el censo" valor={conSigno(visto.est - visto.pob)} />
+                      {visto.cl && visto.cl !== "ns" && <ClusterDe datos={datos} cl={visto.cl} />}
                     </>
                   )}
                 </dl>
@@ -280,12 +305,13 @@ function ElegirHexagono({
 }
 
 /** Qué significa cada color de la capa elegida. */
-function Leyenda({ capa, escala }: { capa: CapaCenso; escala: Escala }) {
+function Leyenda({ datos, capa, escala }: { datos: Censo; capa: CapaCenso; escala: Escala }) {
   const sinDato = (
     <span className="flex items-center gap-1.5">
       <i className="size-2.5 rounded-sm" style={{ background: css(SIN_DATO) }} /> Sin dato
     </span>
   )
+  if (capa === "lisa") return <LeyendaLisa datos={datos} />
   if (capa === "nse") {
     return (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-tinta/80 px-2.5 py-1.5">
@@ -319,6 +345,32 @@ function Leyenda({ capa, escala }: { capa: CapaCenso; escala: Escala }) {
         {divergente && <p className="mt-0.5">Personas que la regla pone de menos o de más</p>}
       </div>
       {sinDato}
+    </div>
+  )
+}
+
+/** Los clústeres del error, con cuántos hexágonos tiene cada uno (de `resumen.autocorrelacion`). */
+function LeyendaLisa({ datos }: { datos: Censo }) {
+  const a = datos.resumen.autocorrelacion
+  const fuera = useMemo(() => datos.hexagonos.filter((h) => h.cl === null).length, [datos])
+  const cuantos = (id: ClusterCenso) => (id === "ns" ? a.no_significativos : a.clusteres[id].hexagonos)
+  const items = [
+    ...CLUSTER.map((c) => ({ id: c.id, color: c.color, nombre: c.nombre, n: cuantos(c.id), titulo: datos.clusteres[c.id] })),
+    { id: "fuera", color: SIN_DATO, nombre: "Fuera del análisis", n: fuera, titulo: "sin ficha propia o sin vecinos" },
+  ]
+  return (
+    <div data-testid="censo-leyenda-lisa" className="rounded-lg bg-tinta/80 px-2.5 py-1.5">
+      <p className="mb-1 text-papel">Error de la regla, en el hexágono y sus vecinos</p>
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-0.5">
+        {items.map((item) => (
+          <li key={item.id} title={item.titulo} className="flex items-center gap-1.5">
+            <i className="size-2.5 shrink-0 rounded-sm" style={{ background: css(item.color) }} />
+            <span>
+              {item.nombre} <span className="font-mono tabular-nums">({num(item.n)})</span>
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
@@ -400,63 +452,100 @@ function Reglas({ datos }: { datos: Censo }) {
   )
 }
 
-type Quintil = { nse: number; personas: number; sup: number; seg: number; int: number; auto: number }
+type ValorQuintil = { pct: number; num: number; den: number }
 
-/** Los cuatro indicadores por quintil de nivel socioeconómico, ponderados por la población de cada hexágono. */
-function porQuintil(hexagonos: HexCenso[]): Quintil[] {
-  const claves = ["sup", "seg", "int", "auto"] as const
-  return [1, 2, 3, 4, 5].map((nse) => {
-    const grupo = hexagonos.filter((h) => h.nse === nse && h.pob)
-    const personas = grupo.reduce((suma, h) => suma + (h.pob ?? 0), 0)
-    const media = (clave: (typeof claves)[number]) =>
-      grupo.reduce((suma, h) => suma + (h[clave] ?? 0) * (h.pob ?? 0), 0) / (personas || 1)
-    return { nse, personas, sup: media("sup"), seg: media("seg"), int: media("int"), auto: media("auto") }
-  })
-}
+/**
+ * Una celda de la tabla por quintil, redondeada como la del README: 100 × `num` / `den` al entero.
+ * Se parte de las sumas y no de `pct` (que ya viene con un decimal) para no redondear dos veces.
+ */
+const celda = (v: ValorQuintil | undefined) => (v && v.den > 0 ? `${num((100 * v.num) / v.den)} %` : "—")
 
+/** La tabla por quintil de NSE tal como la publica el README del censo: viene hecha en `quintiles`. */
 function Quintiles({ datos }: { datos: Censo }) {
-  const filas = useMemo(() => porQuintil(datos.hexagonos), [datos])
-  const bajo = filas[0]
-  const alto = filas[filas.length - 1]
+  const { quintiles } = datos
+  const bajo = quintiles.filas[0]
+  const alto = quintiles.filas[quintiles.filas.length - 1]
+  const extremos = (clave: string) =>
+    bajo?.valores[clave] && alto?.valores[clave] ? [celda(bajo.valores[clave]), celda(alto.valores[clave])] : null
+  const superior = extremos("superior")
+  const automedica = extremos("automedica")
   return (
-    <div className="min-w-0 rounded-2xl border border-linea bg-panel p-5">
+    <div data-testid="censo-quintiles" className="min-w-0 rounded-2xl border border-linea bg-panel p-5">
       <p className="text-xs font-medium tracking-wide text-ambar uppercase">Quién vive en cada nivel</p>
-      <p className="mt-2 text-sm">
-        Cada nivel reúne a una quinta parte de la gente. Entre el más bajo y el más alto, la educación superior pasa de{" "}
-        {num(bajo.sup)} % a {num(alto.sup)} %, y la automedicación baja de {num(bajo.auto)} % a {num(alto.auto)} %.
-      </p>
+      {bajo && alto && superior && automedica && (
+        <p className="mt-2 font-display text-xl">
+          Del nivel {bajo.nse} al {alto.nse}, la educación superior pasa de {superior[0]} a {superior[1]} y la automedicación
+          baja de {automedica[0]} a {automedica[1]}
+        </p>
+      )}
       <div className="mt-3 overflow-x-auto">
-        <table className="w-full min-w-[460px] text-sm">
+        <table className="w-full min-w-[440px] text-sm">
+          <caption className="sr-only">
+            Indicadores por quintil de nivel socioeconómico, cada uno sobre su propio denominador
+          </caption>
           <thead>
-            <tr className="text-left align-bottom text-xs text-niebla">
-              <th className="py-1 font-normal">Nivel</th>
-              <th className="px-2 py-1 text-right font-normal">Personas</th>
-              <th className="px-2 py-1 text-right font-normal">Educación superior</th>
-              <th className="px-2 py-1 text-right font-normal">Caja o seguro privado</th>
-              <th className="px-2 py-1 text-right font-normal">Internet</th>
-              <th className="py-1 pl-2 text-right font-normal">Se automedica</th>
+            <tr className="align-bottom text-xs text-niebla">
+              <th scope="col" className="py-1 text-left font-normal">
+                Nivel
+              </th>
+              {quintiles.filas.map((fila) => (
+                <th key={fila.nse} scope="col" className="px-1.5 py-1 text-right font-normal whitespace-nowrap">
+                  <i
+                    className="mr-1.5 inline-block size-2.5 rounded-sm align-middle"
+                    style={{ background: css(AZULES[Math.min(4, Math.max(0, fila.nse - 1))]) }}
+                  />
+                  <span className="font-mono text-papel tabular-nums">{fila.nse}</span>
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody className="font-mono tabular-nums">
-            {filas.map((fila) => (
-              <tr key={fila.nse} className="border-t border-linea">
-                <td className="py-1.5 font-sans">
-                  <i className="mr-2 inline-block size-2.5 rounded-sm align-middle" style={{ background: css(AZULES[fila.nse - 1]) }} />
-                  {fila.nse}
+            <tr className="border-t border-linea">
+              <th scope="row" className="py-1.5 text-left font-sans font-normal text-niebla">
+                Personas
+              </th>
+              {quintiles.filas.map((fila) => (
+                <td key={fila.nse} className="px-1.5 py-1.5 text-right whitespace-nowrap">
+                  {num(fila.personas / 1000)} mil
                 </td>
-                <td className="px-2 py-1.5 text-right whitespace-nowrap">{num(fila.personas / 1000)} mil</td>
-                <td className="px-2 py-1.5 text-right">{num(fila.sup)} %</td>
-                <td className="px-2 py-1.5 text-right">{num(fila.seg)} %</td>
-                <td className="px-2 py-1.5 text-right">{num(fila.int)} %</td>
-                <td className="py-1.5 pl-2 text-right">{num(fila.auto)} %</td>
+              ))}
+            </tr>
+            <tr>
+              <th scope="row" className="pb-1.5 text-left font-sans font-normal text-niebla">
+                Hexágonos
+              </th>
+              {quintiles.filas.map((fila) => (
+                <td key={fila.nse} className="px-1.5 pb-1.5 text-right">
+                  {num(fila.hexagonos)}
+                </td>
+              ))}
+            </tr>
+            {quintiles.indicadores.map((indicador) => (
+              <tr key={indicador.clave} className="border-t border-linea align-top">
+                <th scope="row" className="py-1.5 pr-2 text-left font-sans font-normal">
+                  {indicador.nombre}
+                  <span className="block text-xs text-niebla">sobre {indicador.definicion_denominador}</span>
+                </th>
+                {quintiles.filas.map((fila) => {
+                  const v = fila.valores[indicador.clave]
+                  return (
+                    <td
+                      key={fila.nse}
+                      data-celda={`${indicador.clave}-${fila.nse}`}
+                      title={v ? `${num(v.num)} de ${num(v.den)}` : undefined}
+                      className="px-1.5 py-1.5 text-right"
+                    >
+                      {celda(v)}
+                    </td>
+                  )
+                })}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <p className="mt-2 text-xs text-niebla">
-        Promedio de los hexágonos de cada nivel, ponderado por su población. «Se automedica» incluye ir a la farmacia sin
-        receta.
+        Cada nivel reúne a una quinta parte de la gente. {quintiles.nota}
       </p>
     </div>
   )
@@ -488,16 +577,99 @@ function CuantoCreerle({ datos }: { datos: Censo }) {
           {decimales(r.nse.alfa_cronbach, 2)}). Sacando cualquiera, el orden de los hexágonos casi no cambia (correlación de
           rangos de {decimales(r.nse.estabilidad_min, 2)} o más).
         </li>
+        <li data-testid="censo-ruido">
+          {num(r.ruido.hexagonos_ruidosos)} de los {num(r.ruido.hexagonos)} hexágonos con dato tienen algún porcentaje
+          ruidoso (intervalo de Wilson de 95 % de más de {num(r.ruido.umbral_pp)} puntos), pero ahí vive poca gente:{" "}
+          <span className="font-mono">{num(r.ruido.personas_ruidosos)}</span> personas, el{" "}
+          {decimales((r.ruido.personas_ruidosos / r.ruido.personas) * 100, 1)} %. Sin ellos, la tabla por nivel se mueve{" "}
+          {decimales(r.ruido.sensibilidad_quintiles.max_cambio_pp, 2)} puntos como mucho.
+        </li>
       </ul>
     </div>
   )
 }
 
-function Fila({ nombre, valor, tono, fuerte }: { nombre: string; valor: string; tono?: string; fuerte?: boolean }) {
+function Fila({
+  nombre,
+  valor,
+  tono,
+  fuerte,
+  rango,
+}: {
+  nombre: string
+  valor: string
+  tono?: string
+  fuerte?: boolean
+  /** Intervalo de 95 % del porcentaje, en puntos: va en gris al lado del valor. */
+  rango?: [number, number] | null
+}) {
   return (
     <div className="flex items-baseline justify-between gap-3">
       <dt className="text-niebla">{nombre}</dt>
-      <dd className={cn("font-mono tabular-nums", fuerte && "text-base", tono)}>{valor}</dd>
+      <dd className={cn("flex items-baseline gap-2 font-mono tabular-nums", fuerte && "text-base", tono)}>
+        {valor}
+        {/* A la izquierda del valor, para que los valores queden alineados; el lector lo dice después. */}
+        {rango && (
+          <span className="order-first text-xs text-niebla">
+            <span className="sr-only">, intervalo de 95 %: de </span>
+            {num(rango[0])}–{num(rango[1])}
+            <span className="sr-only"> %</span>
+          </span>
+        )}
+      </dd>
+    </div>
+  )
+}
+
+/** La marca de un hexágono con algún porcentaje ruidoso (`r` = 1), con lo que quiere decir. */
+function Ruidoso({ umbral }: { umbral: number }) {
+  return (
+    <div data-testid="censo-ruidoso" className="rounded-lg border border-ambar/50 bg-ambar/10 px-2.5 py-2 text-xs">
+      <p className="flex items-center gap-1.5 font-medium text-ambar">
+        <i aria-hidden className="grid size-4 place-items-center rounded-full bg-ambar text-[11px] font-bold text-tinta not-italic">
+          !
+        </i>
+        Dato ruidoso
+      </p>
+      <p className="mt-1 text-niebla">
+        Algún porcentaje de este hexágono tiene un intervalo de Wilson de 95 % de más de {num(umbral)} puntos: sale de poca
+        gente y no alcanza para ordenarlo contra sus vecinos.
+      </p>
+    </div>
+  )
+}
+
+/** En la ficha: a qué mancha del error pertenece el hexágono, con la descripción de `clusteres`. */
+function ClusterDe({ datos, cl }: { datos: Censo; cl: ClusterCenso }) {
+  const color = CLUSTER.find((c) => c.id === cl)?.color ?? SIN_DATO
+  return (
+    <div className="flex items-start gap-2 text-xs text-niebla">
+      <i className="mt-0.5 size-2.5 shrink-0 rounded-sm" style={{ background: css(color) }} />
+      <span>Clúster {datos.clusteres[cl]}.</span>
+    </div>
+  )
+}
+
+/**
+ * La conclusión de la capa «Dónde falla la regla», con las cifras de `resumen.autocorrelacion`: el
+ * I de Moran, su p y la distancia mediana a la plaza de cada mancha.
+ */
+function DondeFalla({ datos }: { datos: Censo }) {
+  const a = datos.resumen.autocorrelacion
+  const regla = datos.reglas.find((r) => r.clave === a.regla)?.nombre.toLowerCase() ?? a.regla
+  const { AA: sobra, BB: falta } = a.clusteres
+  return (
+    <div data-testid="censo-lisa-conclusion" className="space-y-1.5">
+      <p className="text-sm text-papel">
+        La regla no falla al azar: le falta gente en {num(falta.hexagonos)} hexágonos alrededor del centro, a{" "}
+        {decimales(falta.distancia_mediana_km, 1)} km de la plaza en mediana, y le sobra en {num(sobra.hexagonos)} de la
+        periferia, a {decimales(sobra.distancia_mediana_km, 1)} km.
+      </p>
+      <p className="text-xs text-niebla">
+        I de Moran del error de «{regla}» = {decimales(a.moran_i, 2)} (sin patrón sería cerca de 0; p ={" "}
+        {decimales(a.p, 3)}). Rojos y azules son hexágonos cuyo error se parece al de sus vecinos más de lo que daría el azar
+        (LISA con {num(a.permutaciones)} permutaciones, al {num(a.alfa * 100)} %).
+      </p>
     </div>
   )
 }

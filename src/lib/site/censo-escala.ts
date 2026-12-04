@@ -2,9 +2,9 @@
  * Colores y escalas del mapa del censo. Van aparte del mapa para que la leyenda y la ficha los usen
  * sin cargar deck.gl.
  */
-import type { HexCenso } from "@/lib/site/types"
+import type { ClusterCenso, HexCenso } from "@/lib/site/types"
 
-export type CapaCenso = "dens" | "nse" | "dif" | "int" | "auto"
+export type CapaCenso = "dens" | "nse" | "dif" | "lisa" | "int" | "auto"
 
 export type RGB = [number, number, number]
 
@@ -22,6 +22,21 @@ export const MAS: RGB = [232, 93, 80]
 export const MEDIO: RGB = [112, 120, 132]
 /** Hexágonos sin dato, o sin valor en la capa elegida. */
 export const SIN_DATO: RGB = [44, 52, 64]
+
+/**
+ * Capa «Dónde falla la regla»: los clústeres LISA del error, con los polos de «regla − censo» (rojo,
+ * le sobra gente; azul, le falta) y sus mixtos más claros. Lo no significativo, gris neutro un paso
+ * más oscuro que el medio del divergente para que las manchas se lean primero; lo que queda fuera del
+ * análisis, el mismo color que «sin dato». En el orden de la leyenda.
+ */
+export const CLUSTER: { id: ClusterCenso; color: RGB; nombre: string }[] = [
+  { id: "AA", color: MAS, nombre: "Le sobra gente" },
+  { id: "BB", color: MENOS, nombre: "Le falta gente" },
+  { id: "AB", color: [246, 168, 158], nombre: "Sobra, rodeado de falta" },
+  { id: "BA", color: [172, 206, 248], nombre: "Falta, rodeado de sobra" },
+  { id: "ns", color: [86, 94, 106], nombre: "No significativo" },
+]
+const COLOR_CLUSTER = new Map<ClusterCenso, RGB>(CLUSTER.map((c) => [c.id, c.color] as const))
 
 const mezcla = (a: RGB, b: RGB, f: number): RGB => [
   a[0] + (b[0] - a[0]) * f,
@@ -46,7 +61,7 @@ export const diferencia = (h: HexCenso) => (h.est === null || h.pob === null ? n
 export type Escala = { min: number; max: number }
 
 export function escalaDe(hexagonos: HexCenso[], capa: CapaCenso): Escala {
-  if (capa === "nse") return { min: 1, max: 5 }
+  if (capa === "nse" || capa === "lisa") return { min: 1, max: 5 }
   if (capa === "dif") {
     const abs = hexagonos
       .map(diferencia)
@@ -64,6 +79,7 @@ export function escalaDe(hexagonos: HexCenso[], capa: CapaCenso): Escala {
 }
 
 export function colorDe(h: HexCenso, capa: CapaCenso, escala: Escala): RGB {
+  if (capa === "lisa") return (h.cl && COLOR_CLUSTER.get(h.cl)) || SIN_DATO
   if (capa === "dif") {
     const d = diferencia(h)
     if (d === null) return SIN_DATO

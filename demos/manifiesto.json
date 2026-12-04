@@ -22,10 +22,10 @@
       "como": "copiado"
     },
     "censo.json": {
-      "sha256": "61898110d108f3e6e5fabd61e3f4d468caab8731d628dca1eacc36847526a70b",
-      "blob": "8a1e54f793fba45f15c4a50a7c9ccb41f093c033",
+      "sha256": "a60eea3831eae7022b5738fd0ab2134c375de41e1412672967d52a231e20b860",
+      "blob": "767fa9e3cb7c430e7e37d8fffd5596741105226a",
       "repo": "nicolas-miranda-b/censo-h3-bolivia",
-      "commit": "c6e71860d5fe4bee7a442e1217543ff339917028",
+      "commit": "b75cb129e7d1c1503feda991ae4de16320334ce8",
       "ruta": "outputs/web/censo.json",
       "como": "copiado"
     },
