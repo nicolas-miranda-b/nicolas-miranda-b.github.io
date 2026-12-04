@@ -171,6 +171,9 @@ async function fichasDelCenso(page, label) {
  * regla» pinta `cl` con su leyenda y la conclusión de `resumen.autocorrelacion`, y la ficha de un
  * hexágono ruidoso (`r` = 1) lo marca. Corre con la página ya abierta, sin ninguna ficha elegida.
  */
+/** En la captura de una sola parte de la página, la cabecera fija no tapa su borde de arriba. */
+const SIN_CABECERA = "body > header.sticky { visibility: hidden !important; }"
+
 async function censoClaves(page, label) {
   const censo = demo("censo.json")
   const entero = new Intl.NumberFormat("es-BO", { maximumFractionDigits: 0 })
@@ -188,12 +191,13 @@ async function censoClaves(page, label) {
     `censo: la tabla por quintil sale de «quintiles» (${indicador.nombre}, nivel ${fila.nse}: ${celda}; en el JSON, ${valor.pct})`
   )
   check(
-    (await tabla.locator("tbody tr").count()) === censo.quintiles.indicadores.length + 2 &&
-      (await tabla.getByText(`sobre ${indicador.definicion_denominador}`).isVisible()),
+    (await tabla.locator(`[data-celda$="-${fila.nse}"]`).count()) === censo.quintiles.indicadores.length &&
+      (await tabla.locator('th[scope="row"]', { hasText: `sobre ${indicador.definicion_denominador}` }).count()) === 1 &&
+      (await tabla.getByText(indicador.definicion_denominador).filter({ visible: true }).count()) > 0,
     "censo: la tabla trae todos los indicadores del JSON, cada uno con su denominador"
   )
   check(await tabla.getByText(censo.quintiles.nota).isVisible(), "censo: la tabla muestra la nota de cómo se calcula")
-  if (SHOTS) await tabla.screenshot({ path: `${SHOTS}/${label}-censo-quintiles.png` })
+  if (SHOTS) await tabla.screenshot({ path: `${SHOTS}/${label}-censo-quintiles.png`, style: SIN_CABECERA })
 
   // La capa nueva: repinta el mapa, la leyenda trae los conteos y la conclusión, las cifras del JSON.
   const vista = page.getByTestId("censo-vista")
@@ -233,7 +237,7 @@ async function censoClaves(page, label) {
     ].every((texto) => conclusion.includes(texto)),
     "censo: la conclusión de la capa nueva trae el I de Moran, su p y las distancias del JSON"
   )
-  if (SHOTS) await vista.screenshot({ path: `${SHOTS}/${label}-censo-lisa.png` })
+  if (SHOTS) await vista.screenshot({ path: `${SHOTS}/${label}-censo-lisa.png`, style: SIN_CABECERA })
 
   // La ficha de un hexágono ruidoso: el menos poblado, al que se llega dando la vuelta a la lista.
   const orden = censo.hexagonos.filter((h) => h.pob !== null && h.pob > 0).sort((x, y) => (y.pob ?? 0) - (x.pob ?? 0))
@@ -258,7 +262,7 @@ async function censoClaves(page, label) {
       (ultimo.f !== "g" || ficha.includes("es el del grupo")),
     `censo: la ficha muestra el intervalo de cada indicador${ultimo?.f === "g" ? " y dice que es el del grupo" : ""}`
   )
-  if (SHOTS) await vista.locator("aside").screenshot({ path: `${SHOTS}/${label}-censo-ruidoso.png` })
+  if (SHOTS) await vista.locator("aside").screenshot({ path: `${SHOTS}/${label}-censo-ruidoso.png`, style: SIN_CABECERA })
 }
 
 /**

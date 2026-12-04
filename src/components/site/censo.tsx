@@ -2,7 +2,7 @@
 
 import { cellToLatLng } from "h3-js"
 import dynamic from "next/dynamic"
-import { useMemo, useState } from "react"
+import { Fragment, useMemo, useState } from "react"
 
 import { Cargando, Cifra, NotaDatos } from "@/components/site/ui"
 import {
@@ -473,73 +473,88 @@ function Quintiles({ datos }: { datos: Censo }) {
     <div data-testid="censo-quintiles" className="min-w-0 rounded-2xl border border-linea bg-panel p-5">
       <p className="text-xs font-medium tracking-wide text-ambar uppercase">Quién vive en cada nivel</p>
       {bajo && alto && superior && automedica && (
-        <p className="mt-2 font-display text-xl">
+        <p className="mt-2 font-display text-2xl leading-tight">
           Del nivel {bajo.nse} al {alto.nse}, la educación superior pasa de {superior[0]} a {superior[1]} y la automedicación
           baja de {automedica[0]} a {automedica[1]}
         </p>
       )}
+      {/*
+        En el celular no caben el nombre del indicador y las cinco cifras en una línea: el nombre va en
+        una fila propia, arriba (solo a la vista; el lector de pantalla lee el encabezado de la fila).
+      */}
       <div className="mt-3 overflow-x-auto">
-        <table className="w-full min-w-[440px] text-sm">
+        <table className="w-full text-sm">
           <caption className="sr-only">
             Indicadores por quintil de nivel socioeconómico, cada uno sobre su propio denominador
           </caption>
           <thead>
             <tr className="align-bottom text-xs text-niebla">
-              <th scope="col" className="py-1 text-left font-normal">
+              <th scope="col" className="py-1 text-left font-normal max-sm:sr-only">
                 Nivel
               </th>
               {quintiles.filas.map((fila) => (
-                <th key={fila.nse} scope="col" className="px-1.5 py-1 text-right font-normal whitespace-nowrap">
+                <th key={fila.nse} scope="col" className="px-1 py-1 text-right font-normal whitespace-nowrap sm:px-1.5">
                   <i
                     className="mr-1.5 inline-block size-2.5 rounded-sm align-middle"
                     style={{ background: css(AZULES[Math.min(4, Math.max(0, fila.nse - 1))]) }}
                   />
+                  <span className="sr-only">Nivel </span>
                   <span className="font-mono text-papel tabular-nums">{fila.nse}</span>
                 </th>
               ))}
             </tr>
           </thead>
           <tbody className="font-mono tabular-nums">
-            <tr className="border-t border-linea">
-              <th scope="row" className="py-1.5 text-left font-sans font-normal text-niebla">
+            <EnCelular columnas={quintiles.filas.length} borde>
+              Personas, en miles
+            </EnCelular>
+            <tr className="border-linea sm:border-t">
+              <th scope="row" className="py-1.5 text-left font-sans font-normal text-niebla max-sm:sr-only">
                 Personas
               </th>
               {quintiles.filas.map((fila) => (
-                <td key={fila.nse} className="px-1.5 py-1.5 text-right whitespace-nowrap">
-                  {num(fila.personas / 1000)} mil
+                <td key={fila.nse} className="px-1 py-1.5 text-right whitespace-nowrap sm:px-1.5">
+                  {num(fila.personas / 1000)}
+                  <span className="max-sm:hidden"> mil</span>
                 </td>
               ))}
             </tr>
+            <EnCelular columnas={quintiles.filas.length}>Hexágonos</EnCelular>
             <tr>
-              <th scope="row" className="pb-1.5 text-left font-sans font-normal text-niebla">
+              <th scope="row" className="pb-1.5 text-left font-sans font-normal text-niebla max-sm:sr-only">
                 Hexágonos
               </th>
               {quintiles.filas.map((fila) => (
-                <td key={fila.nse} className="px-1.5 pb-1.5 text-right">
+                <td key={fila.nse} className="px-1 pb-1.5 text-right sm:px-1.5">
                   {num(fila.hexagonos)}
                 </td>
               ))}
             </tr>
             {quintiles.indicadores.map((indicador) => (
-              <tr key={indicador.clave} className="border-t border-linea align-top">
-                <th scope="row" className="py-1.5 pr-2 text-left font-sans font-normal">
-                  {indicador.nombre}
-                  <span className="block text-xs text-niebla">sobre {indicador.definicion_denominador}</span>
-                </th>
-                {quintiles.filas.map((fila) => {
-                  const v = fila.valores[indicador.clave]
-                  return (
-                    <td
-                      key={fila.nse}
-                      data-celda={`${indicador.clave}-${fila.nse}`}
-                      title={v ? `${num(v.num)} de ${num(v.den)}` : undefined}
-                      className="px-1.5 py-1.5 text-right"
-                    >
-                      {celda(v)}
-                    </td>
-                  )
-                })}
-              </tr>
+              <Fragment key={indicador.clave}>
+                <EnCelular columnas={quintiles.filas.length} borde>
+                  <span className="text-papel">{indicador.nombre}</span>, sobre {indicador.definicion_denominador}
+                </EnCelular>
+                <tr className="border-linea align-top sm:border-t">
+                  <th scope="row" className="py-1.5 pr-2 text-left font-sans font-normal max-sm:sr-only">
+                    {indicador.nombre}
+                    <span className="block text-xs text-niebla">sobre {indicador.definicion_denominador}</span>
+                  </th>
+                  {quintiles.filas.map((fila) => {
+                    const v = fila.valores[indicador.clave]
+                    return (
+                      <td
+                        key={fila.nse}
+                        data-celda={`${indicador.clave}-${fila.nse}`}
+                        title={v ? `${num(v.num)} de ${num(v.den)}` : undefined}
+                        className="px-1 py-1.5 text-right whitespace-nowrap sm:px-1.5"
+                      >
+                        {celda(v)}
+                      </td>
+                    )
+                  })}
+                </tr>
+              </Fragment>
             ))}
           </tbody>
         </table>
@@ -548,6 +563,17 @@ function Quintiles({ datos }: { datos: Censo }) {
         Cada nivel reúne a una quinta parte de la gente. {quintiles.nota}
       </p>
     </div>
+  )
+}
+
+/** En el celular, el nombre de la fila que sigue, a todo el ancho; en pantallas anchas no se ve. */
+function EnCelular({ columnas, borde, children }: { columnas: number; borde?: boolean; children: React.ReactNode }) {
+  return (
+    <tr aria-hidden className={cn("sm:hidden", borde && "border-t border-linea")}>
+      <td colSpan={columnas} className="pt-2 font-sans text-xs text-niebla">
+        {children}
+      </td>
+    </tr>
   )
 }
 
