@@ -253,7 +253,7 @@ function PanelLote({ datos, ejemplo }: { datos: Atlas; ejemplo: LoteEjemplo }) {
               <tbody>
                 {mezclas[elegida].map((t, j) => (
                   <tr key={`${t.d}-${j}`}>
-                    <td className="py-1 pr-2">{DORM[t.d] ?? `${t.d} dorm.`}</td>
+                    <td className="py-1 pr-2 whitespace-nowrap">{DORM[t.d] ?? `${t.d} dorm.`}</td>
                     <td className="py-1 pr-2">
                       <input
                         type="number"
@@ -767,7 +767,7 @@ function HojaLote({
   return (
     <HojaImprimible
       testId="atlas-hoja-lote"
-      titulo={`Lote · ${ejemplo.nombre}`}
+      titulo={ejemplo.nombre}
       subtitulo={`Atlas del Suelo · zona ${zona.codigo} · corte ${datos.fecha_datos}`}
       onCerrar={onCerrar}
     >
