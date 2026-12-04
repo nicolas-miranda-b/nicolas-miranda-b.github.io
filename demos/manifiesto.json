@@ -6,6 +6,13 @@
     "local": "lo genera <ruta> de este repo"
   },
   "archivos": {
+    "atlas.json": {
+      "sha256": "e932d98e6161657e01d6e17ad8ada3cf39a68dfb0262505657386655c30ecd7d",
+      "blob": "369ab5e0152b35b7bd1bd5f012da9874b90faa1f",
+      "repo": "nicolas-miranda-b/nicolas-miranda-b.github.io",
+      "ruta": "demos/atlas_ejemplo.py",
+      "como": "local"
+    },
     "agro.json": {
       "sha256": "5f03b59e41224379b35528ba6ff5ee85144fff1829567aaba17db84bd617ecb8",
       "blob": "0ceb132fce9b70a9868c0eecab36ae01b482fbc5",

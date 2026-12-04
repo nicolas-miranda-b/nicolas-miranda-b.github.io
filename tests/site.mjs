@@ -66,6 +66,7 @@ const PAGES = [
   ["/proyectos/inmobiliario/", "Cuánto pagar por un terreno", ".recharts-surface"],
   ["/proyectos/obra/", "Control de una obra", ".recharts-surface"],
   ["/proyectos/tienda/", "La tienda en 3D", "canvas"],
+  ["/proyectos/atlas/", "Atlas del Suelo", "canvas"],
   ["/contacto/", "Cuéntame la decisión", null],
 ]
 
@@ -165,6 +166,51 @@ async function fichasDelCenso(page, label) {
   )
 }
 
+/**
+ * El Atlas del Suelo: el aviso de datos de ejemplo, la mezcla que cambia los comparables y la ficha
+ * para comité con su vista de impresión (A4 vertical, una página). Corre con la página ya abierta.
+ */
+async function atlasDelSuelo(page, label) {
+  const atlas = demo("atlas.json")
+  if (atlas.ejemplo) {
+    check(
+      await page.getByText("Datos de ejemplo: la versión con datos reales se publica cuando los portales confirmen el uso.").first().isVisible(),
+      "atlas: el aviso de datos de ejemplo está a la vista"
+    )
+  }
+  const linea = page.locator('svg[data-grafica="atlas-linea-tiempo"]')
+  await linea.waitFor({ timeout: 10000 }).catch(() => undefined)
+  check(await linea.isVisible(), "atlas: dibuja la línea de tiempo de las entregas")
+  const comparables = page.getByTestId("atlas-comparables")
+  const antes = await comparables.innerText()
+  await page.getByLabel("Monoambiente", { exact: true }).fill("0")
+  await page.getByLabel("3 dormitorios", { exact: true }).fill("40")
+  const despues = await comparables.innerText()
+  const cifra = (texto) => texto.split(NL).slice(0, 3).join(" ")
+  check(antes !== despues, `atlas: cambiar la mezcla cambia los comparables (${cifra(antes)} → ${cifra(despues)})`)
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${label}-atlas-mezcla.png`, fullPage: true })
+  await page.getByRole("button", { name: "Ficha para comité" }).click()
+  const ficha = page.getByTestId("atlas-ficha")
+  await ficha.waitFor({ timeout: 5000 }).catch(() => undefined)
+  check(await ficha.getByText("Evidencia pendiente").isVisible(), "atlas: la ficha para comité se abre y tiene «Evidencia pendiente»")
+  check(await ficha.getByText("Ventas confirmadas", { exact: true }).isVisible(), "atlas: la ficha separa las ventas confirmadas")
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${label}-atlas-ficha.png` })
+  if (label === "escritorio") {
+    await page.emulateMedia({ media: "print" })
+    const pdf = await page.pdf({ format: "A4", preferCSSPageSize: true, path: SHOTS ? `${SHOTS}/impresion-atlas-ficha.pdf` : undefined })
+    const paginas = Number(pdf.toString("latin1").match(/\/Count\s+(\d+)/)?.[1] ?? 0)
+    check(paginas === 1, `atlas: la ficha se imprime en una sola hoja A4 (${paginas})`)
+    if (SHOTS) {
+      await page.setViewportSize({ width: 794, height: 1123 })
+      await page.screenshot({ path: `${SHOTS}/impresion-atlas-ficha.png`, fullPage: true })
+      await page.setViewportSize({ width: 1440, height: 900 })
+    }
+    await page.emulateMedia({ media: "screen" })
+  }
+  await page.keyboard.press("Escape")
+  check((await page.getByTestId("atlas-ficha").count()) === 0, "atlas: Escape cierra la ficha")
+}
+
 for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390, 844]]) {
   // Con «menos movimiento», el mapa del inicio no gira solo. La prueba dibuja sin placa de video, y
   // con el mapa girando la página dejaba de responder después de una captura: la navegación siguiente
@@ -204,6 +250,7 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     }
     if (path === "/") await empresasDelInicio(page, label)
     if (path === "/proyectos/geomodelo/" && existsSync(join(OUT, "demos", "geomodelo.json"))) await fichasDelCenso(page, label)
+    if (path === "/proyectos/atlas/") await atlasDelSuelo(page, label)
   }
   if (label === "escritorio") {
     await ir(page, `${BASE}/proyectos/geomodelo/`)
@@ -420,6 +467,7 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
       ["obra", "control-obra"],
       ["ruteo", "ruteo-reparto"],
       ["acopio", "acopio-soya"],
+      ["atlas", "atlas-del-suelo"],
     ]) {
       await ir(page, `${BASE}/proyectos/${slug}/`)
       const code = page.getByRole("link", { name: "Ver el código en GitHub →" })
