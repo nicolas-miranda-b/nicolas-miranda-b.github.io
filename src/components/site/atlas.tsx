@@ -339,7 +339,7 @@ function Mezcla({
   botonFicha: React.RefObject<HTMLButtonElement | null>
 }) {
   const propios = reparto(caso)
-  const suma = TIPOLOGIAS.reduce((s, t) => s + caso.mezcla[t], 0)
+  const suma = TIPOLOGIAS.reduce<number>((s, t) => s + caso.mezcla[t], 0)
   const conFecha = datos.proyectos.filter((p) => p.corredor === caso.corredor && p.entrega).length
   const sinEtapa = res.unidades.filter((u) => u.e === null).length
   return (

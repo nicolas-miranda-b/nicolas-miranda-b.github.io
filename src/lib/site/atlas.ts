@@ -187,7 +187,7 @@ export const tipologiasDe = (caso: Pick<Caso, "mezcla">) => TIPOLOGIAS.filter((t
 
 /** Cuántos departamentos propios de cada tipología: reparto de `total` por restos mayores. */
 export function reparto(caso: Pick<Caso, "mezcla" | "total">): Record<Tipologia, number> {
-  const suma = TIPOLOGIAS.reduce((s, t) => s + caso.mezcla[t], 0)
+  const suma = TIPOLOGIAS.reduce<number>((s, t) => s + caso.mezcla[t], 0)
   const salida = { 0: 0, 1: 0, 2: 0, 3: 0 } as Record<Tipologia, number>
   if (suma <= 0) return salida
   const exactos = TIPOLOGIAS.map((t) => ({ t, v: (caso.mezcla[t] / suma) * caso.total }))
