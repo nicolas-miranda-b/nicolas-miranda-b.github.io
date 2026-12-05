@@ -45,7 +45,7 @@ escritas a mano en los textos (`src/lib/site/content.ts` y las páginas) hay que
 | `tests/site.mjs` | La prueba en un navegador real |
 | `tests/giro.mjs` | El giro del mapa de la portada: gira, se detiene fuera de la pantalla y con la pestaña oculta, y no gira con «menos movimiento» |
 | `tests/peso.mjs` | Cuánto pesa y tarda la portada en un celular modesto emulado, contra su presupuesto (`tests/peso-presupuesto.json`) |
-| `src/lib/site/heroe.ts` | Lo que la portada deriva al compilar: el recorte de datos del mapa (`/portada/heroe.json`) y su imagen fija para el celular (`/portada/fondo.svg`) |
+| `src/lib/site/heroe.ts` | Lo que la portada deriva al compilar: el recorte de datos del mapa (`/portada/heroe.json`) y el mapa quieto para el celular, un SVG que `heroe-fondo.tsx` pone en línea en el HTML |
 
 Los proyectos usan datos simulados o públicos y lo dicen: nada de datos ni cifras internas de un cliente.
 Los clientes se nombran con su acuerdo.
@@ -59,21 +59,31 @@ como GitHub Pages:
 - **Celular modesto**: 390×844 a 2×, táctil, red «Slow 4G» (1,6 Mbps de bajada, 150 ms de latencia) y
   CPU 4 veces más lenta, por CDP. **Escritorio**: 1440×900 sin límites (sirve para los bytes).
 - En frío (contexto nuevo, caché apagada), **3 veces**, y se queda con la **mediana**: bytes transferidos
-  (total y por tipo), pedidos, FCP, LCP, primer cuadro del héroe (`performance.mark` del mapa o Element
-  Timing de la imagen del celular) y tiempo bloqueado (lo que pasa de 50 ms cada tarea larga, en los
+  (total y por tipo), pedidos, FCP, LCP, primer cuadro del héroe (`performance.mark` del mapa; en el
+  celular, el SVG en línea se pinta con el HTML y cuenta el FCP) y tiempo bloqueado (lo que pasa de 50 ms cada tarea larga, en los
   primeros 20 s).
 - El resumen queda en la página de la corrida (*Summary*), con lo que baja el celular y los JS más
   pesados de `out/_next/static`; el detalle de cada corrida, en el artefacto `peso`.
 
-En el celular la portada no monta el mapa: muestra `/portada/fondo.svg`, el mismo mapa quieto que
-`src/lib/site/heroe.ts` dibuja al compilar con la cámara de deck.gl. En escritorio el mapa gira con
-`/portada/heroe.json`, el recorte del geomodelo que de verdad dibuja (los JSON de `public/demos/` no se
-tocan). Los dos se generan en `npm run build` y no se versionan.
+En el celular la portada no monta el mapa: muestra el mismo mapa quieto, un SVG que `src/lib/site/heroe.ts`
+dibuja al compilar con la cámara de deck.gl (lados de cada prisma en un tono, píxeles enteros) y que el
+componente de servidor `heroe-fondo.tsx` pone **en línea** en el HTML, decorativo (`aria-hidden`). En línea
+llega con el HTML, sin otro pedido, y no es candidato a LCP: el LCP es el título. Como imagen aparte
+(`<img src="/portada/fondo.svg">`, la versión anterior) la imagen pasaba a ser el LCP y lo atrasaba a
+~1,2 s. Lo que cuesta:
+
+- El SVG viaja **dos veces** en el HTML: como marcado y dentro del payload de RSC (`self.__next_f`), que
+  repite lo que dibujan los componentes de servidor (y así lo tiene una navegación dentro del sitio hacia
+  `/`). El HTML de la portada pasa de unos 11 KB a unos 51 KB en gzip.
+- El escritorio lo baja con el HTML aunque no lo pinta (`md:hidden`): desde `md` gira el mapa de verdad.
+
+En escritorio el mapa gira con `/portada/heroe.json`, el recorte del geomodelo que de verdad dibuja (los
+JSON de `public/demos/` no se tocan). El recorte y el SVG se generan en `npm run build` y no se versionan.
 
 **Presupuesto.** `tests/peso-presupuesto.json` fija el máximo de las medianas del celular: `bytes`
-(total transferido), `js` y `lcp_ms`. Si alguna se pasa, el paso falla. Se puso con +15 % sobre lo
-medido para los bytes (que no varían entre corridas) y unos +25 % sobre el LCP más lento visto, porque el
-LCP sí cambia de un runner a otro (de 1.156 a 1.288 ms con los mismos bytes). Para ajustarlo: mira
+(total transferido), `js`, `html` y `lcp_ms`. Si alguna se pasa, el paso falla. Se puso con +15 % sobre lo
+medido para los bytes, el JS y el HTML (que no varían entre corridas) y unos +25 % sobre el LCP más lento
+visto, porque el LCP sí cambia de un runner a otro (con los mismos bytes, de 800 a 1.064 ms). Para ajustarlo: mira
 las medianas en el *Summary* de la última corrida, súbelo solo si el aumento se justifica (una sección
 nueva, por ejemplo) y dilo en el pull request con el enlace a la corrida; si algo baja de peso, bájalo
 también, con el mismo margen. Se corre a mano con `npm run build && node tests/peso.mjs`
