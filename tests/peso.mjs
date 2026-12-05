@@ -152,7 +152,10 @@ async function medir(browser, base, perfil) {
       page.evaluate((marca) => {
         const fcp = performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? null
         const primer = performance.getEntriesByName(marca, "mark")[0]?.startTime ?? null
-        return { fcp, primer, ...window.__peso }
+        // El SVG en línea del celular llega con el HTML y se pinta en el primer pintado (FCP).
+        const svg = document.querySelector("[data-heroe-fondo] svg")?.getBoundingClientRect()
+        const enLinea = Boolean(svg && svg.width > 0 && svg.height > 0)
+        return { fcp, primer, enLinea, ...window.__peso }
       }, MARCA),
       15_000,
       "leer las métricas de la página"
@@ -176,7 +179,8 @@ async function medir(browser, base, perfil) {
       fcp_ms: pagina.fcp,
       lcp_ms: pagina.lcp?.t ?? null,
       lcp_elemento: pagina.lcp ? `${pagina.lcp.elemento} «${pagina.lcp.texto}»` : null,
-      primer_cuadro_ms: pagina.primer ?? fondo,
+      primer_cuadro_ms: pagina.primer ?? fondo ?? (pagina.enLinea ? pagina.fcp : null),
+      primer_cuadro_de: pagina.primer != null ? "mapa (performance.mark)" : fondo != null ? "imagen (Element Timing)" : pagina.enLinea ? "SVG en línea (FCP)" : null,
       load_ms: load,
       bloqueado_ms: bloqueado,
       tareas_largas: pagina.largas.filter(([t]) => t < perfil.ventana).length,
@@ -273,7 +277,7 @@ let presupuesto = null
 if (existsSync(PRESUPUESTO)) {
   presupuesto = JSON.parse(readFileSync(PRESUPUESTO, "utf8"))
   const m = resultado.perfiles.celular.mediana
-  const valores = { bytes: m.bytes, js: m.por_tipo.js, lcp_ms: m.lcp_ms, pedidos: m.pedidos }
+  const valores = { bytes: m.bytes, js: m.por_tipo.js, html: m.por_tipo.html, lcp_ms: m.lcp_ms, pedidos: m.pedidos }
   for (const [clave, limite] of Object.entries(presupuesto.celular ?? {})) {
     const valor = valores[clave]
     const ok = valor != null && valor <= limite
@@ -298,7 +302,11 @@ fila("Primer cuadro del héroe", (m) => ms(m.primer_cuadro_ms))
 fila("load", (m) => ms(m.load_ms))
 fila("Tiempo bloqueado (tareas > 50 ms)", (m) => ms(m.bloqueado_ms))
 const cel = resultado.perfiles.celular
-lineas.push("", `LCP en el celular: ${[...new Set(cel.corridas.map((c) => c.lcp_elemento))].join(" / ")}`)
+for (const [id, p] of Object.entries(resultado.perfiles)) {
+  const elementos = [...new Set(p.corridas.map((c) => c.lcp_elemento))].join(" / ")
+  const primeros = [...new Set(p.corridas.map((c) => c.primer_cuadro_de))].join(" / ")
+  lineas.push("", `${id}: LCP en ${elementos}; primer cuadro del héroe: ${primeros}`)
+}
 lineas.push("", "### Lo que baja el celular (primera corrida)", "", "| Pedido | Tipo | Transferido | Sin comprimir |", "|---|---|---:|---:|")
 for (const p of cel.corridas[0].detalle) lineas.push(`| \`${p.url.slice(0, 90)}\` | ${p.tipo} | ${kb(p.bytes)} | ${kb(p.cuerpo)} |`)
 lineas.push("", "### Los JS más pesados de `out/_next/static`", "", "| Archivo | Tamaño | gzip |", "|---|---:|---:|")

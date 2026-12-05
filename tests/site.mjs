@@ -312,15 +312,22 @@ async function atlasDelSuelo(page, label) {
 }
 
 /**
- * El héroe del inicio: en escritorio, el mapa con su recorte de datos; en el celular, la imagen fija
- * generada en el build, sin deck.gl ni los JSON. Corre con el inicio ya abierto.
+ * El héroe del inicio: en escritorio, el mapa con su recorte de datos; en el celular, el SVG en línea
+ * generado en el build, sin deck.gl ni los JSON. Corre con el inicio ya abierto.
  */
 async function heroeDelInicio(page, label, pedidos) {
   if (label === "celular") {
-    const fondo = page.locator('[data-testid="heroe"] img[elementtiming="heroe-primer-cuadro"]')
-    const ancho = await fondo.evaluate((img) => (img.complete ? img.naturalWidth : 0)).catch(() => 0)
-    check(ancho > 0 && (await fondo.isVisible()), "inicio (celular): el fondo del héroe es la imagen fija del build")
-    const pesados = pedidos.filter((url) => /\/demos\/|\/portada\/heroe\.json/.test(url))
+    const fondo = page.locator('[data-testid="heroe"] [data-heroe-fondo] svg')
+    const caja = await fondo.boundingBox().catch(() => null)
+    check(
+      Boolean(caja && caja.width >= 380 && caja.height > 300) && (await fondo.locator("path").count()) > 100,
+      `inicio (celular): el fondo del héroe es el SVG en línea del build (${caja ? `${Math.round(caja.width)}×${Math.round(caja.height)}` : "nada"})`
+    )
+    check(
+      (await page.locator('[data-testid="heroe"] [data-heroe-fondo]').getAttribute("aria-hidden")) === "true",
+      "inicio (celular): el fondo es decorativo para lectores de pantalla"
+    )
+    const pesados = pedidos.filter((url) => /\/demos\/|\/portada\//.test(url))
     check(
       (await page.locator('[data-testid="heroe"] canvas').count()) === 0 && pesados.length === 0,
       `inicio (celular): no baja el mapa ni sus datos${pesados.length ? ` (${pesados[0]})` : ""}`
@@ -332,9 +339,12 @@ async function heroeDelInicio(page, label, pedidos) {
       "inicio (escritorio): el mapa del héroe dibuja y, con menos movimiento, no gira"
     )
     check(
-      pedidos.some((url) => url.endsWith("/portada/heroe.json")) &&
-        !pedidos.some((url) => url.includes("/demos/") || url.endsWith("/portada/fondo.svg")),
-      "inicio (escritorio): baja el recorte del héroe, no los JSON completos ni el fondo del celular"
+      pedidos.some((url) => url.endsWith("/portada/heroe.json")) && !pedidos.some((url) => url.includes("/demos/")),
+      "inicio (escritorio): baja el recorte del héroe, no los JSON completos"
+    )
+    check(
+      !(await page.locator('[data-testid="heroe"] [data-heroe-fondo]').isVisible()),
+      "inicio (escritorio): el fondo fijo del celular no se pinta"
     )
   }
 }
@@ -355,8 +365,8 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
   console.log(label)
   for (const [path, heading, paginaDibuja] of PAGES) {
     pedidos.length = 0
-    // En el celular, la portada no dibuja el mapa: muestra su imagen fija.
-    const drawn = path === "/" && label === "celular" ? 'img[elementtiming="heroe-primer-cuadro"]' : paginaDibuja
+    // En el celular, la portada no dibuja el mapa: muestra su SVG fijo.
+    const drawn = path === "/" && label === "celular" ? "[data-heroe-fondo] svg" : paginaDibuja
     await ir(page, `${BASE}${path}`)
     const title = await page.getByRole("heading", { level: 1 }).first().innerText()
     check(title.includes(heading), `${path}: título «${heading}»`)

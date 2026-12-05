@@ -1,7 +1,7 @@
 "use client"
 
 import dynamic from "next/dynamic"
-import { useEffect } from "react"
+import { type ReactNode, useEffect } from "react"
 
 import type { DatosHeroe, HexHeroe } from "@/lib/site/heroe"
 import { VISTA_HEROE } from "@/lib/site/mapa-hex"
@@ -11,17 +11,8 @@ import { useConsulta } from "@/lib/site/use-menos-movimiento"
 const cargarMapa = () => import("./hex-map")
 const HexMap = dynamic(() => cargarMapa().then((m) => m.HexMap<HexHeroe>), { ssr: false })
 
-// Element Timing: el navegador anota cuándo se pintó la imagen (tests/peso.mjs lo lee).
-declare module "react" {
-  interface ImgHTMLAttributes<T> {
-    elementtiming?: string
-  }
-}
-
 /** Desde `md` (768 px) el mapa gira; más angosto, la portada muestra el mismo mapa quieto. */
 const ESCRITORIO = "(min-width: 768px)"
-/** Un GIF transparente de 1×1: en escritorio, el `<picture>` elige esto y no baja el fondo. */
-const NADA = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
 
 /** El mapa que gira: baja el recorte de la portada y el código de deck.gl a la vez. */
 function MapaQueGira() {
@@ -46,24 +37,14 @@ function MapaQueGira() {
 
 /**
  * El geomodelo de fondo en la portada. En escritorio, girando despacio (no responde al cursor). En el
- * celular, donde va tenue detrás del texto, una imagen del mismo mapa generada al compilar
- * (`/portada/fondo.svg`): ni deck.gl ni los datos bajan al teléfono.
+ * celular, donde va tenue detrás del texto, `fondo`: el mismo mapa quieto, un SVG en línea que dibuja
+ * el build (`HeroeFondo`). Ni deck.gl ni los datos bajan al teléfono.
  */
-export function HeroMap({ className }: { className?: string }) {
+export function HeroMap({ className, fondo }: { className?: string; fondo?: ReactNode }) {
   const escritorio = useConsulta(ESCRITORIO, false)
   return (
     <div className={className} data-testid="heroe">
-      <picture className="block h-full md:hidden">
-        <source media={ESCRITORIO} srcSet={NADA} />
-        <img
-          src="/portada/fondo.svg"
-          alt=""
-          aria-hidden
-          decoding="async"
-          className="h-full w-full object-cover"
-          elementtiming="heroe-primer-cuadro"
-        />
-      </picture>
+      {fondo}
       {escritorio && <MapaQueGira />}
     </div>
   )

@@ -1,12 +1,13 @@
 /**
  * El mapa de la portada, derivado al compilar de `public/demos/geomodelo.json` y `vias.json` (que no se
- * tocan: los fija `demos/manifiesto.json`). Dos salidas, las dos generadas en `npm run build` por rutas
- * estáticas, sin versionar:
+ * tocan: los fija `demos/manifiesto.json`). Dos salidas, las dos generadas en `npm run build`, sin
+ * versionar:
  *
  * - `/portada/heroe.json`: solo lo que dibuja el mapa que gira en escritorio (cada hexágono con su venta
  *   neta, las tiendas, la competencia, los mejores sitios y las vías troncales y principales).
- * - `/portada/fondo.svg`: el mismo mapa, quieto, para el celular: la cámara de la portada proyectada a
- *   mano (la misma de deck.gl), prismas ordenados de atrás hacia adelante y sin una línea de JS.
+ * - `fondoDelHeroe()`: el mismo mapa, quieto, para el celular, como SVG en línea en el HTML de la portada
+ *   (`heroe-fondo.tsx`): la cámara de la portada proyectada a mano (la misma de deck.gl), prismas
+ *   ordenados de atrás hacia adelante y sin una línea de JS.
  */
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
@@ -197,7 +198,7 @@ export function fondoDelHeroe(datos: DatosHeroe = datosDelHeroe()): string {
   )
 
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ANCHO * K} ${ALTO * K}" width="${ANCHO}" height="${ALTO}" preserveAspectRatio="xMidYMid slice">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ANCHO * K} ${ALTO * K}" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">` +
     partes.join("") +
     "</svg>"
   )
