@@ -48,6 +48,20 @@ jobs:
         if: github.event_name == 'pull_request'
         run: mkdir -p capturas && echo "SITE_SHOTS=$PWD/capturas" >> "$GITHUB_ENV"
       - run: npm test
+      # Cuánto pesa y tarda la portada en un celular modesto emulado (tests/peso.mjs): el resumen
+      # queda en la página de la corrida y el detalle en el artefacto «peso».
+      - name: Peso de la portada
+        run: node tests/peso.mjs
+        env:
+          PESO_SALIDA: peso
+      - name: Subir la medición del peso
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: peso
+          path: peso
+          retention-days: 30
+          if-no-files-found: ignore
       - name: Subir las capturas
         if: github.event_name == 'pull_request' && !cancelled()
         uses: actions/upload-artifact@v4

@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils"
 
 import type { Metrica } from "./hex-map"
 
-const HexMap = dynamic(() => import("./hex-map").then((m) => m.HexMap), { ssr: false })
+const HexMap = dynamic(() => import("./hex-map").then((m) => m.HexMap<Hexagono>), { ssr: false })
 
 const METRICAS: { id: Metrica; nombre: string; ayuda: string }[] = [
   {

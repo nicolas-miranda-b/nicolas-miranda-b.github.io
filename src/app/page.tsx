@@ -2,6 +2,7 @@ import Link from "next/link"
 
 import { Clientes } from "@/components/site/clientes"
 import { HeroMap } from "@/components/site/hero-map"
+import { HeroeFondo } from "@/components/site/heroe-fondo"
 import { Boton, Seccion, Sobretitulo, Titulo } from "@/components/site/ui"
 import { PASOS, PERSONA, PROYECTOS, SECTORES, TRAYECTORIA } from "@/lib/site/content"
 
@@ -11,7 +12,10 @@ export default function Home() {
   return (
     <>
       <section className="relative overflow-hidden border-b border-linea/70">
-        <HeroMap className="absolute inset-y-0 right-0 w-full opacity-30 md:w-[58%] md:opacity-90 md:[mask-image:linear-gradient(to_right,transparent_0%,black_30%)]" />
+        <HeroMap
+          className="absolute inset-y-0 right-0 w-full opacity-30 md:w-[58%] md:opacity-90 md:[mask-image:linear-gradient(to_right,transparent_0%,black_30%)]"
+          fondo={<HeroeFondo />}
+        />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-tinta via-transparent to-transparent" />
         <Seccion className="relative flex min-h-[78svh] flex-col justify-center py-20">
           <div className="max-w-xl space-y-6">

@@ -312,6 +312,44 @@ async function atlasDelSuelo(page, label) {
 }
 
 /**
+ * El héroe del inicio: en escritorio, el mapa con su recorte de datos; en el celular, el SVG en línea
+ * generado en el build, sin deck.gl ni los JSON. Corre con el inicio ya abierto.
+ */
+async function heroeDelInicio(page, label, pedidos) {
+  if (label === "celular") {
+    const fondo = page.locator('[data-testid="heroe"] [data-heroe-fondo] svg')
+    const caja = await fondo.boundingBox().catch(() => null)
+    check(
+      Boolean(caja && caja.width >= 380 && caja.height > 300) && (await fondo.locator("path").count()) > 100,
+      `inicio (celular): el fondo del héroe es el SVG en línea del build (${caja ? `${Math.round(caja.width)}×${Math.round(caja.height)}` : "nada"})`
+    )
+    check(
+      (await page.locator('[data-testid="heroe"] [data-heroe-fondo]').getAttribute("aria-hidden")) === "true",
+      "inicio (celular): el fondo es decorativo para lectores de pantalla"
+    )
+    const pesados = pedidos.filter((url) => /\/demos\/|\/portada\//.test(url))
+    check(
+      (await page.locator('[data-testid="heroe"] canvas').count()) === 0 && pesados.length === 0,
+      `inicio (celular): no baja el mapa ni sus datos${pesados.length ? ` (${pesados[0]})` : ""}`
+    )
+  } else {
+    const mapa = page.locator('[data-testid="heroe-mapa"]')
+    check(
+      (await mapa.locator("canvas").count()) === 1 && (await mapa.getAttribute("data-girando")) === "0",
+      "inicio (escritorio): el mapa del héroe dibuja y, con menos movimiento, no gira"
+    )
+    check(
+      pedidos.some((url) => url.endsWith("/portada/heroe.json")) && !pedidos.some((url) => url.includes("/demos/")),
+      "inicio (escritorio): baja el recorte del héroe, no los JSON completos"
+    )
+    check(
+      !(await page.locator('[data-testid="heroe"] [data-heroe-fondo]').isVisible()),
+      "inicio (escritorio): el fondo fijo del celular no se pinta"
+    )
+  }
+}
+
+/**
  * El panel de lote del Atlas: se abre con el teclado desde la lista, muestra las reglas «por verificar»,
  * la capacidad del JSON, el precio máximo precalculado y, si se cambia el lote, pide `atlas lote` en vez
  * de estimarlo. La hoja del lote se imprime en una sola A4. Corre con la página ya abierta.
@@ -406,8 +444,13 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
   page.on("response", (response) => {
     if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`)
   })
+  const pedidos = []
+  page.on("request", (pedido) => pedidos.push(pedido.url()))
   console.log(label)
-  for (const [path, heading, drawn] of PAGES) {
+  for (const [path, heading, paginaDibuja] of PAGES) {
+    pedidos.length = 0
+    // En el celular, la portada no dibuja el mapa: muestra su SVG fijo.
+    const drawn = path === "/" && label === "celular" ? "[data-heroe-fondo] svg" : paginaDibuja
     await ir(page, `${BASE}${path}`)
     const title = await page.getByRole("heading", { level: 1 }).first().innerText()
     check(title.includes(heading), `${path}: título «${heading}»`)
@@ -432,6 +475,7 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
         await page.getByTestId(id).screenshot({ path: `${SHOTS}/${label}-grafica-${id}.png` }).catch(() => undefined)
       }
     }
+    if (path === "/") await heroeDelInicio(page, label, pedidos)
     if (path === "/") await empresasDelInicio(page, label)
     if (path === "/proyectos/geomodelo/" && existsSync(join(OUT, "demos", "geomodelo.json"))) await fichasDelCenso(page, label)
     if (path === "/proyectos/atlas/") await atlasDelSuelo(page, label)
