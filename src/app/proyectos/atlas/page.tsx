@@ -29,6 +29,11 @@ const LIMITES = [
     texto:
       "Por ahora, una sola fuente (Century 21 Bolivia) y polígonos de corredor en borrador. Mucha preventa se vende fuera de los portales; con n menor que 5 una cifra no se muestra.",
   },
+  {
+    titulo: "El lote es un piloto",
+    texto:
+      "Dos zonas del Código de Urbanismo y Obras de Santa Cruz, con la cita de cada regla y las dudosas marcadas por verificar. La capacidad es un volumen simplificado, no un anteproyecto; el precio máximo sale del método residual y solo para los lotes de ejemplo. No reemplaza una consulta al municipio ni un estudio de suelo.",
+  },
 ]
 
 export default function Page() {
@@ -47,7 +52,7 @@ export default function Page() {
       </Seccion>
       <Seccion className="pt-16">
         <Titulo className="max-w-2xl">Método y límites</Titulo>
-        <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {LIMITES.map((paso, i) => (
             <div key={paso.titulo} className="rounded-2xl border border-linea bg-panel p-5">
               <p className="font-mono text-xs text-ambar">{String(i + 1).padStart(2, "0")}</p>
