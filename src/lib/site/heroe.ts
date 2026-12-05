@@ -55,8 +55,8 @@ export function datosDelHeroe(): DatosHeroe {
 const ANCHO = 390
 // El alto del héroe en un celular de 844 px: min-h-[78svh].
 const ALTO = 660
-/** Las coordenadas van en medios píxeles, enteras: nítidas a 2× y cortas de escribir. */
-const K = 2
+/** Las coordenadas van en píxeles enteros: a 30 % de opacidad detrás del texto, medio píxel no se ve. */
+const K = 1
 const TIERRA = 40.03e6
 const rad = (g: number) => (g * Math.PI) / 180
 
@@ -113,6 +113,24 @@ function trazo(puntos: Punto[], cerrar: boolean) {
   return `M${numeros(r[0])}${deltas.length ? `l${numeros(deltas)}` : ""}${cerrar ? "z" : ""}`
 }
 
+/** El contorno convexo (cadena monótona): el perfil del prisma, sus lados visibles en una sola figura. */
+function casco(puntos: Punto[]): Punto[] {
+  const p = [...new Map(puntos.map(([x, y]) => [`${Math.round(x)},${Math.round(y)}`, [Math.round(x), Math.round(y)] as Punto])).values()]
+  p.sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  const cruz = (o: Punto, a: Punto, b: Punto) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+  const abajo: Punto[] = []
+  const arriba: Punto[] = []
+  for (const q of p) {
+    while (abajo.length >= 2 && cruz(abajo[abajo.length - 2], abajo[abajo.length - 1], q) <= 0) abajo.pop()
+    abajo.push(q)
+  }
+  for (const q of [...p].reverse()) {
+    while (arriba.length >= 2 && cruz(arriba[arriba.length - 2], arriba[arriba.length - 1], q) <= 0) arriba.pop()
+    arriba.push(q)
+  }
+  return [...abajo.slice(0, -1), ...arriba.slice(0, -1)]
+}
+
 const hex = ([r, g, b]: number[]) => `#${[r, g, b].map((c) => Math.round(Math.min(255, Math.max(0, c))).toString(16).padStart(2, "0")).join("")}`
 const area = (pts: Punto[]) => pts.reduce((s, [x, y], i) => s + x * pts[(i + 1) % pts.length][1] - pts[(i + 1) % pts.length][0] * y, 0) / 2
 
@@ -158,21 +176,14 @@ export function fondoDelHeroe(datos: DatosHeroe = datosDelHeroe()): string {
     const sentido = Math.sign(area(techo))
     const visibles: number[] = []
     if (alto > 0) {
-      const sombras = new Map<string, string[]>()
+      // Los lados, en un solo tono: el contorno del prisma; el techo va encima. Las caras visibles se
+      // buscan igual, para las aristas de los mejores sitios.
       for (let i = 0; i < borde.length; i += 1) {
         const j = (i + 1) % borde.length
         const cara: Punto[] = [piso[i], piso[j], techo[j], techo[i]]
-        if (Math.sign(area(cara)) !== sentido || Math.abs(area(cara)) < 1) continue
-        visibles.push(i, j)
-        // Luz desde arriba a la izquierda de la pantalla: los lados de ese lado, más claros.
-        const nx = (techo[j][1] - techo[i][1]) * sentido
-        const ny = (techo[i][0] - techo[j][0]) * sentido
-        const largo = Math.hypot(nx, ny) || 1
-        const luz = 0.72 + 0.18 * ((-nx * 0.8 - ny * 0.6) / largo)
-        const relleno = hex([r * luz, g * luz, b * luz])
-        sombras.set(relleno, [...(sombras.get(relleno) ?? []), trazo(cara, true)])
+        if (Math.sign(area(cara)) === sentido && Math.abs(area(cara)) >= 1) visibles.push(i, j)
       }
-      for (const [relleno, caras] of sombras) partes.push(`<path fill="${relleno}" d="${caras.join("")}"/>`)
+      if (visibles.length) partes.push(`<path fill="${hex([r * 0.72, g * 0.72, b * 0.72])}" d="${trazo(casco([...piso, ...techo]), true)}"/>`)
     }
     partes.push(`<path fill="${hex([r, g, b])}" d="${trazo(techo, true)}"/>`)
     if (mejores.has(h.h)) {
