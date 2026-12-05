@@ -33,12 +33,16 @@ export function AtlasMap({
   vias,
   caso,
   className,
+  onCorredor,
 }: {
   datos: Atlas
   vias: Via[] | null
   caso: Caso
   className?: string
+  /** Tocar un corredor abre su lote de ejemplo (los lotes del JSON no traen coordenadas). */
+  onCorredor?: (corredor: string) => void
 }) {
+  const conLote = useMemo(() => new Set((datos.lotes_ejemplo ?? []).map((l) => l.corredor)), [datos])
   const [vista, setVista] = useState<MapViewState>(() => {
     const angosta = typeof window !== "undefined" && window.innerWidth < 640
     return angosta ? { ...VISTA, zoom: VISTA.zoom - 0.65 } : VISTA
@@ -73,6 +77,13 @@ export function AtlasMap({
       getLineColor: (c): Color => (c.id === caso.corredor ? [242, 181, 68, 230] : [147, 160, 177, 150]),
       getLineWidth: (c) => (c.id === caso.corredor ? 2 : 1),
       lineWidthUnits: "pixels",
+      pickable: Boolean(onCorredor),
+      autoHighlight: Boolean(onCorredor),
+      highlightColor: [242, 181, 68, 40],
+      onClick: ({ object }) => {
+        const c = object as Corredor | undefined
+        if (c && onCorredor && conLote.has(c.id)) onCorredor(c.id)
+      },
       updateTriggers: { getFillColor: caso.corredor, getLineColor: caso.corredor, getLineWidth: caso.corredor },
     }),
     new ScatterplotLayer<ProyectoAtlas>({
@@ -120,6 +131,22 @@ export function AtlasMap({
         layers={capas}
         getCursor={({ isHovering }) => (isHovering ? "pointer" : "grab")}
         getTooltip={({ object }) => {
+          const estilo = {
+            background: "#0f141b",
+            color: "#e9edf2",
+            border: "1px solid #232c38",
+            borderRadius: "8px",
+            fontSize: "12px",
+            padding: "8px 10px",
+            whiteSpace: "pre-line",
+          }
+          if (object && "anillo" in (object as object)) {
+            const c = object as Corredor
+            return {
+              text: `${c.nombre}\n${conLote.has(c.id) ? "Toca para abrir su lote de ejemplo" : "Sin lote de ejemplo en esta zona"}`,
+              style: estilo,
+            }
+          }
           const p = object as ProyectoAtlas | undefined
           if (!p || !("unidades_disponibles" in p)) return null
           const ventana = enVentana(p, caso)
