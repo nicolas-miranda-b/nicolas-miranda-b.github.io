@@ -173,6 +173,8 @@ async function fichasDelCenso(page, label) {
  */
 /** En la captura de una sola parte de la página, la cabecera fija no tapa su borde de arriba. */
 const SIN_CABECERA = "body > header.sticky { visibility: hidden !important; }"
+/** Lo mismo, sin que asome nada de la cabecera (el nombre) encima de la parte capturada. */
+const SIN_CABECERA_NI_NOMBRE = "body > header { opacity: 0 !important; }"
 
 async function censoClaves(page, label) {
   const censo = demo("censo.json")
@@ -310,6 +312,7 @@ async function atlasDelSuelo(page, label) {
     )
   }
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${label}-atlas-ficha.png` })
+  if (SHOTS && atlas.cobertura) await ficha.getByTestId("atlas-ficha-cobertura").screenshot({ path: `${SHOTS}/${label}-atlas-ficha-cobertura.png` })
   if (label === "escritorio") {
     await page.emulateMedia({ media: "print" })
     const pdf = await page.pdf({ format: "A4", preferCSSPageSize: true, path: SHOTS ? `${SHOTS}/impresion-atlas-ficha.pdf` : undefined })
@@ -351,7 +354,7 @@ async function atlasCobertura(page, label, atlas) {
       texto.toLowerCase().includes("orden de magnitud, no porcentaje") && texto.includes(atlas.cobertura.aviso.replace(/\s+/g, " ")),
       "atlas: la cobertura dice que es un orden de magnitud y no un porcentaje de mercado"
     )
-    if (SHOTS) await bloque.screenshot({ path: `${SHOTS}/${label}-atlas-cobertura.png`, style: SIN_CABECERA })
+    if (SHOTS) await bloque.screenshot({ path: `${SHOTS}/${label}-atlas-cobertura.png`, style: SIN_CABECERA_NI_NOMBRE })
   } else {
     check(texto.toLowerCase().includes("sin dato"), "atlas: sin «cobertura» en el JSON, la página dice «sin dato»")
   }
@@ -413,7 +416,7 @@ async function atlasOtrosJson(page, errors) {
       (await unidades.locator('[data-portal="c21"]').first().innerText()) === "C21",
     "atlas: la lista de comparables rotula el portal de cada unidad en texto («C21», «RE/MAX»)"
   )
-  if (SHOTS) await comparables.screenshot({ path: `${SHOTS}/escritorio-atlas-portales.png`, style: SIN_CABECERA })
+  if (SHOTS) await comparables.screenshot({ path: `${SHOTS}/escritorio-atlas-portales.png`, style: SIN_CABECERA_NI_NOMBRE })
   const antes = await comparables.innerText()
   await page.getByRole("group", { name: "Portal de los comparables" }).getByRole("button", { name: "RE/MAX" }).click()
   const solo = await linea()

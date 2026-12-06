@@ -29,9 +29,11 @@ const dominio = (url: string) => {
  * `duplicados_entre_portales` (desde que se leen C21 y RE/MAX); si no, `null`. Si el aviso del JSON ya
  * nombra las fuentes y la regla, no se repiten: quedan los conteos.
  */
-export function fuentesTexto(datos: Atlas) {
+export function fuentesTexto(datos: Atlas, corto = false) {
   const { duplicados_entre_portales: repetidas, no_disponibles_excluidas: fuera } = datos.calidad
   if (repetidas === undefined) return null
+  if (corto && datos.aviso.includes("se cuenta una vez"))
+    return `Repetidas entre portales, descontadas: ${num(repetidas)}${fuera === undefined ? "" : `; marcadas vendidas o reservadas, fuera: ${num(fuera)}`}.`
   const regla = datos.aviso.includes("se cuenta una vez")
     ? ""
     : `Fuentes: ${PORTAL_LARGO.c21} y ${PORTAL_LARGO.remax}. Una unidad publicada en los dos portales se cuenta una vez. `
@@ -45,6 +47,7 @@ export function fuentesTexto(datos: Atlas) {
 function Estado({ par, papel = false }: { par: ComparacionConCifra; papel?: boolean }) {
   const { cifra } = par
   const verificado = cifra.estado === "verificado"
+  if (papel) return <span>{ESTADO_CIFRA[cifra.estado]}{cifra.preliminar ? ", preliminar" : ""}</span>
   const base = papel ? "border border-[#999] px-1" : "rounded-md border px-1.5 py-0.5"
   return (
     <span className="inline-flex flex-wrap gap-1 align-baseline">
@@ -148,26 +151,25 @@ export function CoberturaFicha({ datos }: { datos: Atlas }) {
       ) : (
         <>
           <p className="mt-0.5">
-            El Atlas ve {num(cobertura.atlas.m2)} m² de departamentos nuevos anunciados ({num(cobertura.atlas.unidades)} avisos) al{" "}
-            {fechaTexto(cobertura.fecha_datos)}
-            {pares.length ? ":" : `. ${cobertura.sin_comparable ?? "No hay una cifra oficial comparable."}`}
+            Los {num(cobertura.atlas.m2)} m² de departamentos nuevos que el Atlas ve anunciados ({num(cobertura.atlas.unidades)} avisos,{" "}
+            {fechaTexto(cobertura.fecha_datos)}) son
+            {pares.length ? ":" : `… ${cobertura.sin_comparable ?? "No hay una cifra oficial comparable."}`}
           </p>
           {pares.length > 0 && (
-            <ul className="mt-0.5 space-y-0.5">
+            <ul className="space-y-0">
               {pares.map((par) => (
                 <li key={par.comparacion.cifra}>
                   <span className="font-semibold tabular-nums">{par.comparacion.orden ?? "sin dato"}</span> de los {valorCifra(par)} de{" "}
                   {par.cifra.nombre.charAt(0).toLowerCase() + par.cifra.nombre.slice(1)}
-                  {par.comparacion.meses !== null ? ` (≈ ${dec(par.comparacion.meses)} meses de permisos)` : ""} · <Estado par={par} papel /> ·{" "}
+                  {par.comparacion.meses !== null ? ` (≈ ${dec(par.comparacion.meses)} meses)` : ""} · <Estado par={par} papel /> ·{" "}
                   {dominio(par.cifra.url)}
                 </li>
               ))}
             </ul>
           )}
-          <p className="mt-0.5 text-[9.5px] text-[#555]">
-            Lo anunciado hoy (un stock, solo departamentos, m² de la unidad) contra lo aprobado o en obra (todo uso, superficie
-            construida, otro ámbito o año): da el tamaño de lo que se ve, no qué parte del mercado es. Lo que se vende fuera de los
-            portales no está.{datos.ejemplo ? " La oferta es la del ejemplo (inventada); las cifras oficiales son reales." : ""}
+          <p className="text-[9.5px] text-[#555]">
+            Stock anunciado contra permisos de un año o obras en curso, de todo uso: da el tamaño de lo visto, no qué parte del mercado es.
+            {datos.ejemplo ? " Oferta de ejemplo; cifras oficiales reales." : ""}
           </p>
         </>
       )}

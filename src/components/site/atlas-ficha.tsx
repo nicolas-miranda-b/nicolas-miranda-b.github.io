@@ -156,16 +156,15 @@ export function AtlasFicha({
   const partesPortal = porPortal(res.unidades)
   const cifras = comparacionesCobertura(datos.cobertura)
   const porVerificar = cifras.filter((c) => c.cifra.estado === "por_verificar").length
-  const fuentes = fuentesTexto(datos)
+  const fuentes = fuentesTexto(datos, true)
 
   const pendiente = [
     "Ventas confirmadas: sin evidencia. La salida de un aviso no se cuenta como venta.",
     `Entrega anunciada en ${conFecha} de ${delCorredor.length} proyectos del corredor (${datos.calidad.proyectos_con_entrega} de ${datos.proyectos.length} en los tres); al resto no se le estima fecha.`,
     `Etapa sin dato en ${pct(sinEtapa, res.unidades.length)} de los comparables (${sinEtapa} de ${res.unidades.length}).`,
     corredor.estado === "borrador" ? `Polígono de ${corredor.nombre} en borrador: falta revisarlo a mano.` : null,
-    datos.cobertura
-      ? `Cobertura: lo que se vende fuera de los portales no aparece${porVerificar ? `; ${porVerificar} de ${cifras.length} cifras de comparación por verificar (leídas en prensa)` : ""}.`
-      : "Cobertura: sin comparar con los permisos del INE; lo que se vende fuera de los portales no aparece.",
+    porVerificar ? `Cobertura: ${porVerificar} de ${cifras.length} cifras de comparación por verificar (leídas en prensa).` : null,
+    datos.cobertura ? null : "Cobertura: sin comparar con los permisos del INE; lo que se vende fuera de los portales no aparece.",
     res.sinProyecto ? `${res.sinProyecto} comparables sin proyecto asignado.` : null,
     enRevision
       ? `${enRevision} ${enRevision === 1 ? "proyecto del corredor con marca" : "proyectos del corredor con marca"} de revisión (nombre repetido cerca u otra duda).`
