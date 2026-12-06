@@ -17,10 +17,13 @@ import {
   fechaTexto,
   mesTexto,
   nombreProyecto,
+  porPortal,
+  portalTexto,
   reparto,
 } from "@/lib/site/atlas"
 import { num } from "@/lib/site/format"
 
+import { CoberturaFicha, fuentesTexto } from "./atlas-cobertura"
 import { MiniMapa } from "./atlas-graficas"
 
 /** De dónde sale la entrega, en una palabra, para la tabla de competidores. */
@@ -149,13 +152,15 @@ export function AtlasFicha({
     .map((t) => `${NOMBRE_TIPO[t].toLowerCase()} ${propios[t as Tipologia]}`)
     .join(" · ")
   const etapas = caso.etapas.map((e) => NOMBRE_ETAPA[e].toLowerCase()).join(", ")
+  const partesPortal = porPortal(res.unidades)
+  const fuentes = fuentesTexto(datos, true)
 
   const pendiente = [
     "Ventas confirmadas: sin evidencia. La salida de un aviso no se cuenta como venta.",
     `Entrega anunciada en ${conFecha} de ${delCorredor.length} proyectos del corredor (${datos.calidad.proyectos_con_entrega} de ${datos.proyectos.length} en los tres); al resto no se le estima fecha.`,
     `Etapa sin dato en ${pct(sinEtapa, res.unidades.length)} de los comparables (${sinEtapa} de ${res.unidades.length}).`,
     corredor.estado === "borrador" ? `Polígono de ${corredor.nombre} en borrador: falta revisarlo a mano.` : null,
-    "Cobertura: solo Century 21. La preventa que se vende fuera de portales no aparece; falta medirla contra los permisos del INE.",
+    datos.cobertura ? null : "Cobertura: sin comparar con los permisos del INE; lo que se vende fuera de los portales no aparece.",
     res.sinProyecto ? `${res.sinProyecto} comparables sin proyecto asignado.` : null,
     enRevision
       ? `${enRevision} ${enRevision === 1 ? "proyecto del corredor con marca" : "proyectos del corredor con marca"} de revisión (nombre repetido cerca u otra duda).`
@@ -198,6 +203,12 @@ export function AtlasFicha({
                 <dd>
                   ± {caso.ventana} meses: {mesTexto(caso.entrega - caso.ventana)} a {mesTexto(caso.entrega + caso.ventana)}
                 </dd>
+                {caso.portal && (
+                  <>
+                    <dt className="text-[#555]">Portal</dt>
+                    <dd>solo los avisos de {portalTexto(caso.portal)}</dd>
+                  </>
+                )}
               </dl>
             </section>
             <section>
@@ -290,7 +301,7 @@ export function AtlasFicha({
             Comparables: departamentos disponibles el {corte} en {corredor.nombre}, de las tipologías de la mezcla, de {caso.m2[0]} a{" "}
             {caso.m2[1]} m², en etapa {etapas}, de proyectos que entregan en la ventana
             {caso.sinFecha ? " o que no anuncian fecha (y avisos sin proyecto)" : ""}. {res.deSinFecha} de {res.unidades.length} vienen de proyectos sin
-            fecha o sin proyecto.
+            fecha o sin proyecto. Por portal: {partesPortal.length ? partesPortal.map((p) => `${p.nombre} ${p.n}`).join(" · ") : "sin comparables"}.
           </p>
         </section>
 
@@ -335,6 +346,8 @@ export function AtlasFicha({
           )}
         </section>
 
+        <CoberturaFicha datos={datos} />
+
         <div className="mt-2 grid gap-3 sm:grid-cols-2">
           <section>
             <h3 className="font-semibold uppercase tracking-wide text-[#555]">Supuestos</h3>
@@ -359,7 +372,7 @@ export function AtlasFicha({
         </div>
 
         <footer className="mt-2 border-t border-[#999] pt-1 text-[9px] text-[#555]">
-          Fuente: {datos.aviso} Corte: {corte}; historial desde {fechaTexto(datos.primera_fecha)}. n de comparables ={" "}
+          Fuente: {datos.aviso} {fuentes ? `${fuentes} ` : ""}Corte: {corte}; historial desde {fechaTexto(datos.primera_fecha)}. n de comparables ={" "}
           {res.unidades.length}; proyectos con comparables = {res.proyectos.length}; proyectos del corredor = {delCorredor.length}. Atlas del
           Suelo · github.com/nicolas-miranda-b/atlas-del-suelo
         </footer>

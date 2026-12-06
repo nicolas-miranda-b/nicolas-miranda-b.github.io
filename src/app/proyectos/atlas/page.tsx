@@ -27,7 +27,7 @@ const LIMITES = [
   {
     titulo: "Cobertura",
     texto:
-      "Por ahora, una sola fuente (Century 21 Bolivia) y polígonos de corredor en borrador. Mucha preventa se vende fuera de los portales; con n menor que 5 una cifra no se muestra.",
+      "Dos fuentes, Century 21 Bolivia y RE/MAX Bolivia: una unidad publicada en los dos portales se cuenta una vez. Lo que se ve se compara con los permisos de construcción del INE y el Censo de Obras de CADECOCRUZ como orden de magnitud, no como porcentaje de mercado. Mucha preventa se vende fuera de los portales; polígonos de corredor en borrador; con n menor que 5 una cifra no se muestra.",
   },
   {
     titulo: "El lote es un piloto",

@@ -173,6 +173,8 @@ async function fichasDelCenso(page, label) {
  */
 /** En la captura de una sola parte de la página, la cabecera fija no tapa su borde de arriba. */
 const SIN_CABECERA = "body > header.sticky { visibility: hidden !important; }"
+/** Lo mismo, sin que asome nada de la cabecera (el nombre) encima de la parte capturada. */
+const SIN_CABECERA_NI_NOMBRE = "body > header { opacity: 0 !important; }"
 
 async function censoClaves(page, label) {
   const censo = demo("censo.json")
@@ -289,12 +291,28 @@ async function atlasDelSuelo(page, label) {
   const cifra = (texto) => texto.split(NL).filter(Boolean)[2]
   check(antes !== despues, `atlas: cambiar la mezcla cambia los comparables (${cifra(antes)} → ${cifra(despues)})`)
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${label}-atlas-mezcla.png`, fullPage: true })
+  await atlasCobertura(page, label, atlas)
   await page.getByRole("button", { name: "Ficha para comité" }).click()
   const ficha = page.getByTestId("atlas-ficha")
   await ficha.waitFor({ timeout: 5000 }).catch(() => undefined)
   check(await ficha.getByText("Evidencia pendiente").isVisible(), "atlas: la ficha para comité se abre y tiene «Evidencia pendiente»")
   check(await ficha.getByText("Ventas confirmadas", { exact: true }).isVisible(), "atlas: la ficha separa las ventas confirmadas")
+  if (atlas.cobertura) {
+    const enFicha = (await ficha.getByTestId("atlas-ficha-cobertura").innerText().catch(() => "")).replace(/\s+/g, " ")
+    check(
+      atlas.cobertura.comparaciones.every((c) => enFicha.includes(c.orden)) && enFicha.toLowerCase().includes("no porcentaje de mercado"),
+      `atlas: la ficha trae la cobertura con su orden de magnitud (${atlas.cobertura.comparaciones.map((c) => c.orden).join(", ")})`
+    )
+  }
+  if (atlas.calidad.duplicados_entre_portales !== undefined) {
+    const pie = (await ficha.locator("footer").innerText()).replace(/\s+/g, " ")
+    check(
+      pie.includes("se cuenta una vez") && pie.includes(`descontadas: ${atlas.calidad.duplicados_entre_portales}`),
+      "atlas: el pie de la ficha nombra la regla de los repetidos entre portales con su conteo"
+    )
+  }
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${label}-atlas-ficha.png` })
+  if (SHOTS && atlas.cobertura) await ficha.getByTestId("atlas-ficha-cobertura").screenshot({ path: `${SHOTS}/${label}-atlas-ficha-cobertura.png` })
   if (label === "escritorio") {
     await page.emulateMedia({ media: "print" })
     const pdf = await page.pdf({ format: "A4", preferCSSPageSize: true, path: SHOTS ? `${SHOTS}/impresion-atlas-ficha.pdf` : undefined })
@@ -309,6 +327,110 @@ async function atlasDelSuelo(page, label) {
   }
   await page.keyboard.press("Escape")
   check((await page.getByTestId("atlas-ficha").count()) === 0, "atlas: Escape cierra la ficha")
+}
+
+/**
+ * La cobertura del Atlas en la parte de mercado (cada razón con su etiqueta, su estado y su fuente, y
+ * que no es un porcentaje) y el portal de los comparables. Corre con la página del Atlas abierta.
+ */
+async function atlasCobertura(page, label, atlas) {
+  const bloque = page.getByTestId("atlas-cobertura")
+  await bloque.scrollIntoViewIfNeeded().catch(() => undefined)
+  const texto = (await bloque.innerText().catch(() => "")).replace(/\s+/g, " ")
+  if (atlas.cobertura) {
+    const cifras = new Map(atlas.cobertura.cifras.map((c) => [c.clave, c]))
+    let bien = 0
+    for (const c of atlas.cobertura.comparaciones) {
+      const item = (await bloque.locator(`[data-cifra="${c.cifra}"]`).innerText().catch(() => "")).replace(/\s+/g, " ")
+      const cifra = cifras.get(c.cifra)
+      const estado = c.estado === "verificado" ? "verificado" : "por verificar"
+      if (item.includes(c.orden) && item.includes(estado) && item.includes(cifra.fuente) && item.includes(`Período ${cifra.periodo}`)) bien += 1
+    }
+    check(
+      atlas.cobertura.comparaciones.length > 0 && bien === atlas.cobertura.comparaciones.length,
+      `atlas: la cobertura muestra cada razón con su etiqueta, estado, fuente y año (${bien} de ${atlas.cobertura.comparaciones.length})`
+    )
+    check(
+      texto.toLowerCase().includes("orden de magnitud, no porcentaje") && texto.includes(atlas.cobertura.aviso.replace(/\s+/g, " ")),
+      "atlas: la cobertura dice que es un orden de magnitud y no un porcentaje de mercado"
+    )
+    if (SHOTS) await bloque.screenshot({ path: `${SHOTS}/${label}-atlas-cobertura.png`, style: SIN_CABECERA_NI_NOMBRE })
+  } else {
+    check(texto.toLowerCase().includes("sin dato"), "atlas: sin «cobertura» en el JSON, la página dice «sin dato»")
+  }
+  const portal = (await page.getByTestId("atlas-por-portal").innerText().catch(() => "")).replace(/\s+/g, " ")
+  check(portal.startsWith("Por portal:") && portal.includes("se cuenta una vez"), `atlas: los comparables dicen de qué portal son (${portal.slice(0, 60)}…)`)
+  if (atlas.calidad.duplicados_entre_portales !== undefined) {
+    const fuentes = await page.getByTestId("atlas-fuentes").innerText().catch(() => "")
+    check(
+      fuentes.includes(`descontadas: ${atlas.calidad.duplicados_entre_portales}`) && atlas.aviso.includes("RE/MAX"),
+      "atlas: el pie de fuentes trae las dos fuentes y el conteo de repetidos entre portales"
+    )
+  }
+}
+
+/**
+ * Con otro `atlas.json` servido en su lugar: (1) uno sin las claves nuevas (cobertura, portal,
+ * conteos de repetidos), como los anteriores, no rompe la página ni la ficha; (2) uno con el portal de
+ * cada unidad muestra «C21» y «RE/MAX» en texto y filtra los comparables por portal.
+ */
+async function atlasOtrosJson(page, errors) {
+  const original = demo("atlas.json")
+  const servir = (datos) => page.route("**/demos/atlas.json", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(datos) }))
+
+  const viejo = structuredClone(original)
+  delete viejo.cobertura
+  delete viejo.calidad.duplicados_entre_portales
+  delete viejo.calidad.no_disponibles_excluidas
+  for (const u of viejo.unidades) delete u.f
+  await servir(viejo)
+  errors.length = 0
+  await ir(page, `${BASE}/proyectos/atlas/`)
+  await page.getByTestId("atlas-comparables").waitFor({ timeout: 10000 }).catch(() => undefined)
+  check(
+    (await page.getByTestId("atlas-comparables").isVisible()) && (await page.getByTestId("atlas-cobertura").innerText()).toLowerCase().includes("sin dato"),
+    "atlas: un JSON sin las claves nuevas carga y la cobertura dice «sin dato»"
+  )
+  await page.getByRole("button", { name: "Ficha para comité" }).click()
+  const ficha = page.getByTestId("atlas-ficha-cobertura")
+  await ficha.waitFor({ timeout: 5000 }).catch(() => undefined)
+  check((await ficha.innerText().catch(() => "")).toLowerCase().includes("sin dato"), "atlas: sin las claves nuevas, la ficha se abre y su cobertura dice «Sin dato»")
+  await page.keyboard.press("Escape")
+  check(errors.length === 0, `atlas: sin las claves nuevas, sin errores${errors.length ? ` (${errors[0].slice(0, 120)})` : ""}`)
+  await page.unroute("**/demos/atlas.json")
+
+  const conPortal = structuredClone(original)
+  conPortal.unidades.forEach((u, i) => (u.f = i % 3 === 0 ? "remax" : "c21"))
+  await servir(conPortal)
+  errors.length = 0
+  await ir(page, `${BASE}/proyectos/atlas/`)
+  const comparables = page.getByTestId("atlas-comparables")
+  await comparables.waitFor({ timeout: 10000 }).catch(() => undefined)
+  const linea = () => page.getByTestId("atlas-por-portal").innerText().then((t) => t.replace(/\s+/g, " ")).catch(() => "")
+  const todos = await linea()
+  check(/C21 \d/.test(todos) && /RE\/MAX \d/.test(todos), `atlas: con portal en el JSON, los comparables cuentan C21 y RE/MAX (${todos.slice(0, 60)}…)`)
+  const unidades = page.getByTestId("atlas-unidades")
+  await unidades.locator("summary").click()
+  check(
+    (await unidades.locator('[data-portal="remax"]').first().innerText()) === "RE/MAX" &&
+      (await unidades.locator('[data-portal="c21"]').first().innerText()) === "C21",
+    "atlas: la lista de comparables rotula el portal de cada unidad en texto («C21», «RE/MAX»)"
+  )
+  if (SHOTS) await comparables.screenshot({ path: `${SHOTS}/escritorio-atlas-portales.png`, style: SIN_CABECERA_NI_NOMBRE })
+  const antes = await comparables.innerText()
+  await page.getByRole("group", { name: "Portal de los comparables" }).getByRole("button", { name: "RE/MAX" }).click()
+  const solo = await linea()
+  check(
+    (await comparables.innerText()) !== antes && /RE\/MAX \d/.test(solo) && !/C21 \d/.test(solo),
+    `atlas: el filtro por portal deja solo los comparables de RE/MAX (${solo.slice(0, 60)}…)`
+  )
+  await page.getByRole("button", { name: "Ficha para comité" }).click()
+  const ficha2 = page.getByTestId("atlas-ficha")
+  await ficha2.waitFor({ timeout: 5000 }).catch(() => undefined)
+  check(await ficha2.getByText("solo los avisos de RE/MAX").isVisible(), "atlas: la ficha dice que el caso filtra por portal")
+  await page.keyboard.press("Escape")
+  check(errors.length === 0, `atlas: con portal en el JSON, sin errores${errors.length ? ` (${errors[0].slice(0, 120)})` : ""}`)
+  await page.unroute("**/demos/atlas.json")
 }
 
 /**
@@ -680,6 +802,7 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     )
     const robots = await page.request.get(`${BASE}/robots.txt`)
     check(robots.status() === 200 && (await robots.text()).includes("sitemap.xml"), "robots.txt apunta al sitemap")
+    await atlasOtrosJson(page, errors)
     await page.route("**/demos/obra.json", (route) => route.fulfill({ status: 404, body: "" }))
     await ir(page, `${BASE}/proyectos/obra/`)
     check(

@@ -7,10 +7,10 @@
   },
   "archivos": {
     "atlas.json": {
-      "sha256": "5f63859303bbe4f9b7e01ed7c5735f93672804c02b397eb2ac2a44c83da992b7",
-      "blob": "929048d923209521d851480c743eeab271291476",
+      "sha256": "985ac8eca72e2d90034ded2a5c16688b96e172cafb25d8c3add4b6feac5e871b",
+      "blob": "dd91f95ef6f9674454330fcf9b8c581b42901b9c",
       "repo": "nicolas-miranda-b/atlas-del-suelo",
-      "commit": "c3c69bfbfd2f44a44f9fe1d6e7542caa25c8e796",
+      "commit": "c8b055482f120b65cb9457f02c8b76ddd86f809c",
       "ruta": "outputs/web/atlas-ejemplo.json",
       "como": "copiado"
     },

@@ -56,6 +56,8 @@ export type UnidadAtlas = {
   fa: string
   /** Ficha original del aviso; `null` en el JSON de ejemplo, para no enlazar avisos reales. */
   url: string | null
+  /** Portal del aviso (`c21`, `remax`); `null` o ausente si no se sabe (en el ejemplo, todas). */
+  f?: string | null
 }
 
 export type OfertaCorredor = {
@@ -97,12 +99,78 @@ export type Atlas = {
     coordenadas_sospechosas_excluidas: number
     unidades_con_ficha?: number
     saltos_absurdos_excluidos?: number
+    /** Unidades activas que ya cuentan por el aviso de otro portal: no van a `unidades`. */
+    duplicados_entre_portales?: number
+    /** Avisos activos que el portal marca vendidos, alquilados o reservados: no son oferta. */
+    no_disponibles_excluidas?: number
   }
   /** Piloto de lote (etapa 5): aditivas; nulas si el JSON se exportó sin normativa. */
   normativa?: ZonaNormativa[] | null
   lote_supuestos?: LoteSupuestos | null
   lotes_ejemplo?: LoteEjemplo[] | null
   casos_paridad?: CasoParidad[] | null
+  /** Comparación con los permisos del INE y el Censo de Obras (§23 del método): aditiva, nula si no se exportó. */
+  cobertura?: CoberturaAtlas | null
+}
+
+/** Una cifra oficial o gremial contra la que se compara lo que ve el Atlas. */
+export type CifraCobertura = {
+  clave: string
+  nombre: string
+  valor: number | null
+  unidad: "m2" | "obras" | "permisos" | "porcentaje"
+  magnitud: "flujo_anual" | "flujo_parcial" | "stock" | "participacion"
+  periodo: string
+  ambito: string
+  cubre: string
+  preliminar: boolean
+  estado: "verificado" | "por_verificar"
+  verificado_el: string | null
+  fuente: string
+  url: string
+  /** Hoja y celda, página o cuadro del documento. */
+  ubicacion: string
+  consultado_el: string
+  nota: string | null
+}
+
+/** Los m² del Atlas contra una cifra: una razón de orden de magnitud, nunca un porcentaje de cobertura. */
+export type ComparacionCobertura = {
+  /** Clave de la cifra comparada. */
+  cifra: string
+  estado: "verificado" | "por_verificar"
+  razon: number | null
+  /** «≈ 1/15», «≈ 3 veces». */
+  orden: string | null
+  /** Contra un flujo anual: a cuántos meses de ese flujo equivale. */
+  meses: number | null
+  /** La razón si los avisos sin etapa también fueran nuevos. */
+  razon_con_sin_etapa: number | null
+  explicacion: string
+}
+
+export type CoberturaAtlas = {
+  aviso: string
+  fecha_datos: string
+  ambito: string
+  zonas_portal: string[]
+  atlas: {
+    portales: string[]
+    /** Avisos activos de departamentos nuevos en venta (no es inventario). */
+    unidades: number
+    m2: number
+    por_etapa: Record<string, { unidades: number; m2: number }>
+    unidades_sin_m2: number
+    sin_etapa: number
+    m2_sin_etapa: number
+    varias_tipologias: number
+    /** `null` si la base no marca repetidos entre portales. */
+    duplicados_descontados: number | null
+  }
+  cifras: CifraCobertura[]
+  comparaciones: ComparacionCobertura[]
+  sin_comparable: string | null
+  limites: string[]
 }
 
 /** Con menos de esto, una cifra no se muestra: «muestra insuficiente». */
@@ -143,6 +211,44 @@ export const FUENTE_ENTREGA: Record<string, string> = {
 }
 
 export const etapaDe = (e: Etapa | null): EtapaClave => e ?? "sd"
+
+/** Etiqueta corta de cada portal, en texto: la tabla la muestra tal cual, sin depender de un color. */
+export const NOMBRE_PORTAL: Record<string, string> = { c21: "C21", remax: "RE/MAX" }
+/** El portal con su nombre completo, para el pie de fuentes. */
+export const PORTAL_LARGO: Record<string, string> = { c21: "Century 21 Bolivia", remax: "RE/MAX Bolivia" }
+/** «C21», «RE/MAX», el código en mayúsculas si es un portal nuevo, o «sin dato». */
+export const portalTexto = (f: string | null | undefined) => (f ? (NOMBRE_PORTAL[f] ?? f.toUpperCase()) : "sin dato")
+
+/** Los portales que aparecen en las unidades, en orden fijo (C21, RE/MAX y luego los demás). */
+export function portalesDe(unidades: Pick<UnidadAtlas, "f">[]): string[] {
+  const orden = Object.keys(NOMBRE_PORTAL)
+  const vistos = new Set(unidades.flatMap((u) => (u.f ? [u.f] : [])))
+  return [...vistos].sort((a, b) => {
+    const ia = orden.indexOf(a)
+    const ib = orden.indexOf(b)
+    return (ia < 0 ? orden.length : ia) - (ib < 0 ? orden.length : ib) || a.localeCompare(b)
+  })
+}
+
+/** Cuántas unidades de cada portal; `sd` = sin dato. Solo las claves con n mayor que cero. */
+export function porPortal(unidades: Pick<UnidadAtlas, "f">[]): { clave: string; nombre: string; n: number }[] {
+  const salida = portalesDe(unidades).map((clave) => ({ clave, nombre: portalTexto(clave), n: unidades.filter((u) => u.f === clave).length }))
+  const sinDato = unidades.filter((u) => !u.f).length
+  return sinDato ? [...salida, { clave: "sd", nombre: "sin dato", n: sinDato }] : salida
+}
+
+/** Cada comparación de la cobertura con su cifra; las que no encuentran su cifra se omiten. */
+export function comparacionesCobertura(cobertura: CoberturaAtlas | null | undefined) {
+  if (!cobertura) return []
+  const cifras = new Map(cobertura.cifras.map((c) => [c.clave, c]))
+  return cobertura.comparaciones.flatMap((comparacion) => {
+    const cifra = cifras.get(comparacion.cifra)
+    return cifra ? [{ comparacion, cifra }] : []
+  })
+}
+export type ComparacionConCifra = ReturnType<typeof comparacionesCobertura>[number]
+
+export const ESTADO_CIFRA: Record<CifraCobertura["estado"], string> = { verificado: "verificado", por_verificar: "por verificar" }
 
 /** Meses contados desde el año 0: así una ventana de ± meses es una resta. */
 export const indiceMes = (anio: number, mes: number) => anio * 12 + mes - 1
@@ -191,6 +297,8 @@ export type Caso = {
   sinFecha: boolean
   /** Departamentos del proyecto propio. */
   total: number
+  /** Solo los avisos de este portal (`c21`, `remax`); `null` o ausente: todos. */
+  portal?: string | null
 }
 
 /** `true` si la entrega anunciada cae en la ventana; `false` si cae afuera; `null` si no hay fecha. */
@@ -253,7 +361,8 @@ export const competidores = (datos: Atlas, caso: Caso) =>
 
 /**
  * Departamentos comparables: del corredor, de las tipologías de la mezcla, dentro del rango de m², de
- * las etapas elegidas y de proyectos que entregan en la ventana (o sin fecha, si el caso los incluye).
+ * las etapas elegidas, del portal elegido (si hay uno) y de proyectos que entregan en la ventana (o sin
+ * fecha, si el caso los incluye).
  */
 export function comparables(datos: Atlas, indice: Indice, caso: Caso) {
   const tipos = new Set<number>(tipologiasDe(caso))
@@ -261,6 +370,7 @@ export function comparables(datos: Atlas, indice: Indice, caso: Caso) {
   return datos.unidades.filter((u) => {
     if (u.c !== caso.corredor || u.d === null || !tipos.has(u.d)) return false
     if (u.m2 < caso.m2[0] || u.m2 > caso.m2[1] || !etapas.has(etapaDe(u.e))) return false
+    if (caso.portal && u.f !== caso.portal) return false
     const proyecto = u.p ? indice.proyectos.get(u.p) : undefined
     const dentro = proyecto ? enVentana(proyecto, caso) : null
     return dentro === true || (dentro === null && caso.sinFecha)
