@@ -15,6 +15,9 @@ import { cn } from "@/lib/utils"
 const valorCifra = ({ cifra }: ComparacionConCifra) =>
   cifra.valor === null ? "sin valor" : cifra.unidad === "m2" ? `${num(cifra.valor)} m²` : `${num(cifra.valor)} ${cifra.unidad}`
 
+/** El nombre de la cifra sin «Superficie registrada en», para la hoja: «permisos de construcción, municipio…». */
+const nombreCorto = (nombre: string) => nombre.replace(/^superficie (registrada|en construcción|construida) (en|del?) (el )?/i, "")
+
 /** El dominio del documento, para la hoja impresa: ahí un enlace no se puede seguir. */
 const dominio = (url: string) => {
   try {
@@ -159,8 +162,8 @@ export function CoberturaFicha({ datos }: { datos: Atlas }) {
             <ul className="space-y-0">
               {pares.map((par) => (
                 <li key={par.comparacion.cifra}>
-                  <span className="font-semibold tabular-nums">{par.comparacion.orden ?? "sin dato"}</span> de los {valorCifra(par)} de{" "}
-                  {par.cifra.nombre.charAt(0).toLowerCase() + par.cifra.nombre.slice(1)}
+                  <span className="font-semibold tabular-nums">{par.comparacion.orden ?? "sin dato"}</span> de {valorCifra(par)},{" "}
+                  {nombreCorto(par.cifra.nombre)}
                   {par.comparacion.meses !== null ? ` (≈ ${dec(par.comparacion.meses)} meses)` : ""} · <Estado par={par} papel /> ·{" "}
                   {dominio(par.cifra.url)}
                 </li>
@@ -168,7 +171,7 @@ export function CoberturaFicha({ datos }: { datos: Atlas }) {
             </ul>
           )}
           <p className="text-[9.5px] text-[#555]">
-            Stock anunciado contra permisos de un año o obras en curso, de todo uso: da el tamaño de lo visto, no qué parte del mercado es.
+            Lo anunciado hoy contra lo aprobado en un año o en obra, de todo uso: tamaño de lo visto, no parte del mercado.
             {datos.ejemplo ? " Oferta de ejemplo; cifras oficiales reales." : ""}
           </p>
         </>

@@ -12,7 +12,6 @@ import {
   type Resumen,
   TIPOLOGIAS,
   type Tipologia,
-  comparacionesCobertura,
   entregaTexto,
   etapaDe,
   fechaTexto,
@@ -154,8 +153,6 @@ export function AtlasFicha({
     .join(" · ")
   const etapas = caso.etapas.map((e) => NOMBRE_ETAPA[e].toLowerCase()).join(", ")
   const partesPortal = porPortal(res.unidades)
-  const cifras = comparacionesCobertura(datos.cobertura)
-  const porVerificar = cifras.filter((c) => c.cifra.estado === "por_verificar").length
   const fuentes = fuentesTexto(datos, true)
 
   const pendiente = [
@@ -163,7 +160,6 @@ export function AtlasFicha({
     `Entrega anunciada en ${conFecha} de ${delCorredor.length} proyectos del corredor (${datos.calidad.proyectos_con_entrega} de ${datos.proyectos.length} en los tres); al resto no se le estima fecha.`,
     `Etapa sin dato en ${pct(sinEtapa, res.unidades.length)} de los comparables (${sinEtapa} de ${res.unidades.length}).`,
     corredor.estado === "borrador" ? `Polígono de ${corredor.nombre} en borrador: falta revisarlo a mano.` : null,
-    porVerificar ? `Cobertura: ${porVerificar} de ${cifras.length} cifras de comparación por verificar (leídas en prensa).` : null,
     datos.cobertura ? null : "Cobertura: sin comparar con los permisos del INE; lo que se vende fuera de los portales no aparece.",
     res.sinProyecto ? `${res.sinProyecto} comparables sin proyecto asignado.` : null,
     enRevision
