@@ -1,0 +1,9 @@
+{
+  "_": "Presupuesto de la portada en el celular emulado de tests/peso.mjs: medianas de 3 corridas. bytes, js y html en bytes transferidos (gzip), lcp_ms en milisegundos. Puesto el 2026-12-05 con el fondo del celular como SVG en línea, sobre la corrida 47573364944 (afc7b4f: 302.033 B, JS 185.640 B, HTML 50.914 B, LCP 812 ms): +15 % a bytes, JS y HTML. El LCP lleva unos +25 % sobre la corrida más lenta vista con el SVG en línea (1.064 ms, en la corrida 47572701111; en 47573364944 fueron 1.020, 812 y 800 ms), porque cambia de un runner a otro y los bytes no. Cómo se ajusta: README, «Peso de la portada».",
+  "celular": {
+    "bytes": 347400,
+    "js": 213500,
+    "html": 58600,
+    "lcp_ms": 1350
+  }
+}
