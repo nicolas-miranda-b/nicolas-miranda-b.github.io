@@ -129,7 +129,7 @@ export const PROYECTOS: Proyecto[] = [
     resultado:
       "Elige corredor, mezcla y fecha de entrega, mira los comparables y contra quién competirías, y lleva la ficha impresa al comité.",
     datos:
-      "En construcción: por ahora, datos de ejemplo inventados. La versión con avisos públicos de Century 21 Bolivia se publica cuando los portales confirmen el uso.",
+      "En construcción: por ahora, datos de ejemplo inventados. La versión con avisos públicos de Century 21 Bolivia y RE/MAX Bolivia se publica cuando los portales confirmen el uso.",
   },
 ]
 

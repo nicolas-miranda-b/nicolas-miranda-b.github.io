@@ -25,12 +25,16 @@ import {
   mesDe,
   mesTexto,
   nombreProyecto,
+  porPortal,
+  portalTexto,
+  portalesDe,
   rangoEntrega,
   reparto,
   resumen,
   segmento,
   type Estadistica,
   type Segmento,
+  type UnidadAtlas,
 } from "@/lib/site/atlas"
 import { num } from "@/lib/site/format"
 import type { Via } from "@/lib/site/types"
@@ -38,6 +42,7 @@ import { useCarga, useJson } from "@/lib/site/use-json"
 import { cn } from "@/lib/utils"
 
 import { COLOR_DORMITORIOS, COLOR_ETAPA } from "./atlas-colores"
+import { CoberturaMercado, fuentesTexto } from "./atlas-cobertura"
 import { AtlasFicha } from "./atlas-ficha"
 import { AtlasLote, lotesDelCorredor } from "./atlas-lote"
 import { BarraPartes, LineaTiempo, RangoPorTipo } from "./atlas-graficas"
@@ -65,6 +70,7 @@ const CASO_INICIAL: Caso = {
   etapas: ["preventa", "en_obra", "a_estrenar", "sd"],
   sinFecha: true,
   total: 80,
+  portal: null,
 }
 
 const VENTANAS = [6, 12, 18, 24]
@@ -110,6 +116,7 @@ export function AtlasDemo() {
         <span className="mr-1 font-medium text-papel">Sobre los datos:</span>
         {datos.aviso} Corte: {corte} (historial desde {fechaTexto(datos.primera_fecha)}). Tipo de cambio: Bs{" "}
         {datos.tc.valor.toLocaleString("es-BO")} por dólar ({datos.tc.fuente}, {fechaTexto(datos.tc.fecha)}).
+        {fuentesTexto(datos) && <span className="mt-1 block" data-testid="atlas-fuentes">{fuentesTexto(datos)}</span>}
       </p>
 
       {/* El caso: una fila de controles para todo lo que sigue. */}
@@ -226,6 +233,11 @@ function MercadoYTiempo({
   const corredor = datos.corredores.find((c) => c.id === caso.corredor)!
   const delCorredor = datos.proyectos.filter((p) => p.corredor === caso.corredor)
   const conFecha = delCorredor.filter((p) => p.entrega).length
+  const portalesProyecto = useMemo(() => {
+    const porProyecto = new Map<string, UnidadAtlas[]>()
+    for (const u of datos.unidades) if (u.p) porProyecto.set(u.p, [...(porProyecto.get(u.p) ?? []), u])
+    return new Map([...porProyecto].map(([id, unidades]) => [id, portalesDe(unidades).map(portalTexto).join(" · ")]))
+  }, [datos])
   const orden = useMemo(
     () =>
       [...datos.proyectos].sort(
@@ -268,8 +280,8 @@ function MercadoYTiempo({
         </div>
       </div>
       <TablaDatos>
-        <table className="w-full min-w-[720px] text-left">
-          <caption className="sr-only">Proyectos de los tres corredores, con su etapa y su entrega anunciada</caption>
+        <table className="w-full min-w-[800px] text-left">
+          <caption className="sr-only">Proyectos de los tres corredores, con su etapa, su entrega anunciada y sus portales</caption>
           <thead className="text-niebla">
             <tr>
               <th className="py-1 pr-2 font-normal">Proyecto</th>
@@ -279,7 +291,8 @@ function MercadoYTiempo({
               <th className="px-2 py-1 font-normal">En tu ventana</th>
               <th className="px-2 py-1 text-right font-normal">Disponibles</th>
               <th className="px-2 py-1 text-right font-normal">Anunciadas</th>
-              <th className="py-1 pl-2 text-right font-normal">USD/m² mediana</th>
+              <th className="px-2 py-1 text-right font-normal">USD/m² pedido, mediana</th>
+              <th className="py-1 pl-2 font-normal">Portales</th>
             </tr>
           </thead>
           <tbody className="tabular-nums">
@@ -294,13 +307,15 @@ function MercadoYTiempo({
                   <td className="px-2 py-1">{v === undefined ? "—" : v === null ? "sin fecha" : v ? "sí" : "no"}</td>
                   <td className="px-2 py-1 text-right">{p.unidades_disponibles}</td>
                   <td className="px-2 py-1 text-right">{p.unidades_anunciadas}</td>
-                  <td className="py-1 pl-2 text-right">{p.usd_m2_mediana === null ? "muestra insuficiente" : num(p.usd_m2_mediana)}</td>
+                  <td className="px-2 py-1 text-right">{p.usd_m2_mediana === null ? "muestra insuficiente" : num(p.usd_m2_mediana)}</td>
+                  <td className="py-1 pl-2">{portalesProyecto.get(p.id) || "sin dato"}</td>
                 </tr>
               )
             })}
           </tbody>
         </table>
       </TablaDatos>
+      <CoberturaMercado datos={datos} />
     </div>
   )
 }
@@ -365,6 +380,8 @@ function Mezcla({
   const suma = TIPOLOGIAS.reduce<number>((s, t) => s + caso.mezcla[t], 0)
   const conFecha = datos.proyectos.filter((p) => p.corredor === caso.corredor && p.entrega).length
   const sinEtapa = res.unidades.filter((u) => u.e === null).length
+  const portales = portalesDe(datos.unidades)
+  const partesPortal = porPortal(res.unidades)
   return (
     <div className="space-y-3">
       <p className="font-display text-2xl md:text-3xl">Tu mezcla y sus comparables</p>
@@ -442,6 +459,25 @@ function Mezcla({
               />
               Contar también los proyectos sin fecha anunciada y los avisos sin proyecto
             </label>
+            {portales.length >= 2 && (
+              <div role="group" aria-label="Portal de los comparables" className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-xs text-niebla">Portal</span>
+                {[null, ...portales].map((f) => {
+                  const activo = (caso.portal ?? null) === f
+                  return (
+                    <button
+                      key={f ?? "todos"}
+                      type="button"
+                      aria-pressed={activo}
+                      onClick={() => cambiar({ portal: f })}
+                      className={cn("rounded-lg border border-linea px-2.5 py-1 text-xs hover:border-niebla aria-pressed:border-ambar aria-pressed:text-ambar", FOCO)}
+                    >
+                      {f ? portalTexto(f) : "Todos"}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
           </div>
         </div>
 
@@ -521,8 +557,16 @@ function Mezcla({
                 {res.deSinFecha} de {res.unidades.length} comparables son de proyectos sin fecha anunciada o sin proyecto
                 {caso.sinFecha ? "" : " (excluidos con la casilla apagada)"}; {sinEtapa} no dicen su etapa.
               </li>
+              <li data-testid="atlas-por-portal">
+                Por portal:{" "}
+                {partesPortal.length === 0 ? "sin comparables" : partesPortal.map((p) => `${p.nombre} ${num(p.n)}`).join(" · ")}
+                {caso.portal ? ` (solo los de ${portalTexto(caso.portal)})` : ""}
+                {portales.length === 0 && datos.ejemplo ? "; en el ejemplo las unidades son inventadas y no llevan portal" : ""}. Una
+                unidad publicada en los dos portales se cuenta una vez.
+              </li>
               <li>Precio pedido, no de cierre. Corte: {corte}. Con n menor que 5 no se muestra la cifra.</li>
             </ul>
+            <UnidadesComparables datos={datos} unidades={res.unidades} />
           </div>
           <button
             ref={botonFicha}
@@ -535,6 +579,58 @@ function Mezcla({
         </div>
       </div>
     </div>
+  )
+}
+
+/** Los comparables uno por uno, con su portal en texto: «C21», «RE/MAX» o «sin dato». */
+function UnidadesComparables({ datos, unidades }: { datos: Atlas; unidades: UnidadAtlas[] }) {
+  const nombres = useMemo(() => new Map(datos.proyectos.map((p) => [p.id, nombreProyecto(p)])), [datos])
+  const orden = useMemo(
+    () => [...unidades].sort((a, b) => (a.um2 ?? Infinity) - (b.um2 ?? Infinity) || a.usd - b.usd),
+    [unidades]
+  )
+  if (!unidades.length) return null
+  return (
+    <details className="mt-3 text-xs" data-testid="atlas-unidades">
+      <summary className="cursor-pointer text-niebla hover:text-papel">
+        Ver los {num(unidades.length)} comparables uno por uno, con su portal
+      </summary>
+      <div className="mt-2 max-h-[420px] overflow-auto">
+        <table className="w-full min-w-[680px] text-left">
+          <caption className="sr-only">Departamentos comparables, de menor a mayor USD por m² pedido, con el portal de cada aviso</caption>
+          <thead className="sticky top-0 bg-panel text-niebla">
+            <tr>
+              <th className="py-1 pr-2 font-normal">Proyecto</th>
+              <th className="px-2 py-1 font-normal">Tipología</th>
+              <th className="px-2 py-1 text-right font-normal">m²</th>
+              <th className="px-2 py-1 text-right font-normal">Precio pedido</th>
+              <th className="px-2 py-1 text-right font-normal">USD/m²</th>
+              <th className="px-2 py-1 font-normal">Etapa</th>
+              <th className="px-2 py-1 font-normal">Publicado</th>
+              <th className="py-1 pl-2 font-normal">Portal</th>
+            </tr>
+          </thead>
+          <tbody className="tabular-nums">
+            {orden.map((u, i) => (
+              <tr key={i} className="border-t border-linea">
+                <td className="py-1 pr-2">{u.p ? (nombres.get(u.p) ?? u.p) : "Sin proyecto"}</td>
+                <td className="px-2 py-1">{u.d === null ? "Sin dato" : NOMBRE_TIPO[Math.min(u.d, 4)]}</td>
+                <td className="px-2 py-1 text-right">{num(u.m2)}</td>
+                <td className="px-2 py-1 text-right">{usd(u.usd)}</td>
+                <td className="px-2 py-1 text-right">{u.um2 === null ? "—" : num(u.um2)}</td>
+                <td className="px-2 py-1">{NOMBRE_ETAPA[etapaDe(u.e)]}</td>
+                <td className="px-2 py-1">{u.fa ? fechaTexto(u.fa) : "—"}</td>
+                <td className="py-1 pl-2">
+                  <span className="rounded border border-linea px-1 font-mono" data-portal={u.f ?? "sd"}>
+                    {portalTexto(u.f)}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
   )
 }
 
