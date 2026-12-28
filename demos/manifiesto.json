@@ -39,10 +39,10 @@
       "como": "generado"
     },
     "geomodelo.json": {
-      "sha256": "798d02777ddb0189b35271b86e90d4034c994e666823da4d0292a6c88dd83a71",
-      "blob": "5eaef2041dd1c1c90a6bcb6b83a3d79ef3c0f496",
+      "sha256": "3982dd83a11672d0da92a4a0385f6192526dc6e8318fbd55aeca0ae6be152a06",
+      "blob": "717774b8c6f9daeed916c1a2cfb28d678455f257",
       "repo": "nicolas-miranda-b/geomodelo-retail",
-      "commit": "65e2096f19ac25b694b4ca168890cdd0a3c5c275",
+      "commit": "08e16a5e9504efa20efb96ecb3505a4561bfbe97",
       "ruta": "outputs/web/geomodelo.json",
       "como": "copiado"
     },

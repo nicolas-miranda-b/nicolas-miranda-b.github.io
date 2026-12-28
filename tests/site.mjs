@@ -492,6 +492,12 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     await page.getByRole("button", { name: "+30 %" }).click()
     check(await page.getByText(/^Gana el sitio \d/).isVisible(), "geomodelo: la sensibilidad dice quién gana con +30 % de alquiler")
     check(await page.getByText("Contra la regla de siempre").isVisible(), "geomodelo: compara con la regla simple")
+    check(await page.getByTestId("geomodelo-regla-gasto").isVisible(), "geomodelo: compara con la regla de gasto por tienda")
+    check(
+      (await page.getByTestId("geomodelo-gravedades").locator("tbody tr").count()) ===
+        1 + demo("geomodelo.json").replicas.otras_gravedades.length,
+      "geomodelo: muestra cómo decide si la gravedad real es otra"
+    )
     check(await page.getByText("Cuánto creerle a la venta").isVisible(), "geomodelo: muestra el error del modelo de ventas")
     {
       // Arriba, lo que dice el README: el sitio 1 contra la verdad de la simulación y la recomendación.

@@ -87,6 +87,8 @@ export type LineaBase = {
   perdida: number
   puesto: number
   libres: number
+  /** La segunda regla: el hexágono libre con más gasto por tienda alrededor. `perdida` y `puesto`, según el modelo. */
+  regla_gasto?: { regla: string; radio_km: number; sitio: Sitio; perdida: number; puesto: number }
 }
 
 export type Validacion = {
@@ -159,6 +161,16 @@ export type Replicas = {
   ciudades: number
   metodos: { id: string; nombre: string; media: number; mediana: number; p90: number; mejor: number; top3: number; valores: number[] }[]
   lista_corta?: { sitios: number; mejor_dentro: number; puesto_mejor: (number | null)[]; valores: number[] }
+  cobertura?: { nivel: number; valores: number[] }
+  /** Las mismas ciudades con ventas que salen de otra gravedad, sin decírselo al modelo. */
+  otras_gravedades?: {
+    alcance_km: number
+    exponente: number
+    ciudades: number
+    /** Qué parte de los hexágonos cubre el intervalo del modelo, en promedio de las ciudades. */
+    cobertura: number
+    metodos: { id: string; nombre: string; mediana: number; mejor: number; top3: number; aqui: number; puesto_aqui: number | null }[]
+  }[]
 }
 
 /** Cuántos hexágonos de la grilla hay en cada estado del censo, y la cota de lo que el INE no publica. */
