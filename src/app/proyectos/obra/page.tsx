@@ -50,7 +50,7 @@ export default function Page() {
           ))}
         </div>
       </Seccion>
-      <CierreProyecto texto="Con tu presupuesto por partidas, el cronograma y las planillas de avance, cada semana sabes cuánto va a costar la obra, cuándo termina y qué conviene hacer antes de que el atraso llegue a la multa." />
+      <CierreProyecto texto="Con tu presupuesto por partidas, el cronograma y las planillas de avance, cada semana tienes una proyección del costo final y de la fecha de término, con su margen de error, y las decisiones que todavía conviene comparar antes de que el atraso llegue a la multa." />
     </>
   )
 }

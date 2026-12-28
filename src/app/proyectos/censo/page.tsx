@@ -27,7 +27,7 @@ const METODO = [
   {
     titulo: "Medir la alternativa",
     texto:
-      "Con la población real en la mano se mide cuánto se equivoca repartir el total con una regla: por partes iguales, por manzanos, por área o según la distancia al centro.",
+      "Con la población real en la mano se mide cuánto se equivoca repartir el total de cada municipio con una regla: por partes iguales, por manzanos, por área o según la distancia al centro.",
   },
 ]
 
@@ -60,7 +60,7 @@ export default function Page() {
           error se arrastra a todo lo demás.
         </p>
       </Seccion>
-      <CierreProyecto texto="Con tus locales o tus clientes sobre esta tabla se ve cuánta gente, y de qué nivel, tiene cada uno alrededor. El mismo método sirve para cualquier ciudad que el censo cubra." />
+      <CierreProyecto texto="Con tus locales o tus clientes sobre esta tabla se ve cuánta gente, y de qué nivel, tiene cada uno alrededor. El mismo método sirve para otras ciudades del censo; el uso comercial de los datos del INE necesita su autorización." />
     </>
   )
 }
