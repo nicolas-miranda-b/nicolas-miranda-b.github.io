@@ -59,11 +59,14 @@ for (const ejemplo of datos.lotes_ejemplo ?? []) {
   })
 }
 
+/** El Atlas usa la versión del modelo anterior a estos tres costos; si un caso los trae, valen los suyos. */
+const SIN_COSTOS_AGREGADOS = { imprevistos_pct: 0, supervision_pct: 0, gastos_compra_pct: 0 }
+
 // Informativo: el port del método residual que ya usa la página del terreno da el precio máximo de los
 // casos del Atlas. La página del Atlas igual muestra solo los precios precalculados del JSON.
 for (const caso of casos.filter((c) => c.tipo === "precio_maximo")) {
   test(`paridad ${caso.id}: el port del método residual da el precio máximo a ±1 USD`, () => {
-    const r = precioMaximoTerreno(caso.parametros)
+    const r = precioMaximoTerreno({ ...SIN_COSTOS_AGREGADOS, ...caso.parametros })
     assert.equal(r.metodo, caso.salida.metodo, "método")
     assert.ok(Math.abs(r.precio - caso.salida.precio_maximo) <= 1, `${r.precio} contra ${caso.salida.precio_maximo}`)
   })

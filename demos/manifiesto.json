@@ -47,10 +47,10 @@
       "como": "copiado"
     },
     "inmobiliario.json": {
-      "sha256": "e781b5fc91b2d4516b1f1ab8b186a6eeb7c6d964560dbfed3fb55468a96da642",
-      "blob": "803ea3eef8f95030b46670cd838b3108e268f268",
+      "sha256": "7fbd51bc839cf725f54b3b3317d8f4874e90e9ea04aa95bb36610b47a8c210ae",
+      "blob": "0778cea0282a93d4ffc86161d085f7a214fcf052",
       "repo": "nicolas-miranda-b/factibilidad-inmobiliaria",
-      "commit": "9d064d152ee295819571c6983da84d2c4ad292a0",
+      "commit": "6f35052ab708bb298a94bb142c80fe451c0f184e",
       "ruta": "outputs/web/inmobiliario.json",
       "como": "copiado"
     },

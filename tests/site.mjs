@@ -587,18 +587,31 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
       )
     }
     await ir(page, `${BASE}/proyectos/inmobiliario/`)
-    const maximo = await page.getByText(/^USD [0-9.]+$/).first().innerText()
+    const maximo = await page.getByText(/^−?USD [0-9.]+$/).first().innerText()
     await page.getByLabel("Costo de obra").fill("600")
-    const caro = await page.getByText(/^USD [0-9.]+$/).first().innerText()
+    const caro = await page.getByText(/^−?USD [0-9.]+$/).first().innerText()
     check(maximo !== caro, `inmobiliario: el precio máximo cambia con el costo de obra (${maximo} → ${caro})`)
-    check(await page.getByText("¿Qué haría rechazar el proyecto?").isVisible(), "inmobiliario: dice qué haría rechazar el proyecto")
     {
-      // El veredicto en tres escalones y la probabilidad según lo que se pague por el lote.
-      const { veredicto } = demo("inmobiliario.json")
+      // Los tres costos agregados se ven, se rotulan como supuestos y mueven el precio máximo.
+      const costos = page.getByTestId("inmobiliario-costos")
+      check(await costos.getByText(/supuestos de trabajo, no datos de mercado/).isVisible(), "inmobiliario: rotula los tres costos como supuestos de trabajo")
+      const antes = await page.getByText(/^−?USD [0-9.]+$/).first().innerText()
+      for (const nombre of ["Imprevistos", "Supervisión", "Gastos de compra del lote"]) await costos.getByLabel(nombre).fill("0")
+      const sinCostos = await page.getByText(/^−?USD [0-9.]+$/).first().innerText()
+      check(antes !== sinCostos, `inmobiliario: el precio máximo cambia sin los tres costos (${antes} → ${sinCostos})`)
+      await page.getByRole("button", { name: "Volver al caso base" }).click()
+    }
+    {
+      // El veredicto en tres escalones y la probabilidad según lo que se pague por el lote. Los textos
+      // salen del JSON: con otros supuestos el proyecto puede convenir o no.
+      const { veredicto, quiebres } = demo("inmobiliario.json")
+      const pregunta = quiebres.every((q) => q.favorable) ? "¿Qué haría convenir el proyecto?" : "¿Qué haría rechazar el proyecto?"
+      check(await page.getByText(pregunta).isVisible(), `inmobiliario: pregunta «${pregunta}»`)
+      const dice = veredicto.conviene_caso_base ? "al precio pedido conviene en el caso base" : "al precio pedido no conviene ni en el caso base"
       const pedido = veredicto.escalones.find((e) => e.clave === "pedido")
       check(
-        await page.getByTestId("inmobiliario-veredicto").getByText(/conviene en el caso base, no con 80 % de confianza/).isVisible(),
-        "inmobiliario: el veredicto dice que conviene en el caso base, no con 80 % de confianza"
+        await page.getByTestId("inmobiliario-veredicto").getByText(dice).isVisible(),
+        `inmobiliario: el veredicto es el del JSON («${dice}»)`
       )
       const prob = page.getByTestId("inmobiliario-probabilidad")
       const alPedido = await prob.innerText()
