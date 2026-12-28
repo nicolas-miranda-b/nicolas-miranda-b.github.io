@@ -133,6 +133,7 @@ function PanelLote({ datos, ejemplo }: { datos: Atlas; ejemplo: LoteEjemplo }) {
   const [superficie, setSuperficie] = useState(original.superficie)
   const [frente, setFrente] = useState(original.frente)
   const [esquina, setEsquina] = useState(original.esquina)
+  const [aislada, setAislada] = useState(false)
   const inicial = Math.max(
     0,
     ejemplo.configuraciones.findIndex((c) => c.nombre.startsWith("Mixta"))
@@ -143,7 +144,7 @@ function PanelLote({ datos, ejemplo }: { datos: Atlas; ejemplo: LoteEjemplo }) {
 
   const dimensionesIguales = superficie === original.superficie && frente === original.frente
   const loteActual: LoteDatos = { superficie, frente, fondo: dimensionesIguales ? original.fondo : null, esquina }
-  const loteCambiado = !dimensionesIguales || esquina !== original.esquina
+  const loteCambiado = !dimensionesIguales || esquina !== original.esquina || aislada
   const valido = superficie > 0 && frente > 0 && profundidad(loteActual) > 0 && mezclas[elegida].some((t) => t.p > 0 && t.m2 > 0)
   const cambiada = (i: number) => loteCambiado || !mismaMezcla(mezclas[i], ejemplo.configuraciones[i].mezcla)
 
@@ -152,10 +153,10 @@ function PanelLote({ datos, ejemplo }: { datos: Atlas; ejemplo: LoteEjemplo }) {
       norma && valido
         ? ejemplo.configuraciones.map((c, i) => {
             const mezcla = mezclas[i].filter((t) => t.p > 0 && t.m2 > 0)
-            return mezcla.length ? capacidad(loteActual, norma, mezcla, c.supuestos, zona) : null
+            return mezcla.length ? capacidad(loteActual, norma, mezcla, { ...c.supuestos, torre_aislada: aislada }, zona) : null
           })
         : null,
-    [norma, valido, superficie, frente, esquina, mezclas, ejemplo, zona]
+    [norma, valido, superficie, frente, esquina, aislada, mezclas, ejemplo, zona]
   )
   const cap = caps?.[elegida] ?? null
   const config = ejemplo.configuraciones[elegida]
@@ -163,6 +164,7 @@ function PanelLote({ datos, ejemplo }: { datos: Atlas; ejemplo: LoteEjemplo }) {
     setSuperficie(original.superficie)
     setFrente(original.frente)
     setEsquina(original.esquina)
+    setAislada(false)
     setMezclas(ejemplo.configuraciones.map((c) => c.mezcla.map((t) => ({ ...t }))))
   }
   const cambiarTipologia = (j: number, parcial: Partial<TipologiaLote>) =>
@@ -224,6 +226,16 @@ function PanelLote({ datos, ejemplo }: { datos: Atlas; ejemplo: LoteEjemplo }) {
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={esquina} onChange={(e) => setEsquina(e.target.checked)} className={cn("accent-[#f2b544]", FOCO)} />
             Lote en esquina
+          </label>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" checked={aislada} onChange={(e) => setAislada(e.target.checked)} className={cn("mt-1 accent-[#f2b544]", FOCO)} />
+            <span>
+              Torre aislada, sin basamento
+              <span className="block text-xs text-niebla">
+                El índice sube de {num(norma.ia)} a {num(norma.ia_torre)}, pero el edificio no se apoya en los vecinos y el retiro
+                frontal queda para accesos y jardines.
+              </span>
+            </span>
           </label>
           <div className="space-y-2 border-t border-linea pt-3">
             <label htmlFor="atlas-lote-config" className="block text-sm">
@@ -315,7 +327,7 @@ function PanelLote({ datos, ejemplo }: { datos: Atlas; ejemplo: LoteEjemplo }) {
       </div>
 
       {caps && <Configuraciones ejemplo={ejemplo} caps={caps} cambiada={cambiada} elegida={elegida} />}
-      <PrecioMaximo config={config} cambiada={cambiada(elegida)} comando={comandoLote(ejemplo.zona, loteActual, mezclas[elegida])} />
+      <PrecioMaximo config={config} cambiada={cambiada(elegida)} comando={comandoLote(ejemplo.zona, loteActual, mezclas[elegida], aislada)} />
       <Normativa zona={zona} />
       <Supuestos datos={datos} />
       <button
@@ -335,7 +347,7 @@ function PanelLote({ datos, ejemplo }: { datos: Atlas; ejemplo: LoteEjemplo }) {
           caps={caps}
           cambiada={cambiada}
           elegida={elegida}
-          comando={comandoLote(ejemplo.zona, loteActual, mezclas[elegida])}
+          comando={comandoLote(ejemplo.zona, loteActual, mezclas[elegida], aislada)}
           onCerrar={() => setHoja(false)}
         />
       )}
@@ -396,7 +408,7 @@ function Avisos({ cap }: { cap: Capacidad }) {
         <p className="mt-2 text-sm text-niebla">Sin avisos: el lote llega al índice y cumple los mínimos verificados.</p>
       )}
       <p className="mt-3 text-xs text-niebla">
-        Volumen simplificado: basamento con retiro frontal y apoyo parcial a las colindancias, torre con retiros que crecen por
+        Volumen simplificado: {cap.supuestos.torre_aislada ? "torre sin basamento," : "basamento con retiro frontal y apoyo parcial a las colindancias, y torre"} con retiros que crecen por
         nivel. No es un anteproyecto.
       </p>
     </div>
@@ -542,7 +554,7 @@ function PrecioMaximo({ config, cambiada, comando }: { config: ConfiguracionLote
       <div className="rounded-2xl border border-linea bg-panel p-4" data-testid="atlas-lote-precio">
         <p className="text-xs font-medium tracking-wide text-ambar uppercase">Precio máximo · {config.nombre}</p>
         <p className="mt-2 text-sm">
-          Cambiaste el lote o la mezcla: el precio máximo se recalcula con <code className="font-mono">atlas lote</code>. Aquí no se
+          Cambiaste el lote, el tipo de edificio o la mezcla: el precio máximo se recalcula con <code className="font-mono">atlas lote</code>. Aquí no se
           estima.
         </p>
         <pre className="mt-2 overflow-x-auto rounded-lg bg-tinta px-3 py-2 font-mono text-xs text-papel">{comando}</pre>
@@ -750,11 +762,12 @@ function HojaLote({
   onCerrar: () => void
 }) {
   const s = datos.lote_supuestos!
+  const esAislada = caps[elegida]?.supuestos.torre_aislada ?? false
   const config = ejemplo.configuraciones[elegida]
   const porVerificar = zona.reglas.filter((r) => r.estado === "por_verificar")
   const clavesPrecio = ["costo_obra_m2", "absorcion_fraccion_mes", "meses_obra", "tasa_exigida", "sobrecosto_atraso_mes"]
   const reglasUsadas = [
-    "indice_aprovechamiento",
+    esAislada ? "indice_aprovechamiento_torre_aislada" : "indice_aprovechamiento",
     "retiro_frontal_obligatorio",
     "linea_maxima_construccion",
     "niveles_basamento",
@@ -779,7 +792,7 @@ function HojaLote({
         <h3 className="font-semibold tracking-wide text-[#555] uppercase">El lote y la zona</h3>
         <p className="mt-0.5">
           {num(lote.superficie)} m², frente {num(lote.frente)} m, fondo {num(Math.round(profundidad(lote) * 10) / 10)} m,{" "}
-          {lote.esquina ? "en esquina" : "medianero"}. Zona {zona.codigo}: {zona.nombre}. {cambiada(elegida) ? "Con cambios sobre el lote de ejemplo." : ""}
+          {lote.esquina ? "en esquina" : "medianero"}{esAislada ? ", con torre aislada" : ""}. Zona {zona.codigo}: {zona.nombre}. {cambiada(elegida) ? "Con cambios sobre el lote de ejemplo." : ""}
         </p>
       </section>
       <section className="mt-2">
@@ -898,7 +911,7 @@ function HojaLote({
         </section>
       </div>
       <footer className="mt-2 border-t border-[#999] pt-1 text-[9px] text-[#555]">
-        Normativa: Código de Urbanismo y Obras de Santa Cruz (GAMSCZ), con la cita de cada regla en la página. Dependencias:{" "}
+        Normativa: Código de Urbanismo y Obras de Santa Cruz (GAMSCZ) con la Ley 1933/2026, con la cita de cada regla en la página. Dependencias:{" "}
         {s.dependencias.map((d) => `${d.nombre}@${d.commit.slice(0, 7)}`).join(", ")}. Atlas del Suelo · github.com/nicolas-miranda-b/atlas-del-suelo
       </footer>
     </HojaImprimible>

@@ -58,6 +58,8 @@ export type SupuestosCapacidad = {
   planta_minima_m2: number
   categoria_retiro: number
   ecosostenible: boolean
+  /** Sin basamento ni apoyos en las colindancias: tiene otro índice (Ley 1933/2026). */
+  torre_aislada: boolean
   niveles_max: number
 }
 
@@ -121,6 +123,7 @@ export type LoteEjemplo = {
 export type Norma = {
   zona: string
   ia: number
+  ia_torre: number
   rfo: number
   lmc: number
   niveles_basamento: number
@@ -129,6 +132,7 @@ export type Norma = {
   retiro: number[]
   incremento: number[]
   incentivo_eco: number
+  eco_minimo: number
   est_mayor_80: number
   est_menor_80: number
   est_visitas: number
@@ -186,12 +190,14 @@ const g = (x: number) => String(Number(x.toPrecision(6)))
 
 const REGLAS_NORMA = {
   ia: "indice_aprovechamiento",
+  ia_torre: "indice_aprovechamiento_torre_aislada",
   rfo: "retiro_frontal_obligatorio",
   lmc: "linea_maxima_construccion",
   niveles_basamento: "niveles_basamento",
   altura_piso: "altura_piso_a_piso",
   apoyo: "apoyo_colindancias_basamento",
   incentivo_eco: "incentivo_ecosostenible",
+  eco_minimo: "superficie_minima_ecosostenible",
   est_mayor_80: "estacionamiento_mayor_80",
   est_menor_80: "estacionamiento_menor_80",
   est_visitas: "estacionamiento_visitas",
@@ -218,6 +224,7 @@ export function normaDesdeZona(zona: ZonaNormativa): Norma | null {
   return {
     zona: zona.zona,
     ia: valores.ia,
+    ia_torre: valores.ia_torre,
     rfo: valores.rfo,
     lmc: valores.lmc,
     niveles_basamento: Math.trunc(valores.niveles_basamento),
@@ -226,6 +233,7 @@ export function normaDesdeZona(zona: ZonaNormativa): Norma | null {
     retiro: retiro as number[],
     incremento: incremento as number[],
     incentivo_eco: valores.incentivo_eco,
+    eco_minimo: valores.eco_minimo,
     est_mayor_80: valores.est_mayor_80,
     est_menor_80: valores.est_menor_80,
     est_visitas: valores.est_visitas,
@@ -241,18 +249,19 @@ export function planta(lote: LoteDatos, norma: Norma, sup: SupuestosCapacidad, n
   const frente = lote.frente
   const fondo = profundidad(lote)
   const i = sup.categoria_retiro - 1
-  if (nivel <= norma.niveles_basamento) {
-    const frontal = nivel <= 2 ? norma.rfo : norma.lmc
+  const basamento = sup.torre_aislada ? 0 : norma.niveles_basamento
+  if (nivel <= basamento) {
+    const frontal = nivel === 1 ? norma.rfo : norma.lmc
     const ancho = frente - (lote.esquina ? frontal : 0)
     const prof = fondo - frontal
     if (ancho <= 0 || prof <= 0) return ["basamento", 0]
     const colindancias = lote.esquina ? prof + ancho : 2 * prof + ancho
     return ["basamento", Math.max(0, ancho * prof - (1 - norma.apoyo) * colindancias * norma.retiro[i])]
   }
-  const k = nivel - norma.niveles_basamento
+  const k = nivel - basamento
   const r = norma.retiro[i] + norma.incremento[i] * k
-  const ancho = frente - (lote.esquina ? norma.lmc + r : 2 * r)
-  const prof = fondo - norma.lmc - r
+  const ancho = frente - (lote.esquina ? norma.rfo + r : 2 * r)
+  const prof = fondo - norma.rfo - r
   return ["torre", ancho > 0 && prof > 0 ? ancho * prof : 0]
 }
 
@@ -325,7 +334,9 @@ export function capacidad(
   zona: ZonaNormativa | null = null
 ): Capacidad {
   const mezcla = normalizarMezcla(mezclaDada)
-  const objetivo = norma.ia * (1 + (sup.ecosostenible ? norma.incentivo_eco : 0)) * lote.superficie
+  const ia = sup.torre_aislada ? norma.ia_torre : norma.ia
+  const eco = sup.ecosostenible && lote.superficie >= norma.eco_minimo - EPS
+  const objetivo = ia * (1 + (eco ? norma.incentivo_eco : 0)) * lote.superficie
   const plantas: Capacidad["plantas"] = []
   let acumulado = 0
   let limitado: Limite = "niveles_max"
@@ -364,6 +375,9 @@ export function capacidad(
         avisos.push(`${regla.nombre}: ${g(regla.valor)} ${unidad}; el lote tiene ${g(valor)} ${unidad}`)
       }
     }
+  }
+  if (sup.ecosostenible && lote.superficie < norma.eco_minimo - EPS) {
+    avisos.push(`Sin incentivo ecosostenible: pide ${g(norma.eco_minimo)} m² de terreno`)
   }
   if (limitado === "retiros") avisos.push("Los retiros no dejan llegar al índice de aprovechamiento: la torre se angosta antes")
   else if (limitado === "niveles_max") avisos.push("Se cortó en el tope de niveles del cálculo")
@@ -420,7 +434,7 @@ export function capacidadSalida(cap: Capacidad): CapacidadSalida {
 }
 
 /** El comando que recalcula el precio máximo de un lote cambiado (`atlas lote`, §22). */
-export function comandoLote(zona: string, lote: LoteDatos, mezcla: TipologiaLote[]) {
+export function comandoLote(zona: string, lote: LoteDatos, mezcla: TipologiaLote[], torreAislada = false) {
   const total = mezcla.reduce((s, t) => s + t.p, 0) || 1
   const partes = mezcla.map((t) => `${t.d}:${g(t.m2)}:${g(Math.round((t.p / total) * 1000) / 10)}`).join(",")
   return [
@@ -430,6 +444,7 @@ export function comandoLote(zona: string, lote: LoteDatos, mezcla: TipologiaLote
     `--frente ${g(lote.frente)}`,
     lote.fondo !== null ? `--fondo ${g(lote.fondo)}` : "",
     lote.esquina ? "--esquina" : "",
+    torreAislada ? "--torre-aislada" : "",
     `--mezcla ${partes}`,
   ]
     .filter(Boolean)
