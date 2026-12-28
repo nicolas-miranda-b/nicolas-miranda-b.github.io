@@ -9,7 +9,10 @@ con reglas explícitas, y cada proyecto lo dice en pantalla.
 Salidas en ``public/demos/``:
 
 * ``operacion.json``   operación minera diaria y parámetros del simulador;
-* ``tienda.json``      la tienda en 3D, antes y después del mejor cambio de lugar.
+* ``tienda.json``      la tienda en 3D, antes y después del cambio de lugar elegido, y cuánto rinde
+  ese cambio en poblaciones de compradores que no se usaron para elegirlo.
+
+``python demos/build.py tienda`` genera solo la tienda (tiene su propia semilla).
 
 ``vias.json``, ``geomodelo.json``, ``ruteo.json``, ``combustible.json`` y ``agro.json`` ya no
 salen de aquí: los escribe el ``export-web`` de su repositorio (geomodelo-retail, ruteo-reparto y
@@ -22,6 +25,7 @@ from __future__ import annotations
 
 import json
 import math
+import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -43,6 +47,8 @@ TIPO_CAMBIO = {
     "enlace": "https://www.bcb.gob.bo/librerias/indicadores/dolar/periodos.php",
     "anterior": {"bs_por_usd": 6.96, "hasta": "2026-06-26"},
 }
+#: Poblaciones nuevas de compradores con que se mide el cambio de lugar ya elegido.
+POBLACIONES_NUEVAS = 30
 SPEED_KMH = {"trunk": 45, "primary": 35, "secondary": 28, "tertiary": 22}
 
 
@@ -650,19 +656,27 @@ def build_store(rng: np.random.Generator) -> None:
     centres = {unit[0]: np.array([(unit[1] + unit[3]) / 2, (unit[2] + unit[4]) / 2]) for unit in units}
 
     names = list(categories)
-    shoppers = []
-    for _ in range(1400):
-        wanted = [name for name in names if rng.random() < categories[name][0] * 0.55]
-        shoppers.append(wanted or [str(rng.choice(names, p=np.array([categories[n][0] for n in names]) / sum(categories[n][0] for n in names)))])
 
-    def simulate(layout: dict[str, str], keep_trips: int = 0) -> dict:
+    def population(draw: np.random.Generator) -> list[list[str]]:
+        """1.400 compradores: la lista de categorías que cada uno trae al entrar."""
+        people = []
+        for _ in range(1400):
+            wanted = [name for name in names if draw.random() < categories[name][0] * 0.55]
+            people.append(wanted or [str(draw.choice(names, p=np.array([categories[n][0] for n in names]) / sum(categories[n][0] for n in names)))])
+        return people
+
+    chosen_with = population(rng)
+
+    def simulate(
+        layout: dict[str, str], shoppers: list[list[str]] = chosen_with, seed: int = SEED + 7, keep_trips: int = 0
+    ) -> dict:
         where: dict[str, list[str]] = {}
         for unit_id, category in layout.items():
             where.setdefault(category, []).append(unit_id)
         heat = np.zeros((nx_cells, ny_cells))
         stats = {unit[0]: {"plan": 0, "impulso": 0, "pasan": 0} for unit in units}
         metres, trips = 0.0, []
-        local = np.random.default_rng(SEED + 7)  # mismas decisiones de impulso en ambos escenarios
+        local = np.random.default_rng(seed)  # la misma semilla de impulso en ambos escenarios
         for index, wanted in enumerate(shoppers):
             targets = []
             for category in wanted:
@@ -682,13 +696,15 @@ def build_store(rng: np.random.Generator) -> None:
                 walk.extend(paths[at][goal][(1 if walk else 0) :])
                 at = leg
             walk.extend(paths["caja"][special["entrada"]][1:])
-            seen: set[str] = set()
+            # Los muebles que ve, en el orden en que los ve. Con un `set` el orden dependía de la corrida de
+            # Python, y con él las compras por impulso: el resultado cambiaba con la misma semilla.
+            seen: dict[str, None] = {}
             for i, j in walk:
                 heat[i, j] += 1.2  # segundos por celda caminando
                 here = np.array([(i + 0.5) * cell, (j + 0.5) * cell])
                 for unit_id, centre in centres.items():
                     if unit_id not in seen and abs(here - centre).max() < 2.6:
-                        seen.add(unit_id)
+                        seen[unit_id] = None
             for unit_id in route:
                 heat[stops[unit_id]] += 28  # se detiene a elegir
                 stats[unit_id]["plan"] += 1
@@ -735,16 +751,31 @@ def build_store(rng: np.random.Generator) -> None:
                 best, best_layout, moved = result, layout, (ids[a], ids[b])
     after = simulate(best_layout, keep_trips=70)
     base = simulate(before, keep_trips=70)
+    # El cambio elegido es el mejor de muchos sobre estos compradores, así que parte de su mejora es suerte.
+    # Lo que se publica es lo que rinde en poblaciones nuevas, que no se usaron para elegirlo.
+    fresh = [measure(before, best_layout, simulate, population, k) for k in range(POBLACIONES_NUEVAS)]
+    measured = {
+        key: {
+            "media": round(float(np.mean([f[key] for f in fresh])), 4),
+            "minimo": round(min(f[key] for f in fresh), 4),
+            "maximo": round(max(f[key] for f in fresh), 4),
+        }
+        for key in ("ventas", "impulso", "metros")
+    }
     write(
         "tienda.json",
         {
             "ancho": width, "fondo": depth, "celda": cell, "entrada": entrance, "caja": checkout,
-            "compradores": len(shoppers), "probados": tried,
+            "compradores": len(chosen_with), "probados": tried,
             "cambio": {"a": moved[0], "b": moved[1], "cat_a": before[moved[0]], "cat_b": before[moved[1]]},
             "antes": base, "despues": after,
+            # Cambio relativo (0,05 = 5 % más) de «después» sobre «antes», por población.
+            "medicion": {"poblaciones": POBLACIONES_NUEVAS, **measured},
         },
     )
     gain = after["kpi"]["ventas"] / base["kpi"]["ventas"] - 1
+    for key, row in measured.items():
+        print(f"    tienda, {POBLACIONES_NUEVAS} poblaciones nuevas, {key}: {row['media']:+.1%} ({row['minimo']:+.1%} a {row['maximo']:+.1%})")
     print(
         f"    tienda: {tried} cambios probados; mejor: {before[moved[0]]} ↔ {before[moved[1]]}, "
         f"venta {gain:+.1%}, impulso {after['kpi']['impulso'] / base['kpi']['impulso'] - 1:+.1%}, "
@@ -753,8 +784,18 @@ def build_store(rng: np.random.Generator) -> None:
     )
 
 
+def measure(before: dict, after: dict, simulate, population, k: int) -> dict[str, float]:
+    """Cuánto cambian venta, impulso y recorrido al pasar de `before` a `after` en la población nueva `k`."""
+    people, seed = population(np.random.default_rng([SEED + 2, 1 + k])), SEED + 1000 + k
+    old, new = (simulate(layout, people, seed)["kpi"] for layout in (before, after))
+    return {key: new[key] / old[key] - 1 for key in ("ventas", "impulso", "metros")}
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
+    if sys.argv[1:] == ["tienda"]:
+        build_store(np.random.default_rng(SEED + 2))
+        return
     rng = np.random.default_rng(SEED)
     ways = load_ways()
     print("Generando datos de los proyectos de muestra:")

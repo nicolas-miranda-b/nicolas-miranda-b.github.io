@@ -72,6 +72,11 @@ El tipo de cambio con que arranca el simulador es el oficial del Banco Central d
 
 Está en `TIPO_CAMBIO`, en `build.py`, con su fecha. Al actualizarlo se cambian el valor y la fecha juntos.
 
-`build.py` tarda unos seis minutos: para la tienda prueba 118 cambios de lugar, cada uno con
-1.400 compradores simulados. En el acopio de soya la lluvia es real y los rendimientos se
+**La tienda.** `build.py` prueba 118 cambios de lugar con 1.400 compradores simulados y se queda con el que más
+vende. Ese resultado está inflado: es el mejor de 118 con los mismos compradores. Por eso el cambio elegido se
+mide aparte en 30 poblaciones nuevas, y la página publica ese promedio con su mínimo y su máximo
+(`medicion` en `tienda.json`). El resultado es el mismo en cada corrida: los muebles que ve cada comprador se
+recorren en el orden en que los ve, no en el de un conjunto de Python, que cambia de una corrida a otra.
+
+`build.py` tarda unos seis minutos; `python demos/build.py tienda` genera solo la tienda. En el acopio de soya la lluvia es real y los rendimientos se
 simulan para responder a ella, así que el ajuste del modelo muestra el método, no un hallazgo.

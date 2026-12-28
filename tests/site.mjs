@@ -675,6 +675,17 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
         `simulador: dice de cuándo y de quién es el tipo de cambio (${texto})`
       )
     }
+    await ir(page, `${BASE}/proyectos/tienda/`)
+    {
+      // Lo que se publica es lo medido en poblaciones nuevas, no el mejor de los cambios probados.
+      const { medicion } = demo("tienda.json")
+      const signo = (v) => `${v < 0 ? "−" : "+"}${(Math.abs(v) * 100).toFixed(1).replace(".", ",")} %`
+      const cifras = await page.getByTestId("tienda-cifras").innerText()
+      check(
+        cifras.includes(signo(medicion.ventas.media)) && cifras.includes(signo(medicion.impulso.media)),
+        `tienda: las cifras son las de ${medicion.poblaciones} poblaciones nuevas (${signo(medicion.ventas.media)} de venta)`
+      )
+    }
     await ir(page, `${BASE}/proyectos/obra/`)
     const ogImagen = await page.locator('meta[property="og:image"]').getAttribute("content")
     const ogTitulo = await page.locator('meta[property="og:title"]').getAttribute("content")

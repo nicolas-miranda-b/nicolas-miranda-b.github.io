@@ -78,8 +78,8 @@
       "como": "generado"
     },
     "tienda.json": {
-      "sha256": "f7aee3a90c16908c941a672bce15b38aca8aa10e72f65608d28a6056b467eddb",
-      "blob": "52b49cc8533ad6753c0a08227bd2d0bbdc9abccf",
+      "sha256": "fe31856bf1b3e655e4666b4e98783c7329f76b4bef5ef8cf039c361010029e35",
+      "blob": "3003fbf5db79312b3ddd121007bde3b86709836e",
       "repo": "nicolas-miranda-b/nicolas-miranda-b.github.io",
       "ruta": "demos/build.py",
       "como": "local"

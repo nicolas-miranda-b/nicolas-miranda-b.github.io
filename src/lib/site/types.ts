@@ -589,7 +589,14 @@ export type Tienda = {
   cambio: { a: string; b: string; cat_a: string; cat_b: string }
   antes: EscenarioTienda
   despues: EscenarioTienda
+  /**
+   * Cuánto rinde el cambio en poblaciones de compradores que no se usaron para elegirlo, como fracción
+   * (0,05 = 5 % más). `antes` y `despues` son los compradores con que se eligió: su mejora está inflada.
+   */
+  medicion: { poblaciones: number } & Record<"ventas" | "impulso" | "metros", RangoTienda>
 }
+
+export type RangoTienda = { media: number; minimo: number; maximo: number }
 
 /** Un hexágono de `censo.json` (censo-h3-bolivia). Lo que el INE no publica llega como `null`. */
 export type HexCenso = {

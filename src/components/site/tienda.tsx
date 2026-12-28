@@ -5,17 +5,15 @@ import { useState } from "react"
 
 import { Cargando, Cifra, NotaDatos } from "@/components/site/ui"
 import { dec, num } from "@/lib/site/format"
-import type { Tienda } from "@/lib/site/types"
+import type { RangoTienda, Tienda } from "@/lib/site/types"
 import { useCarga } from "@/lib/site/use-json"
 
 import type { MetricaTienda } from "./store-3d"
 
 const Store3D = dynamic(() => import("./store-3d").then((m) => m.Store3D), { ssr: false })
 
-const pct = (despues: number, antes: number) => {
-  const cambio = (despues / antes - 1) * 100
-  return `${cambio >= 0 ? "+" : "−"}${dec(Math.abs(cambio))} %`
-}
+const conSigno = (fraccion: number) => `${fraccion >= 0 ? "+" : "−"}${dec(Math.abs(fraccion) * 100)} %`
+const rango = (r: RangoTienda) => `de ${conSigno(r.minimo)} a ${conSigno(r.maximo)}`
 
 export function TiendaDemo() {
   const { datos: tienda, fallo } = useCarga<Tienda>("/demos/tienda.json")
@@ -26,7 +24,8 @@ export function TiendaDemo() {
 
   const escenario = tienda[momento]
   const otro = tienda[momento === "antes" ? "despues" : "antes"]
-  const { antes, despues, cambio } = tienda
+  const { antes, despues, cambio, medicion } = tienda
+  const enLaMuestra = (clave: "ventas" | "impulso") => conSigno(despues.kpi[clave] / antes.kpi[clave] - 1)
   const orden = [...escenario.gondolas].sort((a, b) => b[metrica] - a[metrica])
   const maximo = orden[0][metrica] || 1
   const boton = (activo: boolean) =>
@@ -34,15 +33,26 @@ export function TiendaDemo() {
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-4">
-        <Cifra valor={pct(despues.kpi.ventas, antes.kpi.ventas)} texto="de venta con un solo cambio de lugar entre dos categorías" tono="ambar" />
-        <Cifra valor={pct(despues.kpi.impulso, antes.kpi.impulso)} texto="de compras por impulso: lo que nadie tenía en la lista" tono="turquesa" />
+      <div className="grid gap-3 sm:grid-cols-4" data-testid="tienda-cifras">
         <Cifra
-          valor={`${dec(despues.kpi.metros - antes.kpi.metros)} m`}
-          texto={`más de recorrido por comprador (de ${dec(antes.kpi.metros)} a ${dec(despues.kpi.metros)} m)`}
+          valor={conSigno(medicion.ventas.media)}
+          texto={`de venta en promedio con un solo cambio de lugar (${rango(medicion.ventas)})`}
+          tono="ambar"
         />
+        <Cifra
+          valor={conSigno(medicion.impulso.media)}
+          texto={`de compras por impulso, lo que nadie tenía en la lista (${rango(medicion.impulso)})`}
+          tono="turquesa"
+        />
+        <Cifra valor={conSigno(medicion.metros.media)} texto={`de recorrido por comprador (${rango(medicion.metros)})`} />
         <Cifra valor={`${tienda.probados} cambios`} texto="probados sobre los mismos compradores antes de elegir uno" />
       </div>
+      <p className="text-sm text-niebla" data-testid="tienda-medicion">
+        Las tres primeras cifras se miden en {num(medicion.poblaciones)} poblaciones nuevas de {num(tienda.compradores)}{" "}
+        compradores simulados, que no se usaron para elegir el cambio. Con los compradores que sí se usaron, la mejora
+        parecía mayor ({enLaMuestra("ventas")} de venta y {enLaMuestra("impulso")} de impulso): elegir el mejor de {num(tienda.probados)} infla el
+        resultado. El plano y la lista de muebles muestran esos primeros compradores.
+      </p>
 
       <div className="grid gap-4 lg:grid-cols-[1.7fr_1fr]">
         <div className="flex flex-col overflow-hidden rounded-2xl border border-linea bg-panel">
@@ -84,7 +94,7 @@ export function TiendaDemo() {
             <p className="mt-1 text-sm text-niebla">
               <span className="text-papel">{cambio.cat_a}</span> y <span className="text-papel">{cambio.cat_b}</span>{" "}
               intercambian su lugar. La categoría de más valor por impulso queda donde pasa casi todo el que entra, y la
-              tienda vende más sin sumar un metro de góndola.
+              tienda simulada vende más sin sumar un metro de góndola.
             </p>
             <p className="mt-3 text-xs text-niebla">
               Zona con poco tránsito: {dec(antes.kpi.zona_fria_pct)} % del piso antes, {dec(despues.kpi.zona_fria_pct)} %
