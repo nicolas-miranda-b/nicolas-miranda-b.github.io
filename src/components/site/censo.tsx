@@ -397,7 +397,7 @@ function Reglas({ datos }: { datos: Censo }) {
       <p className="font-display text-2xl">¿Cuánto se equivoca cada regla sin el censo?</p>
       <p className="max-w-3xl text-sm text-niebla">
         El INE publica el total de cada municipio; la población por manzano hay que ir a buscarla. Lo habitual es saltearse
-        ese paso y repartir el total con una regla. Aquí se mide qué parte de la gente queda en el hexágono equivocado con
+        ese paso y repartir el total de cada municipio con una regla. Aquí se mide qué parte de la gente queda en el hexágono equivocado con
         cada una, y cuántos de los {base.n_mas_poblados} hexágonos más poblados encuentra.
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-1.5 text-xs">
@@ -684,13 +684,21 @@ function DondeFalla({ datos }: { datos: Censo }) {
   const a = datos.resumen.autocorrelacion
   const regla = datos.reglas.find((r) => r.clave === a.regla)?.nombre.toLowerCase() ?? a.regla
   const { AA: sobra, BB: falta } = a.clusteres
+  const { reglas: sesgo } = datos.resumen.linea_base.sesgo_por_banda
+  const cuantas = (lado: string) => sesgo.filter((r) => r.lado === lado).length
   return (
     <div data-testid="censo-lisa-conclusion" className="space-y-1.5">
       <p className="text-sm text-papel">
-        La regla no falla al azar: le falta gente en {num(falta.hexagonos)} hexágonos alrededor del centro, a{" "}
-        {decimales(falta.distancia_mediana_km, 1)} km de la plaza en mediana, y le sobra en {num(sobra.hexagonos)} de la
-        periferia, a {decimales(sobra.distancia_mediana_km, 1)} km.
+        La regla no falla al azar: le falta gente en {num(falta.hexagonos)} hexágonos, a{" "}
+        {decimales(falta.distancia_mediana_km, 1)} km de la plaza en mediana, y le sobra en {num(sobra.hexagonos)}, a{" "}
+        {decimales(sobra.distancia_mediana_km, 1)} km.
       </p>
+      {cuantas("falta cerca") > 0 && cuantas("sobra cerca") > 0 && (
+        <p className="text-xs text-niebla" data-testid="censo-sesgo">
+          El lado depende de la regla: {num(cuantas("falta cerca"))} de las {num(sesgo.length)} ponen gente de menos cerca de la
+          plaza y de más lejos; las otras {num(cuantas("sobra cerca"))}, que usan la distancia al centro, al revés.
+        </p>
+      )}
       <p className="text-xs text-niebla">
         I de Moran del error de «{regla}» = {decimales(a.moran_i, 2)} (sin patrón sería cerca de 0; p ={" "}
         {decimales(a.p, 3)}). Rojos y azules son hexágonos cuyo error se parece al de sus vecinos más de lo que daría el azar

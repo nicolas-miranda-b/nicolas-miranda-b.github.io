@@ -725,7 +725,13 @@ export type Censo = {
     poblacion_tabla: number
     coherencia: { hexagonos: number; personas_coinciden: number; hogares_coinciden: number; seguro_faltante: number }
     nse: { componentes: string[]; alfa_cronbach: number; correlacion_min: number; estabilidad_min: number }
-    linea_base: { n_mas_poblados: number; mejor_regla: string; reglas: ReglaCenso[] }
+    linea_base: {
+      n_mas_poblados: number
+      mejor_regla: string
+      reglas: ReglaCenso[]
+      /** Personas que cada regla pone de más (+) o de menos (−) según la distancia a la plaza, y de qué lado cae cerca. */
+      sesgo_por_banda: { desde_km: number[]; reglas: { clave: string; personas: number[]; lado: string }[] }
+    }
     autocorrelacion: AutocorrelacionCenso
     ruido: RuidoCenso
   }
