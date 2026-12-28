@@ -22,6 +22,17 @@ export type Titular = {
   semana_siguiente: { costo_hasta: number; costo: number | null; valor: number }
 }
 
+/** Lo que rinde el plan ya pagado si el proveedor adelanta la entrega menos de lo negociado (control-obra). */
+export type PlanFijo = {
+  negociadas: number
+  costo: number
+  alternativa: string
+  /** Semanas de adelanto por debajo de las cuales el plan cuesta más que no hacer nada, y más que la alternativa. */
+  quiebre: number | null
+  quiebre_alternativa: number | null
+  casos: { semanas: number; ahorro: number; ahorro_ic95: [number, number]; ventaja_alternativa: number }[]
+}
+
 export type OpcionVerificada = {
   id: string
   costo_decision: number
@@ -88,12 +99,14 @@ export function ObraTitular({
   cambios,
   futuros,
   corte,
+  plan,
 }: {
   titular: Titular
   nombre: string
   cambios: Cambio[]
   futuros: number
   corte: number
+  plan?: PlanFijo
 }) {
   const [bajo, alto] = titular.ahorro_ic95
   return (
@@ -108,6 +121,13 @@ export function ObraTitular({
           {num(titular.p_a_tiempo_simulado * 100)} % de los futuros simulados ({pct(titular.p_a_tiempo_montecarlo)} según el
           Monte Carlo).
         </span>
+        {plan?.quiebre != null && (
+          <span data-testid="obra-depende">
+            {" "}
+            <span className="font-medium">Depende de que el proveedor cumpla:</span> si adelanta la entrega menos de {dec(plan.quiebre)}{" "}
+            de las {eje(plan.negociadas)} semanas negociadas, el plan ya pagado cuesta más que no hacer nada.
+          </span>
+        )}
       </p>
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <Cifra valor={bs(titular.ahorro_simulado)} texto={`de ahorro en la obra simulada (IC 95 %: ${bs(bajo)} a ${bs(alto)})`} tono="turquesa" />
@@ -116,6 +136,60 @@ export function ObraTitular({
           texto={`es lo que prometía el Monte Carlo PERT con que se eligió: ${num(titular.exceso_montecarlo * 100)} % más, ${titular.montecarlo_en_ic ? "dentro" : "fuera"} de ese intervalo`}
         />
         <Cifra valor={bs(titular.costo_decision)} texto={`cuesta la decisión (${nombre.toLowerCase()})`} tono="ambar" />
+      </div>
+    </div>
+  )
+}
+
+/** El plan ya pagado contra lo que de verdad adelanta el proveedor: cuánto ahorra, o cuesta, semana por semana. */
+export function ObraPlanFijo({ plan, nombreAlternativa, futuros }: { plan: PlanFijo; nombreAlternativa: string; futuros: number }) {
+  const maximo = Math.max(...plan.casos.map((c) => Math.abs(c.ahorro)), 1)
+  return (
+    <div className="rounded-2xl border border-linea bg-panel p-5" data-testid="obra-plan-fijo">
+      <p className="font-display text-2xl">
+        {plan.quiebre === null
+          ? "¿Y si el proveedor no cumple?"
+          : `Si el proveedor adelanta menos de ${dec(plan.quiebre)} semanas, el plan cuesta más que no hacer nada`}
+      </p>
+      <p className="mt-1 max-w-3xl text-sm text-niebla">
+        El plan se paga entero ({bs(plan.costo)}) antes de saber si la entrega se adelanta las {eje(plan.negociadas)} semanas
+        negociadas. Esto es lo que ahorra frente a no hacer nada según lo que se adelante de verdad, en {num(futuros)} futuros de la
+        obra simulada y sin suponer devolución ni multa al proveedor.
+        {plan.quiebre_alternativa !== null
+          ? ` Con menos de ${dec(plan.quiebre_alternativa)} semanas habría convenido «${nombreAlternativa.toLowerCase()}».`
+          : ""}
+      </p>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full min-w-[420px] text-sm">
+          <thead>
+            <tr className="text-left text-xs text-niebla">
+              <th className="py-1 pr-4 font-normal whitespace-nowrap">Semanas que adelanta</th>
+              <th className="w-full py-1 font-normal" aria-hidden />
+              <th className="py-1 pl-4 text-right font-normal whitespace-nowrap">Ahorro contra no hacer nada</th>
+            </tr>
+          </thead>
+          <tbody className="font-mono tabular-nums">
+            {plan.casos.map((c) => (
+              <tr key={c.semanas} className="border-t border-linea">
+                <td className="py-1.5 whitespace-nowrap">
+                  {eje(c.semanas)}
+                  {c.semanas === plan.negociadas && <span className="ml-2 font-sans text-xs text-ambar">lo negociado</span>}
+                </td>
+                <td className="py-1.5" aria-hidden>
+                  <span className="grid grid-cols-2">
+                    <span className="flex h-2.5 justify-end border-r border-niebla/50">
+                      {c.ahorro < 0 && <span className="h-full rounded-l-sm bg-coral" style={{ width: `${(-c.ahorro / maximo) * 100}%` }} />}
+                    </span>
+                    <span className="flex h-2.5">
+                      {c.ahorro > 0 && <span className="h-full rounded-r-sm bg-turquesa" style={{ width: `${(c.ahorro / maximo) * 100}%` }} />}
+                    </span>
+                  </span>
+                </td>
+                <td className={`py-1.5 text-right whitespace-nowrap ${c.ahorro < 0 ? "text-coral" : ""}`}>{bs(c.ahorro)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </div>
   )

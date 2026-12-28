@@ -640,6 +640,13 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
           (await cabecera.getByText("es lo que prometía el Monte Carlo").isVisible()),
         `obra: ${bs(titular.ahorro_montecarlo)} aparece como lo que prometía el Monte Carlo`
       )
+      const { plan_fijo: plan } = demo("obra.json").sensibilidad
+      const uno = (v) => new Intl.NumberFormat("es-BO", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v)
+      check(
+        (await page.getByTestId("obra-depende").innerText()).includes(`menos de ${uno(plan.quiebre)} de las ${plan.negociadas} semanas`) &&
+          (await page.getByTestId("obra-plan-fijo").locator("tbody tr").count()) === plan.casos.length,
+        `obra: el titular dice que con menos de ${uno(plan.quiebre)} semanas de adelanto el plan cuesta más que no hacer nada`
+      )
       const punto = page.getByTestId("obra-frontera-punto")
       const recomendado = await punto.innerText()
       await page.getByRole("slider", { name: "Punto de la frontera" }).fill("0")

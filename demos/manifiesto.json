@@ -55,10 +55,10 @@
       "como": "copiado"
     },
     "obra.json": {
-      "sha256": "0f5f6881e2b25f984386bfcdb8693bf24bf95ec0a4493fe26ff6245017ec4f49",
-      "blob": "93d9e6af82aaad22bec73d7aef80cf88ddc6679d",
+      "sha256": "b7a022824e5f378dc9fa3dd0fe05df186055b8f86458109262ecb8bf4c9e62f8",
+      "blob": "4a9bb5d746d1490aab0d3075cfc2ee41c50194de",
       "repo": "nicolas-miranda-b/control-obra",
-      "commit": "4d1ccfdf755ed40dd776f83ea372656e4a8cb071",
+      "commit": "2a97d604110806a24e744d66ab3bc61efcacac25",
       "ruta": "outputs/web/obra.json",
       "como": "copiado"
     },
