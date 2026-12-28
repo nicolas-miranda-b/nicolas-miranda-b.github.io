@@ -20,6 +20,10 @@ export type Parametros = {
   precio_m2: number
   costo_obra_m2: number
   proyecto_pct: number
+  /** Imprevistos y supervisión, sobre el costo de obra y con su avance; gastos de compra, sobre el precio del lote. */
+  imprevistos_pct: number
+  supervision_pct: number
+  gastos_compra_pct: number
   meses_proyecto: number
   meses_obra: number
   mes_inicio_preventa: number
@@ -106,14 +110,17 @@ export function flujos(p: Parametros): Resultado {
   const meses = Array.from({ length: n }, (_, t) => t)
   const cero = () => new Array<number>(n).fill(0)
 
-  // 2. Terreno (mes 0), proyecto y permisos.
+  // 2. Terreno y sus gastos de compra (mes 0), proyecto y permisos.
   const costoObra = p.m2_construidos * p.costo_obra_m2
   const terreno = meses.map((t) => (t === 0 ? -p.precio_terreno : 0))
+  const gastosCompra = meses.map((t) => p.gastos_compra_pct * terreno[t])
   const proyecto = meses.map((t) => (t >= 1 && t <= p.meses_proyecto ? (-p.proyecto_pct * costoObra) / p.meses_proyecto : 0))
 
-  // 3. Obra según la curva en S.
+  // 3. Obra según la curva en S; los imprevistos y la supervisión van con el avance.
   const avance = meses.map((t) => curvaS((t - p.meses_proyecto) / p.meses_obra))
   const construccion = meses.map((t) => -costoObra * (avance[t] - (t > 0 ? avance[t - 1] : 0)))
+  const imprevistos = meses.map((t) => p.imprevistos_pct * construccion[t])
+  const supervision = meses.map((t) => p.supervision_pct * construccion[t])
 
   // 4. Ventas por absorción.
   const vendidas = cero()
@@ -154,7 +161,18 @@ export function flujos(p: Parametros): Resultado {
   const gastos = meses.map((t) => (t >= 1 && t <= cierre ? -p.gastos_generales_mes : 0))
   const it = meses.map((t) => -p.it * cobros[t])
   const operativo = meses.map(
-    (t) => terreno[t] + proyecto[t] + construccion[t] + cobros[t] + comisiones[t] + marketing[t] + gastos[t] + it[t]
+    (t) =>
+      terreno[t] +
+      gastosCompra[t] +
+      proyecto[t] +
+      construccion[t] +
+      imprevistos[t] +
+      supervision[t] +
+      cobros[t] +
+      comisiones[t] +
+      marketing[t] +
+      gastos[t] +
+      it[t]
   )
 
   // 7. IUE sin deuda y flujo del proyecto.
@@ -162,7 +180,8 @@ export function flujos(p: Parametros): Resultado {
   iueSinDeuda[cierre] = -p.iue * Math.max(0, suma(operativo))
   const flujoProyecto = meses.map((t) => operativo[t] + iueSinDeuda[t])
 
-  // 8. Crédito constructor.
+  // 8. Crédito constructor. El tope y los desembolsos son sobre el costo de obra: los imprevistos, la
+  //    supervisión y los gastos de compra los pone el capital.
   const tope = p.credito_pct * costoObra
   const vencimiento = Math.min(entrega + p.meses_repago, cierre)
   const desembolsos = cero()
@@ -225,14 +244,15 @@ export function flujos(p: Parametros): Resultado {
 const vanConTerreno = (p: Parametros, precio: number) => flujos({ ...p, precio_terreno: precio }).van
 
 /**
- * Precio del terreno que deja el VAN del capital en cero a la tasa exigida: cerrado (el terreno se
- * paga en el mes 0 y cada dólar ahorra IUE al cierre) y, si la utilidad cambia de signo en el camino,
+ * Precio del terreno que deja el VAN del capital en cero a la tasa exigida, sin contar los gastos de
+ * compra, que se pagan aparte: cerrado (el terreno y sus gastos se pagan en el mes 0 y cada dólar ahorra
+ * IUE al cierre) y, si la utilidad cambia de signo en el camino,
  * por bisección.
  */
 export function precioMaximoTerreno(p: Parametros): { precio: number; metodo: "cerrado" | "biseccion" } {
   const base = flujos(p)
   const d = (1 + tasaMensual(p.tasa_exigida)) ** -base.mes_cierre
-  const pendiente = 1 - (base.utilidad > 0 ? p.iue * d : 0)
+  const pendiente = (1 + p.gastos_compra_pct) * (1 - (base.utilidad > 0 ? p.iue * d : 0))
   const candidato = p.precio_terreno + base.van / pendiente
   if (Math.abs(vanConTerreno(p, candidato)) <= TOLERANCIA_VAN) return { precio: candidato, metodo: "cerrado" }
   let bajo = Math.min(p.precio_terreno, candidato)

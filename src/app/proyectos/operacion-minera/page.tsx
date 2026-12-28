@@ -15,7 +15,7 @@ export default function Page() {
       <Seccion>
         <OperacionDemo />
       </Seccion>
-      <CierreProyecto texto="Con tus despachos de combustible, horómetros y toneladas por equipo, en cuatro a seis semanas tienes este tablero sobre tu operación, y una línea base contra la cual medir cada litro que se ahorra." />
+      <CierreProyecto texto="Con tus despachos de combustible, horómetros y toneladas por equipo, en cuatro a seis semanas tienes este tablero sobre tu operación, y una línea base para medir si el consumo baja de verdad." />
     </>
   )
 }

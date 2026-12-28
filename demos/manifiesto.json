@@ -23,10 +23,10 @@
       "como": "copiado"
     },
     "censo.json": {
-      "sha256": "a60eea3831eae7022b5738fd0ab2134c375de41e1412672967d52a231e20b860",
-      "blob": "767fa9e3cb7c430e7e37d8fffd5596741105226a",
+      "sha256": "5315a60cf22dbf39132c4cbeeb8611215c0c0b55f0f1e298cfdffe10487778fb",
+      "blob": "5ae224ff43148d66d5deee152e1de2df57745091",
       "repo": "nicolas-miranda-b/censo-h3-bolivia",
-      "commit": "b75cb129e7d1c1503feda991ae4de16320334ce8",
+      "commit": "adea3cdcb2bc5af758001be2cc400dec2bd5c73b",
       "ruta": "outputs/web/censo.json",
       "como": "copiado"
     },
@@ -39,32 +39,32 @@
       "como": "generado"
     },
     "geomodelo.json": {
-      "sha256": "798d02777ddb0189b35271b86e90d4034c994e666823da4d0292a6c88dd83a71",
-      "blob": "5eaef2041dd1c1c90a6bcb6b83a3d79ef3c0f496",
+      "sha256": "3982dd83a11672d0da92a4a0385f6192526dc6e8318fbd55aeca0ae6be152a06",
+      "blob": "717774b8c6f9daeed916c1a2cfb28d678455f257",
       "repo": "nicolas-miranda-b/geomodelo-retail",
-      "commit": "65e2096f19ac25b694b4ca168890cdd0a3c5c275",
+      "commit": "08e16a5e9504efa20efb96ecb3505a4561bfbe97",
       "ruta": "outputs/web/geomodelo.json",
       "como": "copiado"
     },
     "inmobiliario.json": {
-      "sha256": "e781b5fc91b2d4516b1f1ab8b186a6eeb7c6d964560dbfed3fb55468a96da642",
-      "blob": "803ea3eef8f95030b46670cd838b3108e268f268",
+      "sha256": "7fbd51bc839cf725f54b3b3317d8f4874e90e9ea04aa95bb36610b47a8c210ae",
+      "blob": "0778cea0282a93d4ffc86161d085f7a214fcf052",
       "repo": "nicolas-miranda-b/factibilidad-inmobiliaria",
-      "commit": "9d064d152ee295819571c6983da84d2c4ad292a0",
+      "commit": "6f35052ab708bb298a94bb142c80fe451c0f184e",
       "ruta": "outputs/web/inmobiliario.json",
       "como": "copiado"
     },
     "obra.json": {
-      "sha256": "0f5f6881e2b25f984386bfcdb8693bf24bf95ec0a4493fe26ff6245017ec4f49",
-      "blob": "93d9e6af82aaad22bec73d7aef80cf88ddc6679d",
+      "sha256": "b7a022824e5f378dc9fa3dd0fe05df186055b8f86458109262ecb8bf4c9e62f8",
+      "blob": "4a9bb5d746d1490aab0d3075cfc2ee41c50194de",
       "repo": "nicolas-miranda-b/control-obra",
-      "commit": "4d1ccfdf755ed40dd776f83ea372656e4a8cb071",
+      "commit": "2a97d604110806a24e744d66ab3bc61efcacac25",
       "ruta": "outputs/web/obra.json",
       "como": "copiado"
     },
     "operacion.json": {
-      "sha256": "01b8b5fde7eb0fbfdef2c5120dd79aa6e77e5a17a69fa4cf0216a1ec74cd9e48",
-      "blob": "c0f347acce18bb4d9e00f2bf782d68bb47539972",
+      "sha256": "94d824024529d9fe74be773b08f231c5279dc2d5b317a5aa6de062d92464900f",
+      "blob": "f05da9cbbe448633097236f78e3d62a3af340de9",
       "repo": "nicolas-miranda-b/nicolas-miranda-b.github.io",
       "ruta": "demos/build.py",
       "como": "local"
@@ -78,8 +78,8 @@
       "como": "generado"
     },
     "tienda.json": {
-      "sha256": "f7aee3a90c16908c941a672bce15b38aca8aa10e72f65608d28a6056b467eddb",
-      "blob": "52b49cc8533ad6753c0a08227bd2d0bbdc9abccf",
+      "sha256": "fe31856bf1b3e655e4666b4e98783c7329f76b4bef5ef8cf039c361010029e35",
+      "blob": "3003fbf5db79312b3ddd121007bde3b86709836e",
       "repo": "nicolas-miranda-b/nicolas-miranda-b.github.io",
       "ruta": "demos/build.py",
       "como": "local"

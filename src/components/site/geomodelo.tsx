@@ -438,6 +438,14 @@ function ReglaSimple({ base, onVer }: { base: LineaBase; onVer: (h: string) => v
         <span className="font-mono text-coral">{bsExacto(base.perdida)}</span> frente al sitio 1, y en el ranking del modelo
         queda en el puesto {base.puesto} de {num(base.libres)}.
       </p>
+      {base.regla_gasto && (
+        <p className="mt-2 text-sm" data-testid="geomodelo-regla-gasto">
+          Una segunda regla sí mira a la competencia: {base.regla_gasto.regla}. Elige otro sitio (
+          {base.regla_gasto.sitio.zona.toLowerCase()}) y, según el modelo, deja {bsExacto(base.regla_gasto.sitio.margen)} al mes,{" "}
+          <span className="font-mono">{bsExacto(base.regla_gasto.perdida)}</span> menos que el sitio 1. Contra la verdad de la
+          simulación puede salir al revés: la recomendación, arriba, dice cuál de los dos acierta más en esta ciudad.
+        </p>
+      )}
       <button onClick={() => onVer(regla.h)} className="mt-3 text-xs text-ambar underline underline-offset-2">
         ver el sitio de la regla en el mapa
       </button>

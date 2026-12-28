@@ -19,11 +19,13 @@ import {
 import { CAJA, EJE } from "@/components/site/graficas"
 import { Cargando, Cifra, NotaDatos } from "@/components/site/ui"
 import { dec, decimales, num } from "@/lib/site/format"
+import { calcular, CONTROLES, type Simulador } from "@/lib/site/operacion"
 import type { Operacion } from "@/lib/site/types"
 import { useCarga } from "@/lib/site/use-json"
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 const fecha = (iso: string) => `${Number(iso.slice(8))} ${MESES[Number(iso.slice(5, 7)) - 1]}`
+const fechaConAnio = (iso: string) => `${fecha(iso)} ${iso.slice(0, 4)}`
 
 /** Promedio móvil de siete días: quita el ruido diario sin esconder los saltos. */
 function suavizar<T extends Record<string, number | string>>(filas: T[], clave: keyof T) {
@@ -36,7 +38,7 @@ function suavizar<T extends Record<string, number | string>>(filas: T[], clave: 
 export function OperacionDemo() {
   const { datos, fallo } = useCarga<Operacion>("/demos/operacion.json")
   const base = datos?.simulador
-  const [ajuste, setAjuste] = useState<Partial<Operacion["simulador"]>>({})
+  const [ajuste, setAjuste] = useState<Partial<Simulador>>({})
 
   const serie = useMemo(() => {
     if (!datos) return []
@@ -56,13 +58,6 @@ export function OperacionDemo() {
   if (!datos || !base) return <Cargando fallo={fallo} />
 
   const p = { ...base, ...ajuste }
-  const calcular = (x: Operacion["simulador"]) => {
-    const dieselUsd = (x.toneladas_mes * x.litros_por_tonelada * x.diesel_bs) / x.tipo_cambio
-    const factor = (x.recuperacion_pct / 100) * (x.pagable_pct / 100)
-    const ingreso = (x.ley_zn_pct / 100) * factor * x.zinc_usd_t + (x.ley_ag_gpt / 31.1035) * factor * x.plata_usd_oz
-    const costo = dieselUsd / x.planta_t_mes + x.otros_costos_usd_t
-    return { dieselUsd, ingreso, costo, margen: ingreso - costo, margenMes: (ingreso - costo) * x.planta_t_mes }
-  }
   const ahora = calcular(p)
   const antes = calcular(base)
   const primero = serie[6]
@@ -71,15 +66,10 @@ export function OperacionDemo() {
   const exceso = datos.flota.filter((e) => e.l_t > mediana * 1.08)
   const litrosDeMas = exceso.reduce((suma, e) => suma + (e.l_t - mediana) * e.toneladas, 0)
 
-  const control = (
-    clave: "diesel_bs" | "tipo_cambio" | "zinc_usd_t" | "plata_usd_oz" | "litros_por_tonelada",
-    nombre: string,
-    min: number,
-    max: number,
-    paso: number,
-    unidad: string
-  ) => (
-    <label className="block text-sm">
+  const cambioOficial = datos.tipo_cambio
+
+  const control = ({ clave, nombre, min, max, paso, unidad }: (typeof CONTROLES)[number]) => (
+    <label key={clave} className="block text-sm">
       <span className="flex items-baseline justify-between">
         <span className="text-niebla">{nombre}</span>
         <span className="font-mono tabular-nums">
@@ -95,6 +85,12 @@ export function OperacionDemo() {
         onChange={(e) => setAjuste((a) => ({ ...a, [clave]: Number(e.target.value) }))}
         className="mt-1 w-full"
       />
+      {clave === "tipo_cambio" && (
+        <span className="block text-xs text-niebla" data-testid="operacion-tipo-cambio">
+          Oficial del BCB: {decimales(cambioOficial.bs_por_usd, 2)} el {fechaConAnio(cambioOficial.fecha)}. Hasta el{" "}
+          {fechaConAnio(cambioOficial.anterior.hasta)} era {decimales(cambioOficial.anterior.bs_por_usd, 2)}.
+        </span>
+      )}
     </label>
   )
 
@@ -170,11 +166,7 @@ export function OperacionDemo() {
             <p className="font-display text-2xl">¿Y si cambia el precio?</p>
             <p className="text-sm text-niebla">Mueve los controles. El margen se recalcula con la operación del último mes.</p>
           </div>
-          {control("diesel_bs", "Diésel", 9, 26, 0.01, "Bs/l")}
-          {control("tipo_cambio", "Tipo de cambio", 6.96, 14, 0.01, "Bs/USD")}
-          {control("litros_por_tonelada", "Litros por tonelada movida", 0.8, 1.2, 0.01, "l/t")}
-          {control("zinc_usd_t", "Zinc", 2000, 3800, 10, "USD/t")}
-          {control("plata_usd_oz", "Plata", 20, 45, 0.5, "USD/oz")}
+          {CONTROLES.map(control)}
           <button onClick={() => setAjuste({})} className="text-xs text-niebla underline underline-offset-2 hover:text-papel">
             Volver a la situación actual
           </button>
@@ -199,7 +191,12 @@ export function OperacionDemo() {
         los precios del diésel son los que fijó Bolivia en 2026: Bs 9,80 por litro (DS 5516, de enero); Bs 18 para grandes
         consumidores, como una mina, desde mediados de agosto (DS 5676); Bs 17,95 para todos desde el 19 de septiembre (DS
         5716), y Bs 20,57 desde el 24 de noviembre, con la actualización de la ANH según ese decreto. En la serie, los cambios
-        de agosto y septiembre empiezan el día 1 del mes. La mina, su flota y su planta son simuladas.
+        de agosto y septiembre empiezan el día 1 del mes. El tipo de cambio es el{" "}
+        <a href={cambioOficial.enlace} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-papel">
+          oficial del Banco Central de Bolivia
+        </a>{" "}
+        al {fechaConAnio(cambioOficial.fecha)}; cambia cada día, por eso el control deja mover el dato. La mina, su flota y su
+        planta son simuladas.
       </NotaDatos>
     </div>
   )

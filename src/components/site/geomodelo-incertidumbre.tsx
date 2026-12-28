@@ -3,7 +3,7 @@
 import { useState } from "react"
 
 import { COLOR, Clave, Punta, TablaDatos, anclaX, escala, marcas, useAncho } from "@/components/site/graficas"
-import { eje, num } from "@/lib/site/format"
+import { dec, eje, num } from "@/lib/site/format"
 import type { Incertidumbre, Replicas, Verdad } from "@/lib/site/types"
 
 const bs = (valor: number) => `${valor < 0 ? "−" : ""}Bs ${num(Math.abs(valor))}`
@@ -199,6 +199,7 @@ export function GeomodeloReplicas({ replicas }: { replicas: Replicas }) {
   const [punta, setPunta] = useState<{ x: number; y: number; texto: string } | null>(null)
   const modelo = replicas.metodos.find((mt) => mt.id === "modelo")
   const regla = replicas.metodos.find((mt) => mt.id === "regla")
+  const gasto = replicas.metodos.find((mt) => mt.id === "regla_gasto")
   const lista = replicas.lista_corta
   const filas = [
     ...(lista
@@ -222,16 +223,17 @@ export function GeomodeloReplicas({ replicas }: { replicas: Replicas }) {
     gbm: "Gradient boosting",
     conservador: "Conservador",
     regla: "Regla simple",
+    regla_gasto: "Gasto por tienda",
   }
   const nombre = (f: { id: string; nombre: string }) => (ancho < 640 ? (corto[f.id] ?? f.nombre) : f.nombre)
   const pasan = filas.flatMap((f) => f.valores.filter((v) => v > limite))
-  const color = (id: string) => (id === "lista" ? COLOR.turquesa : id === "modelo" ? COLOR.ambar : id === "regla" ? COLOR.coral : COLOR.gris)
+  const color = (id: string) => (id === "lista" ? COLOR.turquesa : id === "modelo" ? COLOR.ambar : id.startsWith("regla") ? COLOR.coral : COLOR.gris)
 
   return (
     <div className="rounded-2xl border border-linea bg-panel p-5" data-testid="geomodelo-replicas">
       <p className="font-display text-2xl">
         {modelo && regla
-          ? `En ${replicas.ciudades} ciudades simuladas, decidir con el modelo deja de ganar una mediana de ${bs(modelo.mediana)} al mes; con la regla simple, ${bs(regla.mediana)}`
+          ? `En ${replicas.ciudades} ciudades simuladas, decidir con el modelo deja de ganar una mediana de ${bs(modelo.mediana)} al mes; con la regla simple, ${bs(regla.mediana)}${gasto ? `, y con la de gasto por tienda, ${bs(gasto.mediana)}` : ""}`
           : `Lo que se deja de ganar en ${replicas.ciudades} ciudades simuladas`}
       </p>
       <p className="mt-1 max-w-3xl text-sm text-niebla">
@@ -248,7 +250,7 @@ export function GeomodeloReplicas({ replicas }: { replicas: Replicas }) {
         <Clave forma="punto" color={COLOR.turquesa}>Lista corta y verificación en campo</Clave>
         <Clave forma="punto" color={COLOR.ambar}>Modelo elegido</Clave>
         <Clave forma="punto" color={COLOR.gris}>Otros modelos</Clave>
-        <Clave forma="punto" color={COLOR.coral}>Regla simple</Clave>
+        <Clave forma="punto" color={COLOR.coral}>{gasto ? "Reglas simples" : "Regla simple"}</Clave>
       </div>
       <div ref={ref} className="relative mt-2" style={{ height: alto }} onMouseLeave={() => setPunta(null)}>
         {ancho > 0 && (
@@ -308,6 +310,75 @@ export function GeomodeloReplicas({ replicas }: { replicas: Replicas }) {
             <p className="text-papel">{punta.texto}</p>
           </Punta>
         )}
+      </div>
+      {replicas.otras_gravedades && replicas.otras_gravedades.length > 0 && <OtrasGravedades replicas={replicas} />}
+    </div>
+  )
+}
+
+/**
+ * La ventaja del modelo: conoce la gravedad con que se simularon las ventas. Aquí las ventas salen de otra y
+ * el modelo sigue con la suya.
+ */
+function OtrasGravedades({ replicas }: { replicas: Replicas }) {
+  const otras = replicas.otras_gravedades ?? []
+  const de = (metodos: { id: string; mediana: number; mejor: number }[], id: string) => metodos.find((mt) => mt.id === id)
+  const cobertura = replicas.cobertura
+  const filas = [
+    {
+      nombre: "La misma que usa el modelo",
+      ciudades: replicas.ciudades,
+      metodos: replicas.metodos,
+      cubre: cobertura ? cobertura.valores.reduce((a, b) => a + b, 0) / cobertura.valores.length : null,
+    },
+    ...otras.map((o) => ({
+      nombre: `Alcance de ${eje(o.alcance_km)} km, exponente ${dec(o.exponente)}`,
+      ciudades: o.ciudades,
+      metodos: o.metodos,
+      cubre: o.cobertura as number | null,
+    })),
+  ]
+  return (
+    <div className="mt-5 border-t border-linea pt-4" data-testid="geomodelo-gravedades">
+      <p className="font-medium">El modelo juega con ventaja: conoce la gravedad que generó las ventas</p>
+      <p className="mt-1 max-w-3xl text-sm text-niebla">
+        En un caso real nadie la conoce. Aquí las ventas salen de otra gravedad y el modelo sigue con la suya, en las mismas
+        ciudades. Bs al mes que se dejan de ganar, en la mediana.
+      </p>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full min-w-[640px] text-sm">
+          <thead>
+            <tr className="text-left align-bottom text-xs text-niebla">
+              <th className="py-1 font-normal">Gravedad de las ventas</th>
+              <th className="py-1 text-right font-normal">Modelo</th>
+              <th className="py-1 text-right font-normal">Elige el mejor</th>
+              <th className="py-1 text-right font-normal">Regla simple</th>
+              <th className="py-1 text-right font-normal">Gasto por tienda</th>
+              <th className="py-1 text-right font-normal">
+                {cobertura ? `Cobertura del intervalo de ${pct(cobertura.nivel)}` : "Cobertura del intervalo"}
+              </th>
+            </tr>
+          </thead>
+          <tbody className="font-mono tabular-nums">
+            {filas.map((f) => {
+              const modelo = de(f.metodos, "modelo")
+              const monto = (id: string) => {
+                const m = de(f.metodos, id)
+                return m ? bs(m.mediana) : "—"
+              }
+              return (
+                <tr key={f.nombre} className="border-t border-linea">
+                  <td className="py-1.5 pr-3 font-sans">{f.nombre}</td>
+                  <td className="py-1.5 text-right text-ambar">{monto("modelo")}</td>
+                  <td className="py-1.5 text-right">{modelo ? `${modelo.mejor} de ${f.ciudades}` : "—"}</td>
+                  <td className="py-1.5 text-right">{monto("regla")}</td>
+                  <td className="py-1.5 text-right">{monto("regla_gasto")}</td>
+                  <td className="py-1.5 text-right">{f.cubre === null ? "—" : pct(f.cubre)}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
       </div>
     </div>
   )

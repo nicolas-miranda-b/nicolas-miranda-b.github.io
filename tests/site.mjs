@@ -492,6 +492,12 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     await page.getByRole("button", { name: "+30 %" }).click()
     check(await page.getByText(/^Gana el sitio \d/).isVisible(), "geomodelo: la sensibilidad dice quién gana con +30 % de alquiler")
     check(await page.getByText("Contra la regla de siempre").isVisible(), "geomodelo: compara con la regla simple")
+    check(await page.getByTestId("geomodelo-regla-gasto").isVisible(), "geomodelo: compara con la regla de gasto por tienda")
+    check(
+      (await page.getByTestId("geomodelo-gravedades").locator("tbody tr").count()) ===
+        1 + demo("geomodelo.json").replicas.otras_gravedades.length,
+      "geomodelo: muestra cómo decide si la gravedad real es otra"
+    )
     check(await page.getByText("Cuánto creerle a la venta").isVisible(), "geomodelo: muestra el error del modelo de ventas")
     {
       // Arriba, lo que dice el README: el sitio 1 contra la verdad de la simulación y la recomendación.
@@ -581,18 +587,31 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
       )
     }
     await ir(page, `${BASE}/proyectos/inmobiliario/`)
-    const maximo = await page.getByText(/^USD [0-9.]+$/).first().innerText()
+    const maximo = await page.getByText(/^−?USD [0-9.]+$/).first().innerText()
     await page.getByLabel("Costo de obra").fill("600")
-    const caro = await page.getByText(/^USD [0-9.]+$/).first().innerText()
+    const caro = await page.getByText(/^−?USD [0-9.]+$/).first().innerText()
     check(maximo !== caro, `inmobiliario: el precio máximo cambia con el costo de obra (${maximo} → ${caro})`)
-    check(await page.getByText("¿Qué haría rechazar el proyecto?").isVisible(), "inmobiliario: dice qué haría rechazar el proyecto")
     {
-      // El veredicto en tres escalones y la probabilidad según lo que se pague por el lote.
-      const { veredicto } = demo("inmobiliario.json")
+      // Los tres costos agregados se ven, se rotulan como supuestos y mueven el precio máximo.
+      const costos = page.getByTestId("inmobiliario-costos")
+      check(await costos.getByText(/supuestos de trabajo, no datos de mercado/).isVisible(), "inmobiliario: rotula los tres costos como supuestos de trabajo")
+      const antes = await page.getByText(/^−?USD [0-9.]+$/).first().innerText()
+      for (const nombre of ["Imprevistos", "Supervisión", "Gastos de compra del lote"]) await costos.getByLabel(nombre).fill("0")
+      const sinCostos = await page.getByText(/^−?USD [0-9.]+$/).first().innerText()
+      check(antes !== sinCostos, `inmobiliario: el precio máximo cambia sin los tres costos (${antes} → ${sinCostos})`)
+      await page.getByRole("button", { name: "Volver al caso base" }).click()
+    }
+    {
+      // El veredicto en tres escalones y la probabilidad según lo que se pague por el lote. Los textos
+      // salen del JSON: con otros supuestos el proyecto puede convenir o no.
+      const { veredicto, quiebres } = demo("inmobiliario.json")
+      const pregunta = quiebres.every((q) => q.favorable) ? "¿Qué haría convenir el proyecto?" : "¿Qué haría rechazar el proyecto?"
+      check(await page.getByText(pregunta).isVisible(), `inmobiliario: pregunta «${pregunta}»`)
+      const dice = veredicto.conviene_caso_base ? "al precio pedido conviene en el caso base" : "al precio pedido no conviene ni en el caso base"
       const pedido = veredicto.escalones.find((e) => e.clave === "pedido")
       check(
-        await page.getByTestId("inmobiliario-veredicto").getByText(/conviene en el caso base, no con 80 % de confianza/).isVisible(),
-        "inmobiliario: el veredicto dice que conviene en el caso base, no con 80 % de confianza"
+        await page.getByTestId("inmobiliario-veredicto").getByText(dice).isVisible(),
+        `inmobiliario: el veredicto es el del JSON («${dice}»)`
       )
       const prob = page.getByTestId("inmobiliario-probabilidad")
       const alPedido = await prob.innerText()
@@ -620,6 +639,13 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
         await cabecera.getByText(`${bs(titular.ahorro_montecarlo)}`, { exact: true }).isVisible() &&
           (await cabecera.getByText("es lo que prometía el Monte Carlo").isVisible()),
         `obra: ${bs(titular.ahorro_montecarlo)} aparece como lo que prometía el Monte Carlo`
+      )
+      const { plan_fijo: plan } = demo("obra.json").sensibilidad
+      const uno = (v) => new Intl.NumberFormat("es-BO", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v)
+      check(
+        (await page.getByTestId("obra-depende").innerText()).includes(`menos de ${uno(plan.quiebre)} de las ${plan.negociadas} semanas`) &&
+          (await page.getByTestId("obra-plan-fijo").locator("tbody tr").count()) === plan.casos.length,
+        `obra: el titular dice que con menos de ${uno(plan.quiebre)} semanas de adelanto el plan cuesta más que no hacer nada`
       )
       const punto = page.getByTestId("obra-frontera-punto")
       const recomendado = await punto.innerText()
@@ -666,6 +692,26 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     await page.locator('input[type="range"]').first().fill("9")
     const after = await page.getByText(/^USD [0-9,]+ M$/).last().innerText()
     check(before !== after, `simulador: el margen cambia al mover el diésel (${before} → ${after})`)
+    {
+      const { tipo_cambio: oficial } = demo("operacion.json")
+      const dos = (v) => v.toFixed(2).replace(".", ",")
+      const texto = await page.getByTestId("operacion-tipo-cambio").innerText()
+      check(
+        texto.includes(`Oficial del BCB: ${dos(oficial.bs_por_usd)}`) && texto.includes(oficial.fecha.slice(0, 4)),
+        `simulador: dice de cuándo y de quién es el tipo de cambio (${texto})`
+      )
+    }
+    await ir(page, `${BASE}/proyectos/tienda/`)
+    {
+      // Lo que se publica es lo medido en poblaciones nuevas, no el mejor de los cambios probados.
+      const { medicion } = demo("tienda.json")
+      const signo = (v) => `${v < 0 ? "−" : "+"}${(Math.abs(v) * 100).toFixed(1).replace(".", ",")} %`
+      const cifras = await page.getByTestId("tienda-cifras").innerText()
+      check(
+        cifras.includes(signo(medicion.ventas.media)) && cifras.includes(signo(medicion.impulso.media)),
+        `tienda: las cifras son las de ${medicion.poblaciones} poblaciones nuevas (${signo(medicion.ventas.media)} de venta)`
+      )
+    }
     await ir(page, `${BASE}/proyectos/obra/`)
     const ogImagen = await page.locator('meta[property="og:image"]').getAttribute("content")
     const ogTitulo = await page.locator('meta[property="og:title"]').getAttribute("content")

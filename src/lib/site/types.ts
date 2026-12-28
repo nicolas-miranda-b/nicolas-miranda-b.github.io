@@ -87,6 +87,8 @@ export type LineaBase = {
   perdida: number
   puesto: number
   libres: number
+  /** La segunda regla: el hexágono libre con más gasto por tienda alrededor. `perdida` y `puesto`, según el modelo. */
+  regla_gasto?: { regla: string; radio_km: number; sitio: Sitio; perdida: number; puesto: number }
 }
 
 export type Validacion = {
@@ -159,6 +161,16 @@ export type Replicas = {
   ciudades: number
   metodos: { id: string; nombre: string; media: number; mediana: number; p90: number; mejor: number; top3: number; valores: number[] }[]
   lista_corta?: { sitios: number; mejor_dentro: number; puesto_mejor: (number | null)[]; valores: number[] }
+  cobertura?: { nivel: number; valores: number[] }
+  /** Las mismas ciudades con ventas que salen de otra gravedad, sin decírselo al modelo. */
+  otras_gravedades?: {
+    alcance_km: number
+    exponente: number
+    ciudades: number
+    /** Qué parte de los hexágonos cubre el intervalo del modelo, en promedio de las ciudades. */
+    cobertura: number
+    metodos: { id: string; nombre: string; mediana: number; mejor: number; top3: number; aqui: number; puesto_aqui: number | null }[]
+  }[]
 }
 
 /** Cuántos hexágonos de la grilla hay en cada estado del censo, y la cota de lo que el INE no publica. */
@@ -350,6 +362,14 @@ export type Operacion = {
     tipo_cambio: number
     zinc_usd_t: number
     plata_usd_oz: number
+  }
+  /** El tipo de cambio oficial con que arranca el simulador, con su fecha y su fuente. */
+  tipo_cambio: {
+    bs_por_usd: number
+    fecha: string
+    fuente: string
+    enlace: string
+    anterior: { bs_por_usd: number; hasta: string }
   }
 }
 
@@ -581,7 +601,14 @@ export type Tienda = {
   cambio: { a: string; b: string; cat_a: string; cat_b: string }
   antes: EscenarioTienda
   despues: EscenarioTienda
+  /**
+   * Cuánto rinde el cambio en poblaciones de compradores que no se usaron para elegirlo, como fracción
+   * (0,05 = 5 % más). `antes` y `despues` son los compradores con que se eligió: su mejora está inflada.
+   */
+  medicion: { poblaciones: number } & Record<"ventas" | "impulso" | "metros", RangoTienda>
 }
+
+export type RangoTienda = { media: number; minimo: number; maximo: number }
 
 /** Un hexágono de `censo.json` (censo-h3-bolivia). Lo que el INE no publica llega como `null`. */
 export type HexCenso = {
@@ -710,7 +737,13 @@ export type Censo = {
     poblacion_tabla: number
     coherencia: { hexagonos: number; personas_coinciden: number; hogares_coinciden: number; seguro_faltante: number }
     nse: { componentes: string[]; alfa_cronbach: number; correlacion_min: number; estabilidad_min: number }
-    linea_base: { n_mas_poblados: number; mejor_regla: string; reglas: ReglaCenso[] }
+    linea_base: {
+      n_mas_poblados: number
+      mejor_regla: string
+      reglas: ReglaCenso[]
+      /** Personas que cada regla pone de más (+) o de menos (−) según la distancia a la plaza, y de qué lado cae cerca. */
+      sesgo_por_banda: { desde_km: number[]; reglas: { clave: string; personas: number[]; lado: string }[] }
+    }
     autocorrelacion: AutocorrelacionCenso
     ruido: RuidoCenso
   }

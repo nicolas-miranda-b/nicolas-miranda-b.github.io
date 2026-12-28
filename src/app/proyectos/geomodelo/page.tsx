@@ -27,7 +27,7 @@ const METODO = [
   {
     titulo: "Del margen a la decisión",
     texto:
-      "A la venta neta se le aplica el margen bruto y se le restan el alquiler de la zona y los costos fijos. La recomendación se compara con una regla simple y se prueba moviendo alquiler, gasto y distancia, para saber qué dato de campo la cambiaría.",
+      "A la venta neta se le aplica el margen bruto y se le restan el alquiler de la zona y los costos fijos. La recomendación se compara con dos reglas simples y se prueba moviendo alquiler, gasto y distancia, para saber qué dato de campo la cambiaría.",
   },
 ]
 
@@ -60,7 +60,7 @@ export default function Page() {
           qué error se está estimando. Con las ventas reales de tus tiendas, ese error es lo primero que se mide.
         </p>
       </Seccion>
-      <CierreProyecto texto="Con tus ventas por local y la ubicación de tu competencia, este mismo mapa dice dónde conviene abrir, qué tienda está mal ubicada y cuánto venderá cada apertura." />
+      <CierreProyecto texto="Con tus ventas por local y la ubicación de tu competencia, este mismo mapa da una lista corta de sitios donde abrir, con la venta que se espera en cada uno y cuánto puede equivocarse esa estimación. Antes de firmar, cada finalista se verifica en campo." />
     </>
   )
 }

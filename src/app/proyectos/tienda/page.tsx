@@ -15,7 +15,7 @@ export default function Page() {
       <Seccion>
         <TiendaDemo />
       </Seccion>
-      <CierreProyecto texto="Con el plano de tu tienda y tus tickets de tres meses, en cuatro semanas ves qué metros venden, cuáles no, y qué cambio de lugar conviene probar primero, con su resultado esperado antes de mover un solo mueble." />
+      <CierreProyecto texto="Con el plano de tu tienda y tus tickets de tres meses, en cuatro semanas ves qué metros venden, cuáles no y qué cambio de lugar conviene probar primero. Lo que da la simulación es una estimación: se confirma moviendo los muebles y midiendo la venta." />
     </>
   )
 }

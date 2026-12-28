@@ -42,6 +42,8 @@ type Datos = {
     tir_capital_regla: number
     cadena: { clave: string; nombre: string; precio: number; cambio: number }[]
   }
+  /** Cuánto bajan el precio máximo los imprevistos, la supervisión y los gastos de compra, uno por uno. */
+  costos_agregados: { clave: string; nombre: string; precio: number; cambio: number }[]
   /** Monte Carlo al precio pedido (factibilidad-inmobiliaria). */
   riesgo?: Riesgo
   /** La recomendación en tres escalones: equilibrio, precio pedido y el precio con la confianza exigida. */
@@ -57,6 +59,8 @@ type Quiebre = {
   quiebre: number | null
   cambio: number | null
   cambio_relativo: number | null
+  /** El cambio que hace convenir (`true`) o dejar de convenir (`false`) al precio pedido. */
+  favorable: boolean
 }
 
 /** Un dato del quiebre en su unidad: tasas en %, meses enteros, USD por m². */
@@ -77,7 +81,7 @@ function cuanto(q: Quiebre) {
   return signo(q.cambio_relativo)
 }
 
-/** USD 820.667 · −USD 52.097 */
+/** USD 597.775 · −USD 52.225 */
 const usd = (valor: number) => `${valor < 0 ? "−" : ""}USD ${num(Math.abs(valor))}`
 const usdCorto = (valor: number) =>
   Math.abs(valor) >= 1e6 ? `${valor < 0 ? "−" : ""}USD ${dec(Math.abs(valor) / 1e6)} M` : usd(valor)
@@ -85,7 +89,15 @@ const pct = (fraccion: number | null) => (fraccion === null ? "—" : `${dec(fra
 const signo = (fraccion: number) => `${fraccion > 0 ? "+" : "−"}${dec(Math.abs(fraccion) * 100)} %`
 
 type Control = {
-  clave: "precio_m2" | "absorcion" | "costo_obra_m2" | "tasa_credito" | "tasa_exigida"
+  clave:
+    | "precio_m2"
+    | "absorcion"
+    | "costo_obra_m2"
+    | "tasa_credito"
+    | "tasa_exigida"
+    | "imprevistos_pct"
+    | "supervision_pct"
+    | "gastos_compra_pct"
   nombre: string
   min: number
   max: number
@@ -99,6 +111,13 @@ const CONTROLES: Control[] = [
   { clave: "costo_obra_m2", nombre: "Costo de obra", min: 380, max: 640, paso: 5, formato: (v) => `USD ${num(v)} por m² construido` },
   { clave: "tasa_credito", nombre: "Tasa del crédito constructor", min: 0.06, max: 0.2, paso: 0.005, formato: (v) => `${dec(v * 100)} % anual` },
   { clave: "tasa_exigida", nombre: "Retorno que exiges a tu capital", min: 0.12, max: 0.32, paso: 0.01, formato: (v) => `${num(v * 100)} % anual` },
+]
+
+/** Los tres costos que muchos flujos olvidan. Sus valores de partida son supuestos de trabajo, no datos de mercado. */
+const COSTOS_AGREGADOS: Control[] = [
+  { clave: "imprevistos_pct", nombre: "Imprevistos", min: 0, max: 0.15, paso: 0.005, formato: (v) => `${dec(v * 100)} % de la obra` },
+  { clave: "supervision_pct", nombre: "Supervisión", min: 0, max: 0.1, paso: 0.005, formato: (v) => `${dec(v * 100)} % de la obra` },
+  { clave: "gastos_compra_pct", nombre: "Gastos de compra del lote", min: 0, max: 0.1, paso: 0.005, formato: (v) => `${dec(v * 100)} % de su precio` },
 ]
 
 export function InmobiliarioDemo() {
@@ -131,6 +150,31 @@ export function InmobiliarioDemo() {
   const equilibrio = escalon("equilibrio")
   const alPedido = escalon("pedido")
   const conConfianza = escalon("confianza")
+  const sinCostos = datos.costos_agregados[0]
+  const conCostos = datos.costos_agregados[datos.costos_agregados.length - 1]
+  // Con el caso publicado los quiebres dicen qué lo haría convenir o qué lo haría rechazar: lo dice el signo de la holgura.
+  const favorables = datos.quiebres.length > 0 && datos.quiebres.every((q) => q.favorable)
+  const deslizador = (control: Control) => {
+    const valor = parametros[control.clave]
+    return (
+      <label key={control.clave} className="block text-sm">
+        <span className="flex items-baseline justify-between gap-3">
+          <span className="text-niebla">{control.nombre}</span>
+          <span className="text-right font-mono tabular-nums">{control.formato(valor)}</span>
+        </span>
+        <input
+          type="range"
+          min={control.min}
+          max={control.max}
+          step={control.paso}
+          value={valor}
+          onChange={(e) => setCambios((c) => ({ ...c, [control.clave]: Number(e.target.value) }))}
+          className="mt-1 w-full"
+          aria-label={control.nombre}
+        />
+      </label>
+    )
+  }
   const textoMaximo = tocado
     ? "precio máximo con estos supuestos: pagándolo, tu capital rinde justo lo que exiges"
     : `precio máximo del caso base: pagándolo, tu capital rinde justo lo que exiges${equilibrio ? `, con ${num(equilibrio.prob * 100)} % de probabilidad` : ""}`
@@ -149,7 +193,7 @@ export function InmobiliarioDemo() {
           <p>
             <span className="font-medium">
               Veredicto: al precio pedido {veredicto.conviene_caso_base ? "conviene en el caso base" : "no conviene ni en el caso base"}
-              {alPedido.prob < veredicto.confianza_exigida ? `, no con ${num(veredicto.confianza_exigida * 100)} % de confianza` : ""}.
+              {veredicto.conviene_caso_base && alPedido.prob < veredicto.confianza_exigida ? `, no con ${num(veredicto.confianza_exigida * 100)} % de confianza` : ""}.
             </span>{" "}
             <span className="text-niebla">
               Pagando el precio máximo del caso base ({usd(equilibrio.precio)}), la probabilidad de que tu capital rinda lo que exiges es{" "}
@@ -176,31 +220,18 @@ export function InmobiliarioDemo() {
           <div>
             <p className="font-display text-2xl">Mueve el mercado</p>
             <p className="text-sm text-niebla">
-              El flujo de caja, mes a mes, se recalcula aquí mismo con el modelo del repo: obra, preventa, ventas, comisiones,
-              impuestos y crédito.
+              El flujo de caja, mes a mes, se recalcula aquí mismo con el modelo del repo: compra del lote, obra, preventa,
+              ventas, comisiones, impuestos y crédito.
             </p>
           </div>
-          {CONTROLES.map((control) => {
-            const valor = parametros[control.clave] as number
-            return (
-              <label key={control.clave} className="block text-sm">
-                <span className="flex items-baseline justify-between gap-3">
-                  <span className="text-niebla">{control.nombre}</span>
-                  <span className="text-right font-mono tabular-nums">{control.formato(valor)}</span>
-                </span>
-                <input
-                  type="range"
-                  min={control.min}
-                  max={control.max}
-                  step={control.paso}
-                  value={valor}
-                  onChange={(e) => setCambios((c) => ({ ...c, [control.clave]: Number(e.target.value) }))}
-                  className="mt-1 w-full"
-                  aria-label={control.nombre}
-                />
-              </label>
-            )
-          })}
+          {CONTROLES.map(deslizador)}
+          <div className="space-y-4 border-t border-linea pt-4" data-testid="inmobiliario-costos">
+            <p className="text-xs text-niebla">
+              Tres costos fáciles de olvidar. Sus porcentajes son supuestos de trabajo, no datos de mercado: sin ellos el precio
+              máximo del caso base sería {usd(sinCostos.precio)} y con ellos es {usd(conCostos.precio)}.
+            </p>
+            {COSTOS_AGREGADOS.map(deslizador)}
+          </div>
           <button
             type="button"
             onClick={() => setCambios({})}
@@ -248,9 +279,10 @@ export function InmobiliarioDemo() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border border-linea bg-panel p-5">
-          <p className="font-display text-2xl">¿Qué haría rechazar el proyecto?</p>
+          <p className="font-display text-2xl">{favorables ? "¿Qué haría convenir el proyecto?" : "¿Qué haría rechazar el proyecto?"}</p>
           <p className="text-sm text-niebla">
-            Cuánto tiene que moverse cada dato, solo, para que al precio pedido deje de convenir. Del más cercano al más lejano.
+            Cuánto tiene que moverse cada dato, solo, para que al precio pedido {favorables ? "empiece a convenir" : "deje de convenir"}.
+            Del más cercano al más lejano.
           </p>
           <ol className="mt-3 space-y-2 text-sm">
             {datos.quiebres.map((q, i) => (
@@ -262,7 +294,7 @@ export function InmobiliarioDemo() {
                     {q.quiebre === null ? "no cruza en un rango razonable" : `de ${enUnidad(q, q.base)} a ${enUnidad(q, q.quiebre)}`}
                   </span>
                 </span>
-                <span className={cn("font-mono tabular-nums", i === 0 && "text-coral")}>{cuanto(q)}</span>
+                <span className={cn("font-mono tabular-nums", i === 0 && (favorables ? "text-turquesa" : "text-coral"))}>{cuanto(q)}</span>
               </li>
             ))}
           </ol>
@@ -285,8 +317,8 @@ export function InmobiliarioDemo() {
                   <tr key={e.clave} className={cn("border-t border-linea", !e.conviene && "text-coral")}>
                     <td className="py-1.5 pr-3 font-sans whitespace-normal">{e.nombre}</td>
                     <td className="py-1.5 text-right">{usdCorto(e.van)}</td>
-                    <td className="py-1.5 text-right">{pct(e.tir_capital)}</td>
-                    <td className="py-1.5 text-right">{usdCorto(e.precio_maximo)}</td>
+                    <td className="py-1.5 pl-3 text-right">{pct(e.tir_capital)}</td>
+                    <td className="py-1.5 pl-3 text-right">{usdCorto(e.precio_maximo)}</td>
                   </tr>
                 ))}
               </tbody>

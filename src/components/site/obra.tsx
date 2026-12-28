@@ -16,7 +16,16 @@ import {
 } from "recharts"
 
 import { CAJA, EJE } from "@/components/site/graficas"
-import { ObraFrontera, ObraTitular, ObraVerificacion, type Frontera, type Titular, type Verificacion } from "@/components/site/obra-decision"
+import {
+  ObraFrontera,
+  ObraPlanFijo,
+  ObraTitular,
+  ObraVerificacion,
+  type Frontera,
+  type PlanFijo,
+  type Titular,
+  type Verificacion,
+} from "@/components/site/obra-decision"
 import { Cargando, Cifra, NotaDatos } from "@/components/site/ui"
 import { dec, num } from "@/lib/site/format"
 import { useCarga } from "@/lib/site/use-json"
@@ -86,6 +95,8 @@ type Obra = {
   verificacion?: Verificacion
   /** Costo de cada decisión contra las semanas esperadas de término. */
   frontera?: Frontera
+  /** Qué pasa si el proveedor no cumple, con el plan ya pagado. */
+  sensibilidad?: { plan_fijo?: PlanFijo | null }
   /** Las cifras de apertura de la recomendada: el ahorro simulado primero, el del Monte Carlo al lado. */
   titular?: Titular
 }
@@ -139,6 +150,7 @@ export function ObraDemo() {
   const verificada = (id: string) => datos.verificacion?.opciones.find((o) => o.id === id)
   const recomendada = decisiones.opciones.find((o) => o.id === decisiones.recomendada)
   const simulada = verificada(elegida.id)
+  const plan = datos.sensibilidad?.plan_fijo ?? undefined
 
   return (
     <div className="space-y-4">
@@ -149,6 +161,7 @@ export function ObraDemo() {
           cambios={recomendada.cambios}
           futuros={datos.verificacion.futuros}
           corte={corte.semana}
+          plan={plan}
         />
       )}
       <div className="grid gap-3 sm:grid-cols-4">
@@ -277,6 +290,13 @@ export function ObraDemo() {
         </div>
       </div>
 
+      {plan && datos.verificacion && (
+        <ObraPlanFijo
+          plan={plan}
+          nombreAlternativa={decisiones.opciones.find((o) => o.id === plan.alternativa)?.nombre ?? plan.alternativa}
+          futuros={datos.verificacion.futuros}
+        />
+      )}
       {datos.frontera && datos.titular && <ObraFrontera frontera={datos.frontera} titular={datos.titular} />}
       {datos.verificacion && (
         <ObraVerificacion

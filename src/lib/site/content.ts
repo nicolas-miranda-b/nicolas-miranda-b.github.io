@@ -48,7 +48,7 @@ export const PROYECTOS: Proyecto[] = [
     resumen:
       "Arma la población, los hogares y el nivel socioeconómico del área metropolitana de Santa Cruz por hexágono, con las fichas del Censo 2024 del INE, y mide cuánto se equivoca repartir el total de cada municipio con una regla.",
     resultado:
-      "Dos millones de personas en hexágonos de siete cuadras; sin el censo, la mejor regla deja a una de cada cuatro en el hexágono equivocado.",
+      "Dos millones de personas en hexágonos de siete cuadras; sin el censo, la mejor regla deja a una de cada cinco en el hexágono equivocado.",
     datos: "Datos reales: Censo 2024 del INE por hexágono (elaboración propia, no oficial).",
   },
   {
@@ -70,7 +70,7 @@ export const PROYECTOS: Proyecto[] = [
     sector: "Bienes raíces",
     pregunta: "¿Hasta cuánto puedo pagar por este lote sin que deje de convenir?",
     resumen:
-      "Arma el flujo de caja de un edificio de departamentos mes a mes, con preventa, obra y crédito, y calcula el precio máximo del terreno para el retorno que exiges y qué dato haría rechazar el proyecto.",
+      "Arma el flujo de caja de un edificio de departamentos mes a mes, con preventa, obra y crédito, y calcula el precio máximo del terreno para el retorno que exiges, con qué probabilidad se cumple y qué dato cambiaría la decisión.",
     resultado: "Mueve el precio de venta, el ritmo de ventas, el costo de obra o las tasas y mira cuánto vale el lote.",
     datos: "Proyecto, precios, costos, crédito e impuestos simulados: supuestos a confirmar con el mercado.",
   },
@@ -92,7 +92,7 @@ export const PROYECTOS: Proyecto[] = [
     pregunta: "¿Cuánto me cuesta mover una tonelada ahora que subió el diésel?",
     resumen:
       "Litros por tonelada, equipos que gastan de más, planta y un simulador que muestra cómo cambian el costo y el margen con el diésel, el tipo de cambio y el precio del mineral.",
-    resultado: "El costo de diésel por tonelada se duplicó en seis meses: mira qué equipos lo explican.",
+    resultado: "El costo de diésel por tonelada se duplicó en seis meses, casi todo por el precio: mira qué equipos gastan de más.",
     datos: "Precios del diésel publicados en 2026. Operación simulada.",
   },
   {
@@ -113,8 +113,8 @@ export const PROYECTOS: Proyecto[] = [
     sector: "Retail",
     pregunta: "¿Qué metros de mi tienda venden y qué muevo para vender más?",
     resumen:
-      "Reconstruye la tienda en tres dimensiones, muestra por dónde camina la gente y cuánto vende cada mueble, y prueba todos los cambios de lugar posibles antes de mover uno.",
-    resultado: "Un solo intercambio de dos categorías sube la venta sin agregar góndolas.",
+      "Reconstruye la tienda en tres dimensiones, muestra por dónde camina la gente y cuánto vende cada mueble, y prueba todos los intercambios de dos muebles antes de mover uno.",
+    resultado: "En la tienda simulada, un solo intercambio de dos categorías sube la venta cerca de un 3 % sin agregar góndolas.",
     datos: "Tienda, categorías y compradores simulados.",
   },
   {
@@ -136,7 +136,7 @@ export const PROYECTOS: Proyecto[] = [
 export const SECTORES = [
   {
     nombre: "Retail y expansión",
-    preguntas: ["Dónde abrir y dónde no", "Cuánto venderá cada local", "Qué tiendas mover o cerrar"],
+    preguntas: ["Dónde abrir y dónde no", "Cuánto podría vender cada local", "Qué tiendas mover o cerrar"],
   },
   {
     nombre: "Bienes raíces",
