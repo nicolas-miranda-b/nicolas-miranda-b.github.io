@@ -10,7 +10,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
 
-import { capacidad, capacidadSalida, normaDesdeZona, redondear } from "../src/lib/site/atlas-lote.ts"
+import { capacidad, capacidadSalida, comandoLote, normaDesdeZona, redondear } from "../src/lib/site/atlas-lote.ts"
 import { precioMaximoTerreno } from "../src/lib/site/inmobiliario.ts"
 
 const datos = JSON.parse(readFileSync(new URL("../public/demos/atlas.json", import.meta.url), "utf8"))
@@ -46,6 +46,17 @@ test("la norma que la página arma desde `normativa` es la misma de los casos de
     assert.ok(zona, caso.zona)
     assert.deepEqual(normaDesdeZona(zona), caso.norma, caso.id)
   }
+})
+
+test("la norma es la de la Ley 1933/2026 y los casos cubren la torre aislada", () => {
+  const f1 = normaDesdeZona(zonas.get("f1-segundo-anillo"))
+  const f3 = normaDesdeZona(zonas.get("f3-cristo-redentor"))
+  assert.deepEqual([f1.ia, f1.ia_torre, f1.niveles_basamento], [8, 10, 5])
+  assert.deepEqual([f3.ia, f3.ia_torre, f3.niveles_basamento], [10, 12, 5])
+  assert.ok(deCapacidad.some((c) => c.supuestos.torre_aislada && c.salida.niveles_basamento === 0))
+  const lote = { superficie: 600, frente: 20, fondo: 30, esquina: false }
+  assert.ok(comandoLote("f1-segundo-anillo", lote, [{ d: 1, m2: 55, p: 1 }], true).includes("--torre-aislada"))
+  assert.ok(!comandoLote("f1-segundo-anillo", lote, [{ d: 1, m2: 55, p: 1 }]).includes("--torre-aislada"))
 })
 
 for (const ejemplo of datos.lotes_ejemplo ?? []) {

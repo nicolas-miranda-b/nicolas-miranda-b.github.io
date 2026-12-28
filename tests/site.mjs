@@ -408,6 +408,15 @@ async function atlasLote(page, label) {
   await page.getByRole("button", { name: "Volver al lote de ejemplo" }).click()
   check((await precio.innerText()).includes(esperado), "atlas: «Volver al lote de ejemplo» trae de vuelta el precio precalculado")
 
+  // La torre aislada recalcula sin basamento y también deja de mostrar el precio precalculado.
+  await page.getByLabel(/^Torre aislada/).check()
+  const conTorre = (await capacidad.innerText()).replace(/\s+/g, " ")
+  check(
+    conTorre.includes("0 de basamento") && !(await precio.innerText()).includes(esperado),
+    "atlas: la torre aislada recalcula sin basamento y pide recalcular el precio"
+  )
+  await page.getByRole("button", { name: "Volver al lote de ejemplo" }).click()
+
   await page.getByRole("button", { name: "Hoja del lote para imprimir" }).click()
   const hoja = page.getByTestId("atlas-hoja-lote")
   await hoja.waitFor({ timeout: 5000 }).catch(() => undefined)
