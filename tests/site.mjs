@@ -666,6 +666,15 @@ for (const [label, width, height] of [["escritorio", 1440, 900], ["celular", 390
     await page.locator('input[type="range"]').first().fill("9")
     const after = await page.getByText(/^USD [0-9,]+ M$/).last().innerText()
     check(before !== after, `simulador: el margen cambia al mover el diésel (${before} → ${after})`)
+    {
+      const { tipo_cambio: oficial } = demo("operacion.json")
+      const dos = (v) => v.toFixed(2).replace(".", ",")
+      const texto = await page.getByTestId("operacion-tipo-cambio").innerText()
+      check(
+        texto.includes(`Oficial del BCB: ${dos(oficial.bs_por_usd)}`) && texto.includes(oficial.fecha.slice(0, 4)),
+        `simulador: dice de cuándo y de quién es el tipo de cambio (${texto})`
+      )
+    }
     await ir(page, `${BASE}/proyectos/obra/`)
     const ogImagen = await page.locator('meta[property="og:image"]').getAttribute("content")
     const ogTitulo = await page.locator('meta[property="og:title"]').getAttribute("content")

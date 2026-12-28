@@ -63,6 +63,15 @@ tablero es simulado. En la serie, los cambios de agosto y septiembre empiezan el
 | 19 de septiembre | 17,95 para todos | DS 5716 | [Correo del Sur, 19-sep-2026](https://correodelsur.com/economia/20260919/el-nuevo-precio-del-diesel-en-bolivia-es-de-bs-17-95-el-litro.html) |
 | 24 de noviembre | 20,57 | ANH, según el DS 5716 | [El Diario, 24-nov-2026](https://www.eldiario.net/portal/2026/11/24/anh-actualiza-el-precio-del-litro-de-diesel-de-bs-1795-a-bs-2057-desde-hoy/) |
 
+El tipo de cambio con que arranca el simulador es el oficial del Banco Central de Bolivia:
+
+| Desde | Bs por USD | Fuente |
+|---|---|---|
+| hasta el 26 de junio de 2026 | 6,96 (venta, fijo) | [BCB, tipo de cambio por periodos](https://www.bcb.gob.bo/librerias/indicadores/dolar/periodos.php) |
+| 3 de diciembre de 2026 | 12,03 (oficial único, cambia cada día) | la misma página; consultada para el [atlas-del-suelo](https://github.com/nicolas-miranda-b/atlas-del-suelo/blob/main/docs/metodo.md) |
+
+Está en `TIPO_CAMBIO`, en `build.py`, con su fecha. Al actualizarlo se cambian el valor y la fecha juntos.
+
 `build.py` tarda unos seis minutos: para la tienda prueba 118 cambios de lugar, cada uno con
 1.400 compradores simulados. En el acopio de soya la lluvia es real y los rendimientos se
 simulan para responder a ella, así que el ajuste del modelo muestra el método, no un hallazgo.

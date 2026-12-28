@@ -351,6 +351,14 @@ export type Operacion = {
     zinc_usd_t: number
     plata_usd_oz: number
   }
+  /** El tipo de cambio oficial con que arranca el simulador, con su fecha y su fuente. */
+  tipo_cambio: {
+    bs_por_usd: number
+    fecha: string
+    fuente: string
+    enlace: string
+    anterior: { bs_por_usd: number; hasta: string }
+  }
 }
 
 export type Agro = {

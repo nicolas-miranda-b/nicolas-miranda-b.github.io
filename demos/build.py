@@ -34,6 +34,15 @@ HERE = Path(__file__).parent
 OUT = HERE.parent / "public" / "demos"
 SEED = 20261128
 CENTER = (-17.7833, -63.1821)  # plaza 24 de Septiembre (lat, lon)
+#: Tipo de cambio oficial de venta, con su fecha y su fuente. Hasta el 26-jun-2026 fue de 6,96; desde el
+#: 27-jun-2026 el BCB publica cada día un tipo de cambio oficial único.
+TIPO_CAMBIO = {
+    "bs_por_usd": 12.03,
+    "fecha": "2026-12-03",
+    "fuente": "Banco Central de Bolivia, tipo de cambio oficial",
+    "enlace": "https://www.bcb.gob.bo/librerias/indicadores/dolar/periodos.php",
+    "anterior": {"bs_por_usd": 6.96, "hasta": "2026-06-26"},
+}
 SPEED_KMH = {"trunk": 45, "primary": 35, "secondary": 28, "tertiary": 22}
 
 
@@ -506,10 +515,11 @@ def build_mine(rng: np.random.Generator) -> None:
                 "pagable_pct": 85.0,
                 "otros_costos_usd_t": 21.5,
                 "diesel_bs": 20.57,
-                "tipo_cambio": 6.96,
+                "tipo_cambio": TIPO_CAMBIO["bs_por_usd"],
                 "zinc_usd_t": 2900,
                 "plata_usd_oz": 31.0,
             },
+            "tipo_cambio": TIPO_CAMBIO,
         },
     )
 

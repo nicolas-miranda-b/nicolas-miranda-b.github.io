@@ -63,8 +63,8 @@
       "como": "copiado"
     },
     "operacion.json": {
-      "sha256": "01b8b5fde7eb0fbfdef2c5120dd79aa6e77e5a17a69fa4cf0216a1ec74cd9e48",
-      "blob": "c0f347acce18bb4d9e00f2bf782d68bb47539972",
+      "sha256": "94d824024529d9fe74be773b08f231c5279dc2d5b317a5aa6de062d92464900f",
+      "blob": "f05da9cbbe448633097236f78e3d62a3af340de9",
       "repo": "nicolas-miranda-b/nicolas-miranda-b.github.io",
       "ruta": "demos/build.py",
       "como": "local"
